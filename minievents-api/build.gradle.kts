@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     compileOnly("com.github.PlaceholderAPI:PlaceholderAPI:2.11.6")
-    implementation("org.incendo:cloud-paper:2.0.0-beta.10")
+    implementation("org.incendo:cloud-paper:2.0.1")
     implementation("org.incendo:cloud-annotations:2.0.0")
     implementation("eu.okaeri:okaeri-configs-yaml-snakeyaml:5.0.5")
 }
