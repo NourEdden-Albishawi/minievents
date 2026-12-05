@@ -1,0 +1,11 @@
+name: MiniEventsAPI
+version: '${version}'
+main: net.playjfg.minievents.api.MiniEventsPlugin
+api-version: '1.21'
+folia-supported: true
+author: Al3mid3x
+dependencies:
+  server:
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
