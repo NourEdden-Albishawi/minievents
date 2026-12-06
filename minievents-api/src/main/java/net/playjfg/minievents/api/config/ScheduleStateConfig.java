@@ -8,9 +8,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class ScheduleStateConfig extends OkaeriConfig {
 
-    @Comment("Next execution epoch millis per event type (persists across restarts)")
+    @Comment("When each event runs next (saved automatically, do not edit)")
     public Map<String, Long> nextRunTimestamps = new ConcurrentHashMap<>();
 
-    @Comment("Current rotation index per event type (e.g., boss rotation order)")
+    @Comment("Which one is next in the rotation, e.g. which boss (saved automatically)")
     public Map<String, Integer> rotationIndices = new ConcurrentHashMap<>();
 }

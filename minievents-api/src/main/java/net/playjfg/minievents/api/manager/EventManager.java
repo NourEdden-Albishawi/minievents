@@ -13,13 +13,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Level;
 
 public final class EventManager {
 
     private final Plugin plugin;
     private final EventRegistry registry;
     private final Map<UUID, ActiveEventHandle> activeEvents = new ConcurrentHashMap<>();
-    private final Map<String, MiniEvent> activeByType = new ConcurrentHashMap<>();
     private final SpatialZoneIndex zoneIndex = new SpatialZoneIndex();
 
     public EventManager(@NotNull Plugin plugin, @NotNull EventRegistry registry) {
@@ -38,47 +38,58 @@ public final class EventManager {
 
     public void startEvent(@NotNull MiniEvent event, @NotNull EventContext context) {
         UUID id = event.getInstanceId();
-        if (activeEvents.containsKey(id)) return;
+        // Save it now, so /stop works even if the event has not started yet.
+        ActiveEventHandle handle = new ActiveEventHandle(event);
+        if (activeEvents.putIfAbsent(id, handle) != null) return;
 
         Entity anchorEntity = event.getAnchorEntity();
         Location anchorLoc = event.getAnchorLocation();
 
         Runnable startAndSchedule = () -> {
-            event.setState(EventState.ACTIVE);
-            event.onStart(context);
-            zoneIndex.register(event);
-            activeByType.put(event.getTypeId().toLowerCase(Locale.ROOT), event);
+            synchronized (handle) {
+                if (handle.stopped) return;
+                try {
+                    event.setState(EventState.ACTIVE);
+                    event.onStart(context);
+                } catch (RuntimeException ex) {
+                    plugin.getLogger().log(Level.SEVERE, "Event " + event.getTypeId() + " failed to start", ex);
+                    stopEvent(id, EndReason.CANCELLED);
+                    return;
+                }
+                zoneIndex.register(event);
 
-            AtomicLong elapsed = new AtomicLong(0);
-            ScheduledTask task;
-
-            if (anchorEntity != null && anchorEntity.isValid()) {
-                task = anchorEntity.getScheduler().runAtFixedRate(plugin, scheduled -> {
-                    if (event.getState() != EventState.ACTIVE) {
-                        scheduled.cancel();
-                        return;
-                    }
-                    event.onTick(elapsed.addAndGet(event.getTickInterval()));
-                }, () -> stopEvent(id, EndReason.CANCELLED), event.getTickInterval(), event.getTickInterval());
-            } else {
-                task = Bukkit.getRegionScheduler().runAtFixedRate(plugin, anchorLoc, scheduled -> {
-                    if (event.getState() != EventState.ACTIVE) {
-                        scheduled.cancel();
-                        return;
-                    }
-                    event.onTick(elapsed.addAndGet(event.getTickInterval()));
-                }, event.getTickInterval(), event.getTickInterval());
-            }
-
-            if (task != null) {
-                activeEvents.put(id, new ActiveEventHandle(event, task));
+                AtomicLong elapsed = new AtomicLong(0);
+                long interval = Math.max(1L, event.getTickInterval());
+                if (anchorEntity != null && anchorEntity.isValid()) {
+                    handle.task = anchorEntity.getScheduler().runAtFixedRate(plugin, scheduled -> tick(handle, scheduled, elapsed, interval),
+                            () -> stopEvent(id, EndReason.CANCELLED), interval, interval);
+                } else {
+                    handle.task = Bukkit.getRegionScheduler().runAtFixedRate(plugin, anchorLoc,
+                            scheduled -> tick(handle, scheduled, elapsed, interval), interval, interval);
+                }
             }
         };
 
         if (anchorEntity != null) {
-            anchorEntity.getScheduler().run(plugin, t -> startAndSchedule.run(), null);
+            if (anchorEntity.getScheduler().run(plugin, t -> startAndSchedule.run(), () -> activeEvents.remove(id)) == null) {
+                activeEvents.remove(id);
+            }
         } else {
             Bukkit.getRegionScheduler().run(plugin, anchorLoc, t -> startAndSchedule.run());
+        }
+    }
+
+    private void tick(ActiveEventHandle handle, ScheduledTask scheduled, AtomicLong elapsed, long interval) {
+        MiniEvent event = handle.event;
+        if (event.getState() != EventState.ACTIVE) {
+            scheduled.cancel();
+            return;
+        }
+        try {
+            event.onTick(elapsed.addAndGet(interval));
+        } catch (RuntimeException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Event " + event.getTypeId() + " tick failed, stopping it", ex);
+            stopEvent(event.getInstanceId(), EndReason.CANCELLED);
         }
     }
 
@@ -86,20 +97,35 @@ public final class EventManager {
         ActiveEventHandle handle = activeEvents.remove(instanceId);
         if (handle == null) return false;
 
-        MiniEvent event = handle.event();
+        MiniEvent event = handle.event;
+        boolean started;
+        synchronized (handle) {
+            handle.stopped = true;
+            started = handle.task != null;
+            if (started) handle.task.cancel();
+        }
+        if (!started) {
+            // It never started, so there is nothing to clean up.
+            event.setState(EventState.ENDED);
+            return true;
+        }
         event.setState(EventState.ENDING);
-        handle.task().cancel();
         zoneIndex.unregister(event);
-        activeByType.remove(event.getTypeId().toLowerCase(Locale.ROOT), event);
 
         Runnable cleanup = () -> {
             try {
                 event.onEnd(reason);
+            } catch (RuntimeException ex) {
+                plugin.getLogger().log(Level.WARNING, "Event " + event.getTypeId() + " failed to end cleanly", ex);
             } finally {
                 event.setState(EventState.ENDED);
             }
         };
 
+        if (!plugin.isEnabled()) {
+            cleanup.run(); // server is shutting down, so run it right now
+            return true;
+        }
         Entity anchorEntity = event.getAnchorEntity();
         if (anchorEntity != null && anchorEntity.isValid()) {
             anchorEntity.getScheduler().run(plugin, t -> cleanup.run(), cleanup);
@@ -111,26 +137,28 @@ public final class EventManager {
 
     public int stopAllByType(@NotNull String typeId, @NotNull EndReason reason) {
         int stopped = 0;
-        for (ActiveEventHandle handle : activeEvents.values()) {
-            if (handle.event().getTypeId().equalsIgnoreCase(typeId)) {
-                if (stopEvent(handle.event().getInstanceId(), reason)) {
-                    stopped++;
-                }
+        for (ActiveEventHandle handle : List.copyOf(activeEvents.values())) {
+            if (handle.event.getTypeId().equalsIgnoreCase(typeId) && stopEvent(handle.event.getInstanceId(), reason)) {
+                stopped++;
             }
         }
         return stopped;
     }
 
+    /** A running event of this type, or null if none is running. */
     public @Nullable MiniEvent getActiveByType(@NotNull String typeId) {
-        return activeByType.get(typeId.toLowerCase(Locale.ROOT));
+        for (ActiveEventHandle handle : activeEvents.values()) {
+            if (handle.event.getTypeId().equalsIgnoreCase(typeId)) return handle.event;
+        }
+        return null;
     }
 
     public boolean hasActiveOfType(@NotNull String typeId) {
-        return activeByType.containsKey(typeId.toLowerCase(Locale.ROOT));
+        return getActiveByType(typeId) != null;
     }
 
     public void shutdownAll() {
-        for (UUID id : activeEvents.keySet()) {
+        for (UUID id : List.copyOf(activeEvents.keySet())) {
             stopEvent(id, EndReason.SERVER_STOP);
         }
     }
@@ -139,9 +167,20 @@ public final class EventManager {
         return zoneIndex;
     }
 
+    /** All running events. */
     public @NotNull Collection<MiniEvent> getActiveEvents() {
-        return Collections.unmodifiableCollection(activeByType.values());
+        List<MiniEvent> out = new ArrayList<>(activeEvents.size());
+        for (ActiveEventHandle handle : activeEvents.values()) out.add(handle.event);
+        return Collections.unmodifiableList(out);
     }
 
-    private record ActiveEventHandle(MiniEvent event, ScheduledTask task) {}
+    private static final class ActiveEventHandle {
+        final MiniEvent event;
+        volatile ScheduledTask task;
+        volatile boolean stopped;
+
+        ActiveEventHandle(MiniEvent event) {
+            this.event = event;
+        }
+    }
 }

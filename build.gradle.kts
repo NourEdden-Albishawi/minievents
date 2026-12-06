@@ -1,45 +1,36 @@
 plugins {
     java
-    id("com.gradleup.shadow") version "9.0.0-beta4" apply false
+    id("com.gradleup.shadow") version "9.2.2" apply false
 }
-
 
 allprojects {
     group = "net.playjfg.minievents"
-    version = "1.0.0-SNAPSHOT"
+    version = "1.0.0"
 
     repositories {
         mavenCentral()
-        maven {
-            url = uri("https://" + "repo.papermc.io/repository/maven-public/")
-        }
-        maven {
-            url = uri("https://" + "storehouse.okaeri.eu/repository/maven-public/")
-        }
-        maven {
-            url = uri("https://" + "jitpack.io")
-            content {
-                includeGroup("com.github.PlaceholderAPI")
-            }
-        }
+        maven("https://repo.papermc.io/repository/maven-public/")
+        maven("https://storehouse.okaeri.eu/repository/maven-public/")
     }
 }
-
 
 subprojects {
     apply(plugin = "java")
 
     java {
-        toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+        toolchain.languageVersion.set(JavaLanguageVersion.of(25))
     }
 
     dependencies {
-        compileOnly("dev.folia:folia-api:1.21.4-R0.1-SNAPSHOT")
+        // Folia API also runs on Paper (same scheduler API).
+        compileOnly("dev.folia:folia-api:26.3.build.26-stable")
+        // Server plugins (JFGCore, JFGDatabase, JFGWorth, Vault, PlaceholderAPI, packetevents). Drop updated jars in ../libs.
+        compileOnly(fileTree(rootProject.file("../libs")) { include("*.jar") })
     }
 
-    tasks.withType<JavaCompile> {
+    tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release.set(21)
+        options.release.set(25)
     }
 
     tasks.processResources {
@@ -49,14 +40,5 @@ subprojects {
         filesMatching("paper-plugin.yml") {
             expand(props)
         }
-    }
-}
-
-configure(subprojects.filter { it.name != "minievents-api" }) {
-    dependencies {
-        compileOnly(project(path = ":minievents-api", configuration = "shadow"))
-    }
-    tasks.named("compileJava") {
-        dependsOn(":minievents-api:shadowJar")
     }
 }

@@ -8,6 +8,9 @@ import net.playjfg.minievents.api.config.Reloadable;
 import net.playjfg.minievents.api.config.ScheduleStateConfig;
 import net.playjfg.minievents.api.manager.EventManager;
 import net.playjfg.minievents.api.manager.EventRegistry;
+import net.playjfg.minievents.api.module.ModuleManager;
+import net.playjfg.minievents.api.module.ModulesMenu;
+import net.playjfg.minievents.events.dragonegg.DragonEggModule;
 import net.playjfg.minievents.api.placeholder.MiniEventsPlaceholderExpansion;
 import net.playjfg.minievents.api.schedule.AutoScheduleManager;
 import org.bukkit.Bukkit;
@@ -27,6 +30,8 @@ public final class MiniEventsPlugin extends JavaPlugin {
     private EventRegistry registry;
     private EventManager manager;
     private AutoScheduleManager scheduleManager;
+    private ModuleManager modules;
+    private ModulesMenu modulesMenu;
     private PaperCommandManager<CommandSourceStack> commandManager;
     private AnnotationParser<CommandSourceStack> annotationParser;
     private final List<Reloadable> reloadHooks = new CopyOnWriteArrayList<>();
@@ -45,8 +50,15 @@ public final class MiniEventsPlugin extends JavaPlugin {
                 .buildOnEnable(this);
         this.annotationParser = new AnnotationParser<>(commandManager, CommandSourceStack.class);
 
+        this.modules = new ModuleManager(this);
+        this.modulesMenu = new ModulesMenu(this, modules);
+        getServer().getPluginManager().registerEvents(modulesMenu, this);
+
         MiniEventsAPI.init(this);
         annotationParser.parse(new MiniEventCommands(this, registry, manager, scheduleManager));
+
+        // Our events. Each one stays off until an admin turns it on in /minievent modules.
+        modules.register(new DragonEggModule(this));
         scheduleManager.start();
 
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
@@ -54,11 +66,12 @@ public final class MiniEventsPlugin extends JavaPlugin {
             getLogger().info("Hooked into PlaceholderAPI (%minievents_*%).");
         }
 
-        getLogger().info("MiniEventsAPI enabled (Folia 400+ player ready).");
+        getLogger().info("MiniEvents enabled with " + modules.all().size() + " module(s).");
     }
 
     @Override
     public void onDisable() {
+        if (modules != null) modules.shutdown();
         if (scheduleManager != null) scheduleManager.shutdown();
         if (manager != null) manager.shutdownAll();
     }
@@ -80,6 +93,8 @@ public final class MiniEventsPlugin extends JavaPlugin {
 
     public ApiConfig getApiConfig() { return apiConfig; }
     public EventRegistry getRegistry() { return registry; }
+    public ModuleManager getModules() { return modules; }
+    public ModulesMenu getModulesMenu() { return modulesMenu; }
     public EventManager getManager() { return manager; }
     public AutoScheduleManager getScheduleManager() { return scheduleManager; }
     public PaperCommandManager<CommandSourceStack> getCommandManager() { return commandManager; }

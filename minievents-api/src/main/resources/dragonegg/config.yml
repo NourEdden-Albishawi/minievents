@@ -1,0 +1,160 @@
+event:
+  days: 7
+  zone: Asia/Riyadh
+  active-from: '13:00'
+  active-until: '00:00'
+  offline-minutes: 10
+  trophy-days: 7
+  require-team: true
+  # JFG = use teams from JFGDatabase. CONFIG = test teams written below.
+  team-provider: JFG
+  fixture-teams: {}
+  team-refresh-seconds: 10
+  # How many players get their team re-checked each refresh.
+  team-refresh-batch: 40
+locations:
+  # Where the egg starts, and where it goes if lost. Y must be above solid ground.
+  initial: {world: JFG, x: 0.5, y: 90.0, z: 0.5}
+  exposed: {world: JFG, x: 64.5, y: 90.0, z: 64.5}
+  # Egg fell in the void: EXPOSED (the exposed spot) or SPAWN
+  void-destination: EXPOSED
+  safe-search-radius: 8
+activity:
+  reward-seconds: 300
+  reward-currency: SHARDS
+  reward-amount: 25
+  holder-shards: 5
+  health-bonus: 4.0
+  tiers:
+    '0': 1.0
+    '180': 1.5
+    '360': 2.0
+  # Team bonus: NONE, SELL (more sell money, needs JFGWorth), XP or HASTE.
+  team-boost: SELL
+  sale-percent: 20.0
+  xp-multiplier: 2.0
+  haste-level: 1
+  effect-seconds: 3
+  ground-pickup-delay-ticks: 20
+restrictions:
+  # Stop players from summoning the dragon again after it was killed.
+  prevent-dragon-respawn: true
+  # Allow placing the egg as a block. Off so nobody hides it in a claim.
+  allow-place: false
+  # If placing is on: the egg pops back out as an item after this many minutes.
+  placed-minutes: 5
+  # The egg holder can be hit anywhere, even in no-PvP claims.
+  force-pvp-holder: true
+  blocked-commands: [tpa, tpahere, tpaccept, tpauto, home, homes, spawn, warp, rtp, wild, hub, lobby, 'teams home']
+  safe-zone:
+    # BLOCK_ENTRY = holder pushed out of spawn. FORCE_PVP = holder can be hit inside.
+    mode: BLOCK_ENTRY
+    worlds: [worlds_spawn]
+    # Extra safe areas (optional)
+    boxes: []
+    knockback: 0.85
+tracking:
+  reveal-seconds: 300
+  stationary-seconds: 900
+  movement-radius: 3.0
+  approximate-grid: 100
+  compass-currency: SHARDS
+  compass-price: 100
+  particles: 8
+  particle-period-ticks: 10
+  # Purple glow color (needs packetevents). Off because it kicked players on some versions.
+  purple-glow: false
+  # Show the boss bar even when the event is not running.
+  bossbar-when-idle: false
+  glow-team-color: DARK_PURPLE
+  sound: 'minecraft:entity.ender_dragon.growl'
+  sound-volume: 0.65
+  sound-pitch: 1.0
+prizes:
+  currency: SHARDS
+  total: 10000
+  keepsake-material: DRAGON_HEAD
+  tag: '[Dragon King]'
+  # The tag for winners. Use %dragonegg_tag% in chat plugins.
+  # Commands run from console. {player} = name, {uuid} = player id.
+  tag-commands:
+    - 'lp user {uuid} meta addprefix 65 "&5[Dragon King] "'
+  npc-create-commands: []
+  npc-remove-commands: []
+  npc-days: 7
+  npc-startup-grace-seconds: 20
+  # Small haste bonus for the winners during their trophy week (0 = off).
+  trophy-haste-level: 0
+commands:
+  root: dragonegg
+  status: status
+  compass: compass
+  claim: claim
+  start: start
+  pause: pause
+  resume: resume
+  reset: reset
+  recall: recall
+  activity: activity
+  finish: finish
+  test: test
+message-style:
+  action-bar: [team-needed, banned-command, safe-zone, no-elytra, no-invisibility, no-storage, dragon-respawn-blocked, insufficient-funds, inventory-full, tracker-bought, claimed]
+messages:
+  egg-name: '#37BEF8&lبيضة التنين'
+  tracker-name: '#37BEF8&lبوصلة التتبع'
+  tracker-lore: '&7تتبع موقع #37BEF8بيضة التنين&7.'
+  trophy-name: '#00F986&lتذكار بيضة التنين'
+  trophy-lore: '&7التيم الفائز #37BEF8{team} &8| &7تاريخ الفوز #37BEF8{date}'
+  title-open: '#37BEF8&lبيضة التنين'
+  subtitle-open: '&7بدأ وقت النشاط. #00F986البيضة متاحة الآن'
+  title-closed: '#37BEF8&lبيضة التنين'
+  subtitle-closed: '&7انتهى وقت النشاط. #37BEF8البيضة مخفية مؤقتًا'
+  start: '#37BEF8بيضة التنين &8» &7بدأ الأفنت.'
+  pause: '#37BEF8بيضة التنين &8» &7توقف الأفنت مؤقتًا.'
+  resume: '#37BEF8بيضة التنين &8» &7استؤنف الأفنت.'
+  reset: '#37BEF8بيضة التنين &8» &7تمت إعادة ضبط الأفنت.'
+  active: '#37BEF8بيضة التنين &8» &7تم تغيير وضع النشاط.'
+  recall: '#37BEF8بيضة التنين &8» &7تم استدعاء البيضة.'
+  robbery: '#37BEF8{player} &7قتل #37BEF8{previous} &7واستولى على بيضة التنين!'
+  capture: '#37BEF8{player} &7استولى على البيضة لتيم #37BEF8{team}&7.'
+  reveal: '#37BEF8{player} &8| &7{world} &8» #37BEF8{coords}'
+  exposed: '&7بيضة التنين الآن في #37BEF8{world} &8» #37BEF8{coords}'
+  winner: '#00F986&lفاز &r&7تيم #37BEF8{team} &7بأفنت بيضة التنين!'
+  no-winner: '&7انتهى أفنت بيضة التنين بدون تيم فائز.'
+  bar-held: '#37BEF8البيضة &8| &7{player} &8· &7{team} &8| &7{world} &8» #37BEF8{coords} &8| #00F986x{multiplier}'
+  bar-ground: '#37BEF8البيضة على الأرض &8| &7{team} &8| &7{world} &8» #37BEF8{coords}'
+  bar-hidden: '#37BEF8البيضة مخفية &8| &7المالك #37BEF8{team}'
+  bar-trophy: '#00F986تذكار بيضة التنين &8| &7{team} &8| &7{world}'
+  bar-idle: '#37BEF8بيضة التنين &8| &7الأفنت متوقف'
+  unowned: 'بدون مالك'
+  unknown: 'غير معروف'
+  world-overworld: Overworld
+  world-nether: Nether
+  world-end: End
+  status: '#37BEF8البيضة &8| &7{phase} &8· &7{mode} &8| &7{team} &8· &7{player} &8| &7{world} &8» #37BEF8{coords} &8| #00F986x{multiplier}'
+  help: '#37BEF8/{command} {status} &8| #37BEF8{compass} &8| #37BEF8{claim}'
+  admin-help: '#37BEF8/{command} {start} &8| &7{pause} &8| &7{resume} &8| &7{reset} confirm &8| &7{recall} &8| &7{activity} auto/on/off &8| &7{stop}'
+  no-permission: '&cما عندك صلاحية لهذا الأمر.'
+  player-only: '&cهذا الأمر للاعبين داخل السيرفر.'
+  failed: '&cتعذّر تنفيذ العملية. &7راجع حالة الأفنت أو سجل السيرفر.'
+  team-needed: '&cلازم تكون في تيم عشان تحمل البيضة.'
+  banned-command: '&cما تقدر تنتقل بالأوامر وأنت حامل البيضة.'
+  safe-zone: '&cحامل البيضة ما يقدر يدخل المنطقة الآمنة.'
+  no-elytra: '&cما تقدر تستخدم الإليترا وأنت حامل البيضة.'
+  no-invisibility: '&cما تقدر تختفي وأنت حامل البيضة.'
+  no-storage: '&cتقدر تحمل البيضة معك، ترميها أو تحطها على الأرض.'
+  dragon-respawn-blocked: '&cتم منع استدعاء التنين مرة ثانية.'
+  insufficient-funds: '&cرصيدك ما يكفي لشراء البوصلة.'
+  inventory-full: '&cفضّ خانة في الإنفنتوري.'
+  tracker-bought: '&7اشتريت #00F986بوصلة التتبع&7.'
+  claimed: '&7استلمت #00F986تذكار الفوز&7.'
+  no-claim: '&7ما عندك تذكار معلق للاستلام.'
+  phase-idle: متوقف
+  phase-running: جاري
+  phase-paused: متوقف مؤقتًا
+  phase-finished: انتهى
+  mode-hidden: مخفية
+  mode-held: مع لاعب
+  mode-dropped: مرمية
+  mode-placed: موضوعة

@@ -54,16 +54,13 @@ public final class SpatialZoneIndex {
         if (loc.getWorld() == null) return null;
         long key = packChunkKey(loc.getWorld().getUID(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
 
-        long stamp = lock.tryOptimisticRead();
-        MiniEvent match = findMatch(chunkMap.get(key), loc);
-
-        if (!lock.validate(stamp)) {
-            stamp = lock.readLock();
-            try {
-                match = findMatch(chunkMap.get(key), loc);
-            } finally {
-                lock.unlockRead(stamp);
-            }
+        // Lock while reading so it never reads half-written data.
+        long stamp = lock.readLock();
+        MiniEvent match;
+        try {
+            match = findMatch(chunkMap.get(key), loc);
+        } finally {
+            lock.unlockRead(stamp);
         }
         return match;
     }
@@ -73,7 +70,9 @@ public final class SpatialZoneIndex {
         for (int i = 0; i < candidates.size(); i++) {
             MiniEvent event = candidates.get(i);
             BoundingBox box = event.getBoundingBox();
-            if (box != null && box.contains(loc.getX(), loc.getY(), loc.getZ())) {
+            // Also check the world, so two worlds at the same spot never mix up.
+            if (box != null && loc.getWorld().equals(event.getAnchorLocation().getWorld())
+                    && box.contains(loc.getX(), loc.getY(), loc.getZ())) {
                 return event;
             }
         }

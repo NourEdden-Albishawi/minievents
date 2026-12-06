@@ -107,6 +107,16 @@ public final class MiniEventCommands {
         }
     }
 
+    @Command("modules")
+    @Permission("minievents.admin")
+    public void onModules(@NotNull CommandSourceStack source) {
+        if (!(source.getSender() instanceof Player player)) {
+            MessageService.send(source.getSender(), plugin.getApiConfig().mustBePlayer);
+            return;
+        }
+        plugin.getModulesMenu().open(player);
+    }
+
     @Command("reload")
     @Permission("minievents.admin")
     public void onReload(@NotNull CommandSourceStack source) {

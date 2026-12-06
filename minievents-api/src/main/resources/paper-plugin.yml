@@ -1,11 +1,26 @@
 name: MiniEventsAPI
 version: '${version}'
 main: net.playjfg.minievents.api.MiniEventsPlugin
-api-version: '1.21'
+api-version: '26.2'
 folia-supported: true
 author: Al3mid3x
+description: Mini events with an admin on/off menu (/minievent modules).
+permissions:
+  minievents.admin:
+    default: op
+  minievents.next:
+    default: true
+  dragonegg.admin:
+    default: op
 dependencies:
   server:
-    PlaceholderAPI:
-      load: BEFORE
-      required: false
+    PlaceholderAPI: {load: BEFORE, required: false, join-classpath: true}
+    JFGDatabase: {load: BEFORE, required: false, join-classpath: true}
+    JFGCore: {load: BEFORE, required: false, join-classpath: true}
+    jfgcore: {load: BEFORE, required: false, join-classpath: true}
+    JFGWorth: {load: BEFORE, required: false, join-classpath: true}
+    Vault: {load: BEFORE, required: false, join-classpath: true}
+    LuckPerms: {load: BEFORE, required: false, join-classpath: true}
+    FancyNpcs: {load: BEFORE, required: false, join-classpath: true}
+    packetevents: {load: BEFORE, required: false, join-classpath: true}
+    TAB: {load: BEFORE, required: false, join-classpath: true}
