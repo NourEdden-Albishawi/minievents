@@ -9,8 +9,6 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/minievents-api" />
-            <option value="$PROJECT_DIR$/minievents-bosses" />
-            <option value="$PROJECT_DIR$/minievents-koth" />
           </set>
         </option>
         <option name="myGradleHome" value="" />
