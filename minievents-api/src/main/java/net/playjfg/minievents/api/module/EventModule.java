@@ -11,7 +11,7 @@ import java.util.List;
  */
 public interface EventModule {
 
-    /** Short name saved in modules.yml, for example "dragonegg". Never change it. */
+    /** Short name saved in modules.yml, for example "koth". Never change it. */
     @NotNull String id();
 
     @NotNull String displayName();
