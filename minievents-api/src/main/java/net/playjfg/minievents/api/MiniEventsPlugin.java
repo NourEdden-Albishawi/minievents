@@ -10,7 +10,6 @@ import net.playjfg.minievents.api.manager.EventManager;
 import net.playjfg.minievents.api.manager.EventRegistry;
 import net.playjfg.minievents.api.module.ModuleManager;
 import net.playjfg.minievents.api.module.ModulesMenu;
-import net.playjfg.minievents.events.dragonegg.DragonEggModule;
 import net.playjfg.minievents.api.placeholder.MiniEventsPlaceholderExpansion;
 import net.playjfg.minievents.api.schedule.AutoScheduleManager;
 import org.bukkit.Bukkit;
@@ -57,8 +56,6 @@ public final class MiniEventsPlugin extends JavaPlugin {
         MiniEventsAPI.init(this);
         annotationParser.parse(new MiniEventCommands(this, registry, manager, scheduleManager));
 
-        // Our events. Each one stays off until an admin turns it on in /minievent modules.
-        modules.register(new DragonEggModule(this));
         scheduleManager.start();
 
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
