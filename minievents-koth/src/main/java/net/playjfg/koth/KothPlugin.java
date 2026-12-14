@@ -1,18 +1,18 @@
 package net.playjfg.koth;
 
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.playjfg.koth.command.KothCommand;
 import net.playjfg.koth.config.KothConfig;
 import net.playjfg.koth.reward.RewardService;
 import net.playjfg.minievents.api.MiniEventsAPI;
+import net.playjfg.minievents.libs.okaeri.configs.ConfigManager;
+import net.playjfg.minievents.libs.okaeri.configs.yaml.snakeyaml.YamlSnakeYamlConfigurer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.io.File;
+import java.util.LinkedHashMap;
 import java.util.logging.Level;
 
 /**
@@ -21,14 +21,18 @@ import java.util.logging.Level;
  */
 public final class KothPlugin extends JavaPlugin {
 
-    /** The current settings. Swapped as a whole on reload, read by everyone through settings(). */
-    private volatile KothConfig settings;
+    private KothConfig settings;
     private KothModule module;
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
-        settings = KothConfig.load(getConfig());
+        settings = ConfigManager.create(KothConfig.class, it -> {
+            it.withConfigurer(new YamlSnakeYamlConfigurer());
+            it.withBindFile(new File(getDataFolder(), "config.yml"));
+            it.withRemoveOrphans(true);
+            it.saveDefaults();
+            it.load(true);
+        });
 
         RewardService rewards = new RewardService(this, this::settings);
         module = new KothModule(this::settings, rewards);
@@ -36,14 +40,12 @@ public final class KothPlugin extends JavaPlugin {
         // MiniEvents turns it on again if it was on before the restart.
         MiniEventsAPI.getPlugin().getModules().register(module);
 
-        KothCommand command = new KothCommand(this, module);
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
-                event -> event.registrar().register(command.build(), "King of the Hill admin commands"));
+        MiniEventsAPI.getPlugin().getAnnotationParser().parse(new KothCommand(this, module));
+
     }
 
     @Override
     public void onDisable() {
-        // Stop any game and remove KOTH from MiniEvents, so nothing is left behind.
         if (module != null) module.disable();
     }
 
@@ -53,23 +55,31 @@ public final class KothPlugin extends JavaPlugin {
 
     /** Reads config.yml again. If it's broken, this throws and the old settings stay. */
     public void reloadKoth() {
-        reloadConfig();
-        settings = KothConfig.load(getConfig());
+        settings.load(true);
         module.reload();
     }
 
-    /** Saves new zone corners. The settings update right away, the file is written off the main thread. */
-    public void saveZone(@NotNull Location pos1, @NotNull Location pos2) {
-        getConfig().set("zone.world", pos1.getWorld().getName());
-        getConfig().set("zone.pos1", pos1.getBlockX() + "," + pos1.getBlockY() + "," + pos1.getBlockZ());
-        getConfig().set("zone.pos2", pos2.getBlockX() + "," + pos2.getBlockY() + "," + pos2.getBlockZ());
-        settings = KothConfig.load(getConfig());
+    /** Saves new zone corners for a specific arena ID off the main thread. */
+    public void saveZone(@NotNull String arenaId, @NotNull Location pos1, @NotNull Location pos2) {
+        String key = arenaId.toLowerCase();
+        if (settings.arenas == null) {
+            settings.arenas = new LinkedHashMap<>();
+        }
 
-        String yaml = getConfig().saveToString();
+        KothConfig.Arena arena = settings.arenas.computeIfAbsent(key, id -> {
+            KothConfig.Arena created = new KothConfig.Arena();
+            created.name = "<gold>" + arenaId;
+            return created;
+        });
+
+        arena.world = pos1.getWorld().getName();
+        arena.pos1 = pos1.getBlockX() + "," + pos1.getBlockY() + "," + pos1.getBlockZ();
+        arena.pos2 = pos2.getBlockX() + "," + pos2.getBlockY() + "," + pos2.getBlockZ();
+
         Bukkit.getAsyncScheduler().runNow(this, task -> {
             try {
-                Files.writeString(getDataFolder().toPath().resolve("config.yml"), yaml, StandardCharsets.UTF_8);
-            } catch (IOException ex) {
+                settings.save();
+            } catch (Exception ex) {
                 getLogger().log(Level.WARNING, "Could not save config.yml", ex);
             }
         });

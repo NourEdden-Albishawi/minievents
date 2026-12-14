@@ -12,10 +12,7 @@ import net.playjfg.minievents.api.event.EventContext;
 import net.playjfg.minievents.api.event.EventState;
 import net.playjfg.minievents.api.event.MiniEvent;
 import net.playjfg.minievents.api.message.MessageService;
-import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 import org.jetbrains.annotations.NotNull;
@@ -23,35 +20,22 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-/**
- * One running KOTH game.
- *
- * Rules:
- * - The holder is whoever has been inside the zone the longest right now.
- *   They keep it until they leave or die, then the next one in line gets it.
- * - Only the holder's time goes up. Each player's time is kept, so it carries on if they come back.
- * - Everyone who steps in counts as a participant, even with 0 seconds.
- * - First to capture-seconds wins right away. Otherwise the top 3 by time win when time runs out.
- *
- * MiniEvents calls onTick once a second on the zone's own thread, so nothing here needs locks.
- */
 public final class KothEvent implements MiniEvent {
 
     public static final String TYPE_ID = "koth";
 
     private final UUID instanceId = UUID.randomUUID();
     private final KothConfig config;
+    private final KothConfig.Arena arena;
     private final RewardService rewards;
     private final Location center;
     private final BoundingBox box;
+    private final KothZoneDisplay zoneDisplay;
 
     private volatile EventState state = EventState.IDLE;
 
-    /** Everyone who entered this game, in the order they first came in. */
     private final Map<UUID, Participant> participants = new LinkedHashMap<>();
-    /** Players inside the zone right now, in the order they walked in. The first one is the holder. */
     private final LinkedHashSet<UUID> inside = new LinkedHashSet<>();
-    /** Players who can currently see the boss bar. */
     private final Set<UUID> barViewers = new HashSet<>();
 
     private final BossBar bar = BossBar.bossBar(Component.empty(), 0f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
@@ -59,36 +43,76 @@ public final class KothEvent implements MiniEvent {
     private @Nullable UUID holder;
     private int secondsPassed;
 
-    // Copies for placeholders. Other plugins may read them from any thread, so they are simple volatile text.
     private volatile String shownHolder = "-";
     private volatile String shownTime = "0:00";
     private volatile String shownLeft = "";
+    private volatile String shownHill;
 
-    public KothEvent(@NotNull KothConfig config, @NotNull World world, @NotNull RewardService rewards) {
+    public KothEvent(
+            @NotNull KothConfig config,
+            @NotNull KothConfig.Arena arena,
+            @NotNull World world,
+            @NotNull RewardService rewards
+    ) {
         this.config = config;
+        this.arena = arena;
         this.rewards = rewards;
-        this.box = config.box().clone();
+        this.box = arena.toBoundingBox();
         this.center = box.getCenter().toLocation(world);
+        this.shownHill = arena.name;
+        this.zoneDisplay = new KothZoneDisplay(MiniEventsAPI.getPlugin(), config, box, center, () -> holder != null);
+
     }
 
     // ---- MiniEvent basics ----
 
-    @Override public @NotNull UUID getInstanceId() { return instanceId; }
-    @Override public @NotNull String getTypeId() { return TYPE_ID; }
-    @Override public @NotNull String getDisplayName() { return "King of the Hill"; }
-    @Override public @NotNull EventState getState() { return state; }
-    @Override public void setState(@NotNull EventState state) { this.state = state; }
-    @Override public @NotNull Location getAnchorLocation() { return center; }
-    @Override public @NotNull BoundingBox getBoundingBox() { return box; }
-    @Override public long getTickInterval() { return 20L; } // once a second
+    @Override
+    public @NotNull UUID getInstanceId() {
+        return instanceId;
+    }
 
-    /** Shown through %minievents_...% placeholders. */
+    @Override
+    public @NotNull String getTypeId() {
+        return TYPE_ID;
+    }
+
+    @Override
+    public @NotNull String getDisplayName() {
+        return "King of the Hill";
+    }
+
+    @Override
+    public @NotNull EventState getState() {
+        return state;
+    }
+
+    @Override
+    public void setState(@NotNull EventState state) {
+        this.state = state;
+    }
+
+    @Override
+    public @NotNull Location getAnchorLocation() {
+        return center;
+    }
+
+    @Override
+    public @NotNull BoundingBox getBoundingBox() {
+        return box;
+    }
+
+    @Override
+    public long getTickInterval() {
+        return 20L;
+    }
+
     @Override
     public @Nullable String getPlaceholder(@NotNull String key) {
         return switch (key) {
             case "holder" -> shownHolder;
             case "time" -> shownTime;
             case "left" -> shownLeft;
+            case "hill" -> shownHill;
             default -> null;
         };
     }
@@ -97,7 +121,8 @@ public final class KothEvent implements MiniEvent {
 
     @Override
     public void onStart(@NotNull EventContext context) {
-        MessageService.broadcast(config.messages().start(), hillTag());
+        broadcastLines(config.messages.start, hillTag());
+        zoneDisplay.start();
     }
 
     @Override
@@ -107,19 +132,27 @@ public final class KothEvent implements MiniEvent {
         updateInside();
         updateHolder();
 
+        int captureSeconds = Math.max(1, config.game.captureSeconds);
+        int maxSeconds = config.game.maxSeconds();
+
         // Only the holder earns time.
         if (holder != null) {
             Participant current = participants.get(holder);
-            current.seconds++;
-            if (current.seconds >= config.captureSeconds()) {
-                MessageService.broadcast(config.messages().captured(), playerTag(current.name));
+            current.currentSeconds++;
+            if (current.currentSeconds > current.bestSeconds) {
+                current.bestSeconds = current.currentSeconds;
+            }
+            if (current.currentSeconds >= captureSeconds) {
+                broadcastLines(config.messages.captured, playerTag(current.name));
                 stop(EndReason.COMPLETED);
+                zoneDisplay.stop();
                 return;
             }
         }
 
-        if (secondsPassed >= config.maxSeconds()) {
-            MessageService.broadcast(config.messages().timeout());
+
+        if (secondsPassed >= maxSeconds) {
+            broadcastLines(config.messages.timeout, hillTag());
             stop(EndReason.TIMEOUT);
             return;
         }
@@ -131,15 +164,15 @@ public final class KothEvent implements MiniEvent {
     private void updatePlaceholders() {
         Participant current = holder == null ? null : participants.get(holder);
         shownHolder = current == null ? "-" : current.name;
-        shownTime = current == null ? "0:00" : formatTime(current.seconds);
-        shownLeft = formatTime(config.maxSeconds() - secondsPassed);
+        shownTime = current == null ? "0:00" : formatTime(current.currentSeconds);
+        shownLeft = formatTime(config.game.maxSeconds() - secondsPassed);
     }
+
 
     @Override
     public void onEnd(@NotNull EndReason reason) {
         hideBarFromEveryone();
 
-        // A cancelled game or a server shutdown gives no rewards.
         if (reason == EndReason.COMPLETED || reason == EndReason.TIMEOUT) {
             announceWinners();
         }
@@ -148,10 +181,8 @@ public final class KothEvent implements MiniEvent {
         inside.clear();
         holder = null;
     }
-
     // ---- Steps of a tick ----
 
-    /** Finds who is in the zone. Only looks near the zone, never at the whole server. */
     private void updateInside() {
         Set<UUID> nowInside = new HashSet<>();
         double halfX = box.getWidthX() / 2, halfY = box.getHeight() / 2, halfZ = box.getWidthZ() / 2;
@@ -162,52 +193,55 @@ public final class KothEvent implements MiniEvent {
 
             UUID id = player.getUniqueId();
             nowInside.add(id);
-            // First time in? Log them as a participant with 0 seconds.
             participants.computeIfAbsent(id, key -> new Participant(player.getName(), participants.size()));
         }
 
-        // Drop who left (or died), then add newcomers at the back of the line.
+        for (Map.Entry<UUID, Participant> entry : participants.entrySet()) {
+            if (!nowInside.contains(entry.getKey())) {
+                entry.getValue().currentSeconds = 0;
+            }
+        }
+
         inside.retainAll(nowInside);
         inside.addAll(nowInside);
     }
 
-    /** The holder is the first one in line. Tells the server when it changes. */
     private void updateHolder() {
         UUID next = inside.isEmpty() ? null : inside.getFirst();
         if (Objects.equals(next, holder)) return;
 
         holder = next;
         if (holder != null) {
-            MessageService.broadcast(config.messages().newHolder(), playerTag(participants.get(holder).name));
+            broadcastLines(config.messages.newHolder, playerTag(participants.get(holder).name));
         }
     }
 
-    /** Shows the boss bar to nearby players. Only sends updates when something actually changed. */
     private void updateBar() {
+        int captureSeconds = Math.max(1, config.game.captureSeconds);
         String text = holder == null
-                ? config.messages().barEmpty()
-                : config.messages().bar()
-                        .replace("<player>", participants.get(holder).name)
-                        .replace("<time>", formatTime(participants.get(holder).seconds));
-        text = text.replace("<left>", formatTime(config.maxSeconds() - secondsPassed));
+                ? config.messages.barEmpty
+                : config.messages.bar
+                .replace("<player>", participants.get(holder).name)
+                .replace("<time>", formatTime(participants.get(holder).currentSeconds));
+        text = text.replace("<left>", formatTime(config.game.maxSeconds() - secondsPassed));
 
         if (!text.equals(lastBarText)) {
             lastBarText = text;
             bar.name(MessageService.parse(text, hillTag()));
-            float progress = holder == null ? 0f : (float) participants.get(holder).seconds / config.captureSeconds();
+            float progress = holder == null ? 0f : (float) participants.get(holder).currentSeconds / captureSeconds;
             bar.progress(Math.min(1f, progress));
         }
 
-        // Who should see it: players near the zone.
+
         Set<UUID> nearby = new HashSet<>();
-        if (config.barRadius() > 0) {
-            for (Player player : center.getWorld().getNearbyPlayers(center, config.barRadius())) {
+        int barRadius = config.game.barRadius;
+        if (barRadius > 0) {
+            for (Player player : center.getWorld().getNearbyPlayers(center, barRadius)) {
                 nearby.add(player.getUniqueId());
                 if (barViewers.add(player.getUniqueId())) player.showBossBar(bar);
             }
         }
 
-        // Hide it from players who walked away.
         barViewers.removeIf(id -> {
             if (nearby.contains(id)) return false;
             Player player = Bukkit.getPlayer(id);
@@ -222,27 +256,27 @@ public final class KothEvent implements MiniEvent {
         MiniEventsAPI.getManager().stopEvent(instanceId, reason);
     }
 
-    /** Ranks everyone by time (ties go to whoever came in first) and pays the top 3. */
     private void announceWinners() {
         if (participants.isEmpty()) {
-            MessageService.broadcast(config.messages().noWinners());
+            broadcastLines(config.messages.noWinners, hillTag());
             return;
         }
 
         List<Participant> ranked = new ArrayList<>(participants.values());
-        ranked.sort(Comparator.comparingInt((Participant p) -> p.seconds).reversed()
+        ranked.sort(Comparator.comparingInt((Participant p) -> p.bestSeconds).reversed()
                 .thenComparingInt(p -> p.joinOrder));
 
         List<String> top = new ArrayList<>(3);
         for (int i = 0; i < Math.min(3, ranked.size()); i++) {
             Participant p = ranked.get(i);
             top.add(p.name);
-            MessageService.broadcast(config.messages().winnerLine(),
+            MessageService.broadcast(config.messages.winnerLine,
                     playerTag(p.name),
                     Placeholder.unparsed("place", String.valueOf(i + 1)),
-                    Placeholder.unparsed("time", formatTime(p.seconds)));
+                    Placeholder.unparsed("time", formatTime(p.bestSeconds)));
         }
         rewards.give(top);
+
     }
 
     private void hideBarFromEveryone() {
@@ -255,30 +289,39 @@ public final class KothEvent implements MiniEvent {
 
     // ---- Small helpers ----
 
-    private @NotNull TagResolver hillTag() {
-        return Placeholder.parsed("hill", config.zoneName());
+    private void broadcastLines(@Nullable List<String> lines, @NotNull TagResolver... resolvers) {
+        if (lines == null || lines.isEmpty()) return;
+        for (String line : lines) {
+            MessageService.broadcast(line, resolvers);
+        }
     }
 
-    /** Player names are unparsed, so a name can never inject formatting. */
+    private @NotNull TagResolver hillTag() {
+        return Placeholder.parsed("hill", arena.name);
+    }
+
     private @NotNull TagResolver playerTag(@NotNull String name) {
         return TagResolver.resolver(hillTag(), Placeholder.unparsed("player", name));
     }
 
-    /** 125 -> "2:05" */
     private static @NotNull String formatTime(int seconds) {
         seconds = Math.max(0, seconds);
         return (seconds / 60) + ":" + String.format("%02d", seconds % 60);
     }
 
-    /** One player's record in this game. */
+    /**
+     * One player's record in this game.
+     */
     private static final class Participant {
         final String name;
         final int joinOrder;
-        int seconds;
+        int currentSeconds;
+        int bestSeconds;
 
         Participant(String name, int joinOrder) {
             this.name = name;
             this.joinOrder = joinOrder;
         }
     }
+
 }
