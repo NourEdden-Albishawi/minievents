@@ -1,0 +1,13 @@
+name: KOTH
+version: '${version}'
+main: net.playjfg.koth.KothPlugin
+api-version: '26.2'
+folia-supported: true
+author: Al3mid3x
+description: King of the Hill event for MiniEvents.
+permissions:
+  koth.admin:
+    default: op
+dependencies:
+  server:
+    MiniEventsAPI: {load: BEFORE, required: true, join-classpath: true}
