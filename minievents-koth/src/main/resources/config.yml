@@ -1,0 +1,40 @@
+# King of the Hill. Times are in seconds unless the name says otherwise.
+
+# How the event runs.
+schedule:
+  enabled: true
+  every-hours: 4        # starts every 4 hours
+  min-players: 10       # skipped if fewer players are online
+
+game:
+  capture-seconds: 180  # first to this much total time on the hill wins right away
+  max-minutes: 15       # ends after this, and the top 3 by time win
+  bar-radius: 64        # players this close to the hill see the boss bar
+
+# The zone. Set it in-game with /koth pos1, /koth pos2, /koth setzone.
+zone:
+  name: "<gold>Hill"
+  world: world
+  pos1: "0,64,0"
+  pos2: "10,74,10"
+
+# Commands run from console. %player% = the winner's name.
+rewards:
+  first:
+    - "eco give %player% 10000"
+  second:
+    - "eco give %player% 5000"
+  third:
+    - "eco give %player% 2500"
+
+# MiniMessage format. Leave a message empty ("") to turn it off.
+# <hill>, <player>, <time>, <place>
+messages:
+  start: "<gold><bold>KOTH</bold> <yellow>The hill <hill><yellow> is open! First to 3:00 wins."
+  new-holder: "<gold>KOTH <gray>» <yellow><player> <gray>now holds the hill."
+  captured: "<gold>KOTH <gray>» <yellow><player> <green>captured the hill!"
+  timeout: "<gold>KOTH <gray>» <gray>Time is up!"
+  no-winners: "<gold>KOTH <gray>» <red>Nobody entered the hill. No winners."
+  winner-line: "<gold>#<place> <yellow><player> <gray>- <white><time>"
+  bar: "<gold><hill> <gray>| <yellow><player> <white><time> <gray>| Ends in <white><left>"
+  bar-empty: "<gold><hill> <gray>| <red>Nobody is holding <gray>| Ends in <white><left>"
