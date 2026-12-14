@@ -23,10 +23,7 @@ subprojects {
     }
 
     dependencies {
-        // Folia API also runs on Paper (same scheduler API).
         compileOnly("dev.folia:folia-api:26.3.build.26-stable")
-        // Server plugins (JFGCore, JFGDatabase, JFGWorth, Vault, PlaceholderAPI, packetevents). Drop updated jars in ../libs.
-        compileOnly(fileTree(rootProject.file("../libs")) { include("*.jar") })
     }
 
     tasks.withType<JavaCompile>().configureEach {
