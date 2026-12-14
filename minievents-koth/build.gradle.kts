@@ -1,3 +1,5 @@
+import org.gradle.kotlin.dsl.compileOnly
+
 plugins {
     java
 }
@@ -15,17 +17,16 @@ java {
 }
 
 dependencies {
-    // Folia API also works on Paper, so one jar runs on both.
-    compileOnly("dev.folia:folia-api:26.3.build.26-stable")
-    // MiniEvents is installed on the server, so we only compile against it (no shading).
-    compileOnly(files("../minievents/minievents-api/build/libs/minievents-api-1.0.0.jar"))
+    compileOnly(project(":minievents-api"))
 }
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(25)
 }
-
+tasks.compileJava {
+    dependsOn(":minievents-api:shadowJar")
+}
 tasks.processResources {
     val props = mapOf("version" to version)
     inputs.properties(props)
