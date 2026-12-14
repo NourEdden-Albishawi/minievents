@@ -28,13 +28,13 @@ public final class RewardService {
      */
     public void give(@NotNull List<String> winners) {
         if (winners.isEmpty()) return;
-        List<List<String>> rewards = config.get().rewards();
+        KothConfig.Rewards rewards = config.get().rewards;
 
         // Console commands must run on the global thread (this also works on Folia).
         Bukkit.getGlobalRegionScheduler().execute(plugin, () -> {
-            for (int place = 0; place < winners.size() && place < rewards.size(); place++) {
+            for (int place = 0; place < Math.min(3, winners.size()); place++) {
                 String name = winners.get(place);
-                for (String command : rewards.get(place)) {
+                for (String command : rewards.forPlace(place)) {
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", name));
                 }
             }
