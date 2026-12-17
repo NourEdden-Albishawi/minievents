@@ -2,12 +2,19 @@ package net.playjfg.koth;
 
 import net.playjfg.koth.command.KothCommand;
 import net.playjfg.koth.config.KothConfig;
+import net.playjfg.koth.item.BountyBoostService;
+import net.playjfg.koth.item.KothItemApplyListener;
+import net.playjfg.koth.item.KothItemListener;
+import net.playjfg.koth.item.KothItems;
+import net.playjfg.koth.item.KothRecipes;
+import net.playjfg.koth.item.KothSummonerMenu;
 import net.playjfg.koth.reward.RewardService;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.libs.okaeri.configs.ConfigManager;
 import net.playjfg.minievents.libs.okaeri.configs.yaml.snakeyaml.YamlSnakeYamlConfigurer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,13 +23,16 @@ import java.util.LinkedHashMap;
 import java.util.logging.Level;
 
 /**
- * Starts KOTH: loads the config, adds the module to MiniEvents and registers /koth.
+ * Starts KOTH: loads the config, adds the module to MiniEvents, registers /koth and the custom items.
  * The game itself only runs while the module is turned on in /minievent modules.
  */
 public final class KothPlugin extends JavaPlugin {
 
     private KothConfig settings;
     private KothModule module;
+    private KothItems items;
+    private KothRecipes recipes;
+    private BountyBoostService bounty;
 
     @Override
     public void onEnable() {
@@ -40,13 +50,28 @@ public final class KothPlugin extends JavaPlugin {
         // MiniEvents turns it on again if it was on before the restart.
         MiniEventsAPI.getPlugin().getModules().register(module);
 
-        MiniEventsAPI.getPlugin().getAnnotationParser().parse(new KothCommand(this, module));
+        // Items work even while the KOTH module is off; only the Summoner needs it on.
+        items = new KothItems(this, this::settings);
+        recipes = new KothRecipes(this, this::settings, items);
+        bounty = new BountyBoostService(this, this::settings);
+        KothSummonerMenu summonerMenu = new KothSummonerMenu(this, this::settings, module);
+        recipes.register();
 
+        PluginManager plugins = getServer().getPluginManager();
+        plugins.registerEvents(recipes, this);
+        plugins.registerEvents(bounty, this);
+        plugins.registerEvents(summonerMenu, this);
+        plugins.registerEvents(new KothItemListener(this::settings, items, summonerMenu, bounty), this);
+        plugins.registerEvents(new KothItemApplyListener(this::settings, items), this);
+
+        MiniEventsAPI.getPlugin().getAnnotationParser().parse(new KothCommand(this, module, items));
     }
 
     @Override
     public void onDisable() {
         if (module != null) module.disable();
+        if (bounty != null) bounty.shutdown();
+        if (recipes != null) recipes.unregister();
     }
 
     public @NotNull KothConfig settings() {
@@ -57,6 +82,8 @@ public final class KothPlugin extends JavaPlugin {
     public void reloadKoth() {
         settings.load(true);
         module.reload();
+        // Recipe changes go through the global thread on Folia.
+        Bukkit.getGlobalRegionScheduler().execute(this, recipes::register);
     }
 
     /** Saves new zone corners for a specific arena ID off the main thread. */

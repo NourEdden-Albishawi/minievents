@@ -202,7 +202,181 @@ public class KothConfig extends OkaeriConfig {
         public List<String> heldBlocks = List.of("YELLOW_CONCRETE", "WHITE_CONCRETE");
     }
 
+    @Comment("Custom KoTH items. Names and lore are MiniMessage. glow = enchantment shine.")
+    @Comment("Lore placeholders: conqueror-ration <charges>, koth-trophy <player> <hill> <date>")
+    public Items items = new Items();
 
+    @CustomKey("item-options")
+    @Comment("How the custom items behave.")
+    public ItemOptions itemOptions = new ItemOptions();
 
+    @Comment("Turn each crafting table recipe on or off.")
+    public Recipes recipes = new Recipes();
 
+    @CustomKey("item-messages")
+    @Comment("Item messages. MiniMessage, empty = don't send.")
+    @Comment("Placeholders: <player>, <hill>, <duration>, <seconds>, <charges>")
+    public ItemMessages itemMessages = new ItemMessages();
+
+    public static class ItemSettings extends OkaeriConfig {
+        public String material = "STONE";
+
+        @CustomKey("display-name")
+        public String displayName = "<white>Item";
+
+        public List<String> lore = List.of();
+        public boolean glow = true;
+
+        public ItemSettings() {
+        }
+
+        public ItemSettings(String material, String displayName, List<String> lore, boolean glow) {
+            this.material = material;
+            this.displayName = displayName;
+            this.lore = lore;
+            this.glow = glow;
+        }
+    }
+
+    public static class Items extends OkaeriConfig {
+        @CustomKey("koth-shard")
+        public ItemSettings kothShard = new ItemSettings("PRISMARINE_SHARD", "<aqua>KoTH Shard",
+                List.of("<gray>Earned on the hill.", "<gray>Craft it into KoTH gear."), true);
+
+        @CustomKey("koth-summoner")
+        public ItemSettings kothSummoner = new ItemSettings("BLAZE_POWDER", "<gold>KoTH Summoner",
+                List.of("<gray>Right-click to pick a hill", "<gray>and start KoTH right now."), true);
+
+        @CustomKey("koth-anchor")
+        public ItemSettings kothAnchor = new ItemSettings("RESPAWN_ANCHOR", "<dark_purple>KoTH Anchor",
+                List.of("<gray>A forging core used", "<gray>to upgrade special tools."), true);
+
+        @CustomKey("repair-rune")
+        public ItemSettings repairRune = new ItemSettings("NAUTILUS_SHELL", "<green>Repair Rune",
+                List.of("<gray>Drop it on a damaged item", "<gray>to restore <white>50% <gray>durability."), true);
+
+        @CustomKey("conqueror-ration")
+        public ItemSettings conquerorRation = new ItemSettings("GOLDEN_CARROT", "<yellow>Conqueror's Ration",
+                List.of("<gray>Right-click for Saturation and Speed.", "<gray>Charges: <white><charges>"), true);
+
+        @CustomKey("soulbound-sigil")
+        public ItemSettings soulboundSigil = new ItemSettings("ECHO_SHARD", "<light_purple>Soulbound Sigil",
+                List.of("<gray>Drop it on gear to keep", "<gray>that item through <white>1 death<gray>."), true);
+
+        public ItemSettings hillflare = new ItemSettings("FIREWORK_ROCKET", "<red>Hillflare",
+                List.of("<gray>Right-click to light up the sky", "<gray>and challenge the hill."), true);
+
+        @CustomKey("bounty-horn")
+        public ItemSettings bountyHorn = new ItemSettings("GOAT_HORN", "<gold>Bounty Horn",
+                List.of("<gray>Right-click for server-wide", "<green>2x mob and crop drops<gray>."), true);
+
+        @CustomKey("koth-trophy")
+        public ItemSettings kothTrophy = new ItemSettings("PLAYER_HEAD", "<gold>Royal Hill Trophy",
+                List.of("<gray>Winner: <yellow><player>", "<gray>Hill: <hill>", "<gray>Date: <white><date>"), true);
+    }
+
+    public static class ItemOptions extends OkaeriConfig {
+        @CustomKey("ration-charges")
+        public int rationCharges = 3;
+
+        @CustomKey("ration-cooldown-seconds")
+        public int rationCooldownSeconds = 10;
+
+        @CustomKey("ration-saturation-seconds")
+        public int rationSaturationSeconds = 5;
+
+        @CustomKey("ration-speed-seconds")
+        public int rationSpeedSeconds = 45;
+
+        @CustomKey("hillflare-cooldown-seconds")
+        public int hillflareCooldownSeconds = 30;
+
+        @CustomKey("bounty-horn-minutes")
+        @Comment("how long 2x mob and crop drops last. Only one horn can be active at a time.")
+        public int bountyHornMinutes = 15;
+
+        @CustomKey("bounty-skip-spawner-mobs")
+        @Comment("mobs from spawners don't get 2x drops")
+        public boolean bountySkipSpawnerMobs = true;
+
+        @CustomKey("soulbound-lore")
+        @Comment("added to an item's lore while it is soulbound")
+        public String soulboundLore = "<light_purple>✦ Soulbound (1 Death)";
+
+        @CustomKey("summoner-menu-title")
+        public String summonerMenuTitle = "<dark_gray>Summon KoTH";
+
+        @CustomKey("summoner-menu-icon")
+        public String summonerMenuIcon = "BEACON";
+
+        @CustomKey("trophy-date-format")
+        public String trophyDateFormat = "yyyy-MM-dd";
+
+        @CustomKey("trophy-default-hill")
+        @Comment("used for <hill> when /koth giveitem gets no arena")
+        public String trophyDefaultHill = "<gold>The Hill";
+    }
+
+    public static class Recipes extends OkaeriConfig {
+        public boolean hillflare = true;
+
+        @CustomKey("conqueror-ration")
+        public boolean conquerorRation = true;
+
+        @CustomKey("koth-summoner")
+        public boolean kothSummoner = true;
+
+        @CustomKey("soulbound-sigil")
+        public boolean soulboundSigil = true;
+
+        @CustomKey("koth-anchor")
+        public boolean kothAnchor = true;
+    }
+
+    public static class ItemMessages extends OkaeriConfig {
+        public String summoned = "<gold>KOTH <gray>» <yellow><player> <gray>summoned KoTH at <hill><gray>!";
+
+        @CustomKey("summon-already-running")
+        public String summonAlreadyRunning = "<red>A KoTH game is already running. Your Summoner was kept.";
+
+        @CustomKey("summon-module-off")
+        public String summonModuleOff = "<red>KoTH is turned off right now. Your Summoner was kept.";
+
+        @CustomKey("summon-failed")
+        public String summonFailed = "<red>That hill can't be used right now. Your Summoner was kept.";
+
+        @CustomKey("summon-no-arenas")
+        public String summonNoArenas = "<red>There are no hills to summon.";
+
+        public String hillflare = "<gold>KOTH <gray>» <yellow><player> <gray>fired a <gold>Hillflare <gray>to challenge the hill!";
+
+        @CustomKey("bounty-horn")
+        public String bountyHorn = "<gold>KOTH <gray>» <yellow><player> <gray>blew a <gold>Bounty Horn<gray>! <green>2x Mob & Crop Drops active for <duration>!";
+
+        @CustomKey("bounty-horn-active")
+        public String bountyHornActive = "<red>A Bounty Horn is already active for <white><duration><red>.";
+
+        @CustomKey("bounty-horn-ended")
+        public String bountyHornEnded = "<gold>KOTH <gray>» <gray>The Bounty Horn has faded. Drops are back to normal.";
+
+        @CustomKey("ration-used")
+        public String rationUsed = "<yellow>You ate a Conqueror's Ration. <gray>Charges left: <white><charges>";
+
+        public String cooldown = "<red>Wait <white><seconds>s <red>before using that again.";
+
+        @CustomKey("rune-applied")
+        public String runeApplied = "<green>Your item was repaired.";
+
+        @CustomKey("rune-full")
+        public String runeFull = "<red>That item is already at full durability.";
+
+        @CustomKey("sigil-applied")
+        public String sigilApplied = "<light_purple>Your item is now Soulbound for 1 death.";
+
+        @CustomKey("sigil-already")
+        public String sigilAlready = "<red>That item is already Soulbound.";
+
+        @CustomKey("soulbound-saved")
+        public String soulboundSaved = "<light_purple>Your Soulbound Sigil shattered to save your item!";
+    }
 }

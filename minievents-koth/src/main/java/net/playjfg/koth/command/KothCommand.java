@@ -5,6 +5,8 @@ import net.playjfg.koth.KothModule;
 import net.playjfg.koth.KothPlugin;
 import net.playjfg.koth.config.KothConfig;
 import net.playjfg.koth.game.KothEvent;
+import net.playjfg.koth.item.KothItemType;
+import net.playjfg.koth.item.KothItems;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.api.event.EndReason;
 import net.playjfg.minievents.api.message.MessageService;
@@ -13,9 +15,11 @@ import net.playjfg.minievents.libs.cloud.annotations.Command;
 import net.playjfg.minievents.libs.cloud.annotations.Permission;
 import net.playjfg.minievents.libs.cloud.annotations.suggestion.Suggestions;
 import net.playjfg.minievents.libs.cloud.context.CommandContext;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,20 +32,23 @@ import java.util.concurrent.ConcurrentHashMap;
  * /koth admin commands, registered through MiniEventsAPI's Cloud AnnotationParser.
  *
  *   /koth start [arena] | stop | pos1 | pos2 | setzone <arena> | arenas | reload
+ *   /koth giveitem <player> <item> [amount] [arena]
  */
 @Permission("koth.admin")
 public final class KothCommand {
 
     private final KothPlugin plugin;
     private final KothModule module;
+    private final KothItems items;
 
     /** Corners picked with pos1/pos2, until /koth setzone <arena> saves them. */
     private final Map<UUID, Location> pos1 = new ConcurrentHashMap<>();
     private final Map<UUID, Location> pos2 = new ConcurrentHashMap<>();
 
-    public KothCommand(@NotNull KothPlugin plugin, @NotNull KothModule module) {
+    public KothCommand(@NotNull KothPlugin plugin, @NotNull KothModule module, @NotNull KothItems items) {
         this.plugin = plugin;
         this.module = module;
+        this.items = items;
     }
 
     @Suggestions("arenas")
@@ -56,7 +63,7 @@ public final class KothCommand {
 
     @Command("koth")
     public void help(@NotNull CommandSourceStack source) {
-        reply(source, "<gold>KOTH <gray>» <yellow>/koth start [arena], stop, pos1, pos2, setzone <arena>, arenas, reload");
+        reply(source, "<gold>KOTH <gray>» <yellow>/koth start [arena], stop, pos1, pos2, setzone <arena>, arenas, giveitem, reload");
     }
 
     @Command("koth start [arena]")
@@ -144,6 +151,57 @@ public final class KothCommand {
                     + " <gray>(" + arena.name + "<gray>) in <white>" + arena.world
                     + " <gray>[" + arena.pos1 + " -> " + arena.pos2 + "]");
         }
+    }
+
+    @Suggestions("online-players")
+    public @NotNull List<String> suggestPlayers(@NotNull CommandContext<CommandSourceStack> ctx, @NotNull String input) {
+        String lower = input.toLowerCase();
+        return Bukkit.getOnlinePlayers().stream()
+                .map(Player::getName)
+                .filter(name -> name.toLowerCase().startsWith(lower))
+                .toList();
+    }
+
+    @Suggestions("koth-items")
+    public @NotNull List<String> suggestItems(@NotNull CommandContext<CommandSourceStack> ctx, @NotNull String input) {
+        String lower = input.toLowerCase();
+        return KothItemType.ids().stream().filter(id -> id.startsWith(lower)).toList();
+    }
+
+    /** [arena] only matters for koth_trophy: it fills the <hill> line with that arena's name. */
+    @Command("koth giveitem <player> <item> [amount] [arena]")
+    public void giveItem(
+            @NotNull CommandSourceStack source,
+            @NotNull @Argument(value = "player", suggestions = "online-players") String playerName,
+            @NotNull @Argument(value = "item", suggestions = "koth-items") String itemId,
+            @Nullable @Argument("amount") Integer amount,
+            @Nullable @Argument(value = "arena", suggestions = "arenas") String arenaId
+    ) {
+        Player target = Bukkit.getPlayerExact(playerName);
+        if (target == null) {
+            reply(source, "<red>Player <white>" + playerName + " <red>is not online.");
+            return;
+        }
+        KothItemType type = KothItemType.fromId(itemId);
+        if (type == null) {
+            reply(source, "<red>Unknown item <white>" + itemId + "<red>. Items: <white>" + String.join(", ", KothItemType.ids()));
+            return;
+        }
+
+        // Up to a full inventory, so a typo can't flood the ground.
+        int count = Math.clamp(amount == null ? 1 : amount, 1, 36 * 64);
+        ItemStack item;
+        if (type == KothItemType.KOTH_TROPHY) {
+            KothConfig.Arena arena = arenaId == null || plugin.settings().arenas == null
+                    ? null
+                    : plugin.settings().arenas.get(arenaId.toLowerCase());
+            item = items.createTrophy(target.getName(), arena != null ? arena.name : null);
+        } else {
+            item = items.create(type);
+        }
+
+        items.give(target, item, count);
+        reply(source, "<green>Gave <white>" + count + "x " + type.id() + " <green>to <white>" + target.getName() + "<green>.");
     }
 
     @Command("koth reload")
