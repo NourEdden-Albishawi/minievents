@@ -21,8 +21,16 @@ public final class MagneticPullAbility implements TitanAbility {
 
     private final BossesConfig.MagneticPull settings;
 
+    private final double radius;
+
     public MagneticPullAbility(@NotNull BossesConfig.MagneticPull settings) {
+        this(settings, settings.radius);
+    }
+
+    /** Same pull with a different reach, for the Titan Awakening. */
+    public MagneticPullAbility(@NotNull BossesConfig.MagneticPull settings, double radius) {
         this.settings = settings;
+        this.radius = radius;
     }
 
     @Override public @NotNull String id() { return "magnetic-pull"; }
@@ -32,7 +40,7 @@ public final class MagneticPullAbility implements TitanAbility {
 
     @Override
     public boolean canUse(@NotNull TitanEvent fight) {
-        return !fight.fighters(settings.radius).isEmpty();
+        return !fight.fighters(radius).isEmpty();
     }
 
     @Override
@@ -54,7 +62,7 @@ public final class MagneticPullAbility implements TitanAbility {
 
         if (ticks <= pullEnd) {
             boolean pulling = ticks > windup;
-            for (Player player : fight.fighters(settings.radius)) {
+            for (Player player : fight.fighters(radius)) {
                 if (ticks % 2 == 0) Fx.line(player.getLocation().add(0, 1, 0), core, 0.6, Fx.MAGNET);
                 if (pulling) pull(player, boss.getLocation());
             }

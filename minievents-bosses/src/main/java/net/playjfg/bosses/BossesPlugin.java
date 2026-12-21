@@ -6,6 +6,7 @@ import net.playjfg.bosses.item.TitanAnchorItem;
 import net.playjfg.bosses.reward.BossRewardService;
 import net.playjfg.bosses.titan.TitanListener;
 import net.playjfg.bosses.titan.TitanModule;
+import net.playjfg.bosses.titan.TitanSpawnerListener;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.libs.okaeri.configs.ConfigManager;
 import net.playjfg.minievents.libs.okaeri.configs.yaml.snakeyaml.YamlSnakeYamlConfigurer;
@@ -45,6 +46,8 @@ public final class BossesPlugin extends JavaPlugin {
         MiniEventsAPI.getPlugin().getModules().register(titan);
 
         getServer().getPluginManager().registerEvents(new TitanListener(titan, this::settings), this);
+        // Loot spawners stay after the fight, so this listens even while the module is off.
+        getServer().getPluginManager().registerEvents(new TitanSpawnerListener(this, this::settings), this);
         MiniEventsAPI.getPlugin().getAnnotationParser().parse(new TitanCommand(this, titan, anchor));
     }
 

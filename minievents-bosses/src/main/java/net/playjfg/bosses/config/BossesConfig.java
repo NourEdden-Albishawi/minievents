@@ -38,6 +38,11 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("message: sent to players near the boss when it starts. \"\" = none. <boss> works.")
         public Abilities abilities = new Abilities();
 
+        @CustomKey("titan-awakening")
+        @Comment("Super ability: fires once when the boss drops to health-percent.")
+        @Comment("Roar (invulnerable) -> Magnetic Pull -> 3 Earthquakes -> Iron Rain + loot spawners -> enrage.")
+        public Awakening awakening = new Awakening();
+
         @CustomKey("titan-anchor")
         @Comment("Non-craftable item used to upgrade power tools. Tagged jfg:item_id = titan_anchor.")
         public ItemSettings titanAnchor = new ItemSettings();
@@ -232,6 +237,101 @@ public class BossesConfig extends OkaeriConfig {
         public int retractTicks = 10;
         @Comment("size of the thrown anchor")
         public double scale = 2.5;
+    }
+
+    public static class Awakening extends OkaeriConfig {
+        public boolean enabled = true;
+
+        @CustomKey("health-percent")
+        public double healthPercent = 30;
+
+        public String message = "<dark_red><bold>!</bold></dark_red> <boss> <red>AWAKENS! <gray>Its titanium core is exposed...";
+
+        @CustomKey("windup-ticks")
+        @Comment("roar before the combo. The boss can't be damaged during it.")
+        public int windupTicks = 60;
+
+        @CustomKey("pull-radius")
+        @Comment("the Magnetic Pull reaches this far (uses the rest of the magnetic-pull settings)")
+        public double pullRadius = 24;
+
+        @CustomKey("quake-radii")
+        @Comment("one Earthquake per entry, each with this radius (uses the rest of the earthquake settings)")
+        public List<Double> quakeRadii = List.of(10.0, 16.0, 22.0);
+
+        @CustomKey("quake-windup-ticks")
+        public int quakeWindupTicks = 10;
+
+        @CustomKey("iron-rain")
+        public IronRain ironRain = new IronRain();
+
+        @CustomKey("loot-spawners")
+        public LootSpawners lootSpawners = new LootSpawners();
+
+        public Enrage enrage = new Enrage();
+    }
+
+    public static class IronRain extends OkaeriConfig {
+        @CustomKey("duration-seconds")
+        public int durationSeconds = 8;
+        @CustomKey("interval-ticks")
+        @Comment("how often a new anvil is aimed at every player in range")
+        public int intervalTicks = 20;
+        public double radius = 24;
+        @CustomKey("warning-ticks")
+        @Comment("the red circle shows this long before the anvil lands")
+        public int warningTicks = 30;
+        @CustomKey("hit-radius")
+        public double hitRadius = 1.5;
+        public double damage = 10;
+        @CustomKey("drop-height")
+        public double dropHeight = 12;
+    }
+
+    public static class LootSpawners extends OkaeriConfig {
+        public boolean enabled = true;
+        public String message = "<gray>Titanium spawners burst from the ground! <white>Mine them</white> <gray>if you dare...";
+
+        @CustomKey("min-count")
+        public int minCount = 2;
+        @CustomKey("max-count")
+        public int maxCount = 4;
+        @CustomKey("min-distance")
+        public double minDistance = 5;
+        @CustomKey("max-distance")
+        public double maxDistance = 9;
+
+        @CustomKey("entity-type")
+        @Comment("what the spawners spawn, like IRON_GOLEM")
+        public String entityType = "IRON_GOLEM";
+
+        @CustomKey("mining-fatigue-level")
+        @Comment("given while a player is breaking one. 0 = off")
+        public int miningFatigueLevel = 2;
+        public boolean blindness = true;
+
+        @CustomKey("drop-item")
+        @Comment("drop the spawner item (with its mob type) when broken")
+        public boolean dropItem = true;
+
+        @CustomKey("break-commands")
+        @Comment("console commands when one is broken, for spawner plugins. %player%, %type%")
+        public List<String> breakCommands = List.of();
+
+        @CustomKey("remove-after-minutes")
+        @Comment("unbroken spawners disappear after this. 0 = they stay")
+        public int removeAfterMinutes = 10;
+    }
+
+    public static class Enrage extends OkaeriConfig {
+        public String message = "<boss> <red>is enraged! <gray>It attacks faster.";
+        @CustomKey("cooldown-percent")
+        @Comment("ability cooldowns become this percent of normal (70 = 30% shorter)")
+        public double cooldownPercent = 70;
+        @CustomKey("gap-percent")
+        public double gapPercent = 70;
+        @CustomKey("speed-multiplier")
+        public double speedMultiplier = 1.25;
     }
 
     public static class SpawnPoint extends OkaeriConfig {

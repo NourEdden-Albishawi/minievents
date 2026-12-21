@@ -14,6 +14,7 @@ import net.playjfg.bosses.titan.ability.FighterSlavesAbility;
 import net.playjfg.bosses.titan.ability.MagneticPullAbility;
 import net.playjfg.bosses.titan.ability.TitanAbility;
 import net.playjfg.bosses.titan.ability.TitaniumShellAbility;
+import net.playjfg.bosses.titan.ability.TitanAwakeningAbility;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.api.event.EndReason;
 import net.playjfg.minievents.api.event.EventContext;
@@ -104,6 +105,15 @@ public final class TitanEvent implements MiniEvent {
 
     // Titanium Shell
     private boolean frozen;
+
+    // Titan Awakening (super ability) and enrage
+    private final TitanAwakeningAbility awakening;
+    private volatile boolean awakeningTriggered;
+    private volatile boolean awakeningPending;
+    private volatile boolean invulnerable;
+    private double cooldownMultiplier = 1;
+    private double gapMultiplier = 1;
+
     private volatile boolean shellActive;
     private volatile double shellReflect;
     private volatile double shellTaken;
@@ -139,6 +149,7 @@ public final class TitanEvent implements MiniEvent {
                 new MagneticPullAbility(a.magneticPull),
                 new AnchorThrowAbility(a.anchorThrow)
         );
+        this.awakening = new TitanAwakeningAbility(config);
     }
 
     // ---- MiniEvent basics ----
@@ -236,6 +247,17 @@ public final class TitanEvent implements MiniEvent {
     }
 
     private void tickAbilities() {
+        if (awakeningPending) {
+            awakeningPending = false;
+            TitanAbility interrupted = active;
+            if (interrupted != null) safeCancel(interrupted);
+            active = awakening;
+            activeTicks = 0;
+            announce(awakening.message(), TagResolver.empty());
+            awakening.start(this);
+            return;
+        }
+
         TitanAbility current = active;
         if (current != null) {
             activeTicks++;
@@ -249,7 +271,7 @@ public final class TitanEvent implements MiniEvent {
             }
             if (done) {
                 active = null;
-                nextAbilityAt = ticks + Math.max(0, config.abilities.gapSeconds) * 20L;
+                nextAbilityAt = ticks + Math.round(Math.max(0, config.abilities.gapSeconds) * 20L * gapMultiplier);
             }
             return;
         }
@@ -263,7 +285,7 @@ public final class TitanEvent implements MiniEvent {
         if (ready.isEmpty()) return;
 
         TitanAbility chosen = ready.get(ThreadLocalRandom.current().nextInt(ready.size()));
-        readyAt.put(chosen, ticks + Math.max(0, chosen.cooldownSeconds()) * 20L);
+        readyAt.put(chosen, ticks + Math.round(Math.max(0, chosen.cooldownSeconds()) * 20L * cooldownMultiplier));
         active = chosen;
         activeTicks = 0;
         announce(chosen.message(), TagResolver.empty());
@@ -433,6 +455,25 @@ public final class TitanEvent implements MiniEvent {
         return minions.size();
     }
 
+    /** While true, hits on the boss do nothing (Awakening roar). */
+    public void setInvulnerable(boolean invulnerable) {
+        this.invulnerable = invulnerable;
+    }
+
+    /** After the Awakening: shorter cooldowns and gaps, faster movement, red boss bar. */
+    public void enrage(double cooldownPercent, double gapPercent, double speedMultiplier) {
+        cooldownMultiplier = Math.clamp(cooldownPercent / 100.0, 0.05, 10.0);
+        gapMultiplier = Math.clamp(gapPercent / 100.0, 0.0, 10.0);
+        // Cooldowns already running get shortened too.
+        readyAt.replaceAll((ability, at) -> ticks + Math.round(Math.max(0, at - ticks) * cooldownMultiplier));
+        bar.color(BossBar.Color.RED);
+        IronGolem golem = boss;
+        if (golem != null) {
+            setAttribute(golem, Attribute.MOVEMENT_SPEED, config.boss.movementSpeed * Math.max(0.1, speedMultiplier));
+            golem.getWorld().playSound(golem.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 2f, 0.8f);
+        }
+    }
+
     public void setShell(boolean active, double reflectPercent, double damageTakenPercent) {
         this.shellReflect = Math.max(0, reflectPercent) / 100.0;
         this.shellTaken = Math.max(0, damageTakenPercent) / 100.0;
@@ -468,6 +509,13 @@ public final class TitanEvent implements MiniEvent {
             return;
         }
 
+        if (invulnerable) {
+            event.setCancelled(true);
+            IronGolem golem = boss;
+            if (golem != null) golem.getWorld().playSound(golem.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.6f, 2f);
+            return;
+        }
+
         double dealt = Math.max(0, event.getFinalDamage());
         if (shellActive) {
             IronGolem golem = boss;
@@ -499,6 +547,14 @@ public final class TitanEvent implements MiniEvent {
         if (health <= 0) {
             defeated = true;
             stop(EndReason.COMPLETED);
+            return;
+        }
+
+        // The super ability starts on the next boss tick, interrupting whatever is running.
+        if (!awakeningTriggered && awakening.enabled()
+                && health <= maxHealth * Math.clamp(config.awakening.healthPercent, 0.0, 100.0) / 100.0) {
+            awakeningTriggered = true;
+            awakeningPending = true;
         }
     }
 

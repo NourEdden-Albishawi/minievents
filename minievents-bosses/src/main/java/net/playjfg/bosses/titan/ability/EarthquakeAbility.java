@@ -40,8 +40,18 @@ public final class EarthquakeAbility implements TitanAbility {
     private int lastRing;
     private final Set<UUID> hit = new HashSet<>();
 
+    private final double radius;
+    private final int windupTicks;
+
     public EarthquakeAbility(@NotNull BossesConfig.Earthquake settings) {
+        this(settings, settings.radius, settings.windupTicks);
+    }
+
+    /** Same wave with a different reach and wind-up, for the Titan Awakening. */
+    public EarthquakeAbility(@NotNull BossesConfig.Earthquake settings, double radius, int windupTicks) {
         this.settings = settings;
+        this.radius = radius;
+        this.windupTicks = windupTicks;
     }
 
     @Override public @NotNull String id() { return "earthquake"; }
@@ -63,7 +73,7 @@ public final class EarthquakeAbility implements TitanAbility {
     @Override
     public boolean tick(@NotNull TitanEvent fight, int ticks) {
         if (center == null) return true;
-        int windup = Math.max(1, settings.windupTicks);
+        int windup = Math.max(1, windupTicks);
         World world = center.getWorld();
 
         if (ticks < windup) {
@@ -80,7 +90,7 @@ public final class EarthquakeAbility implements TitanAbility {
         }
 
         double halfWidth = Math.max(0.5, settings.width) / 2;
-        double maxRadius = Math.max(1, settings.radius);
+        double maxRadius = Math.max(1, radius);
         double waveRadius = (ticks - windup) * Math.max(0.05, settings.speed);
         if (waveRadius > maxRadius + halfWidth) return true;
 
