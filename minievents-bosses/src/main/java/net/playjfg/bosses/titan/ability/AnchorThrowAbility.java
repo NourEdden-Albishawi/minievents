@@ -1,0 +1,178 @@
+package net.playjfg.bosses.titan.ability;
+
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.titan.TitanEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
+
+import java.util.List;
+
+/**
+ * The boss throws a giant Titan Anchor (an item display, so the resource pack model shows) in an arc
+ * at where its target stood. It hits everyone near the landing spot, stays a moment on its chain,
+ * then is pulled back. The target can dodge by moving.
+ */
+public final class AnchorThrowAbility implements TitanAbility {
+
+    private final BossesConfig.AnchorThrow settings;
+
+    private @Nullable ItemDisplay anchor;
+    private Location from;
+    private Location landing;
+
+    public AnchorThrowAbility(@NotNull BossesConfig.AnchorThrow settings) {
+        this.settings = settings;
+    }
+
+    @Override public @NotNull String id() { return "anchor-throw"; }
+    @Override public boolean enabled() { return settings.enabled; }
+    @Override public int cooldownSeconds() { return settings.cooldownSeconds; }
+
+    /** Sent from start() instead, because it names the target. */
+    @Override public @Nullable String message() { return null; }
+
+    @Override
+    public boolean canUse(@NotNull TitanEvent fight) {
+        return !fight.fighters(settings.range).isEmpty();
+    }
+
+    @Override
+    public void start(@NotNull TitanEvent fight) {
+        anchor = null;
+        IronGolem boss = fight.boss();
+        Player target = pickTarget(fight);
+        if (boss == null || target == null) return;
+
+        from = hand(boss);
+        landing = target.getLocation();
+        float scale = (float) Math.max(0.5, settings.scale);
+
+        anchor = fight.spawnTracked(from, ItemDisplay.class, display -> {
+            display.setItemStack(fight.anchorItem().create());
+            display.setBillboard(Display.Billboard.FIXED);
+            display.setTeleportDuration(1);
+            display.setTransformation(transform(scale, 0));
+        });
+        fight.announce(settings.message, Placeholder.unparsed("player", target.getName()));
+        boss.getWorld().playSound(from, Sound.ITEM_TRIDENT_THROW, 2f, 0.5f);
+    }
+
+    private @Nullable Player pickTarget(@NotNull TitanEvent fight) {
+        IronGolem boss = fight.boss();
+        if (boss == null) return null;
+        List<Player> inRange = fight.fighters(settings.range);
+        if (inRange.isEmpty()) return null;
+
+        Player top = fight.topDamager();
+        if (top != null && inRange.contains(top)) return top;
+
+        Player farthest = null;
+        double best = -1;
+        for (Player player : inRange) {
+            double distance = player.getLocation().distanceSquared(boss.getLocation());
+            if (distance > best) {
+                best = distance;
+                farthest = player;
+            }
+        }
+        return farthest;
+    }
+
+    @Override
+    public boolean tick(@NotNull TitanEvent fight, int ticks) {
+        ItemDisplay display = anchor;
+        IronGolem boss = fight.boss();
+        if (display == null || boss == null || !display.isValid()) return true;
+
+        int flight = Math.max(2, settings.flightTicks);
+        int stayEnd = flight + Math.max(0, settings.staySeconds) * 20;
+        int retractEnd = stayEnd + Math.max(1, settings.retractTicks);
+        Location hand = hand(boss);
+        float scale = (float) Math.max(0.5, settings.scale);
+
+        if (ticks < flight) {
+            double t = (double) ticks / flight;
+            Vector pos = from.toVector().multiply(1 - t).add(landing.toVector().multiply(t));
+            pos.setY(pos.getY() + settings.arcHeight * 4 * t * (1 - t));
+            move(display, pos.toLocation(from.getWorld()));
+            display.setInterpolationDelay(0);
+            display.setInterpolationDuration(1);
+            display.setTransformation(transform(scale, ticks * 0.5f));
+        } else if (ticks == flight) {
+            move(display, landing);
+            display.setTransformation(transform(scale, (float) Math.PI));
+            impact(fight);
+        } else if (ticks > stayEnd) {
+            double t = Math.min(1, (double) (ticks - stayEnd) / (retractEnd - stayEnd));
+            Vector pos = landing.toVector().multiply(1 - t).add(hand.toVector().multiply(t));
+            move(display, pos.toLocation(landing.getWorld()));
+            if (ticks % 3 == 0) boss.getWorld().playSound(display.getLocation(), Sound.BLOCK_CHAIN_STEP, 1f, 0.6f);
+        }
+
+        if (ticks % 2 == 0) Fx.line(hand, display.getLocation(), 0.4, Fx.CHAIN);
+
+        if (ticks >= retractEnd) {
+            fight.removeLater(display, 0);
+            anchor = null;
+            return true;
+        }
+        return false;
+    }
+
+    private void impact(@NotNull TitanEvent fight) {
+        landing.getWorld().playSound(landing, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.6f);
+        landing.getWorld().playSound(landing, Sound.BLOCK_ANVIL_LAND, 2f, 0.5f);
+        landing.getWorld().spawnParticle(Particle.EXPLOSION, landing, 2, 0.5, 0.2, 0.5, 0);
+        if (Bukkit.isOwnedByCurrentRegion(landing)) {
+            landing.getWorld().spawnParticle(Particle.BLOCK, landing, 40, 1.5, 0.2, 1.5,
+                    landing.clone().subtract(0, 1, 0).getBlock().getBlockData());
+        }
+
+        double radius = Math.max(0.5, settings.impactRadius);
+        int duration = Math.max(0, settings.slownessSeconds) * 20;
+        int amplifier = Math.max(0, settings.slownessLevel - 1);
+        for (Player player : fight.fighters(settings.range + radius)) {
+            if (!player.getWorld().equals(landing.getWorld()) || player.getLocation().distanceSquared(landing) > radius * radius) continue;
+            fight.hurt(player, settings.damage);
+            if (duration > 0) player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, duration, amplifier));
+        }
+    }
+
+    @Override
+    public void cancel(@NotNull TitanEvent fight) {
+        ItemDisplay display = anchor;
+        anchor = null;
+        if (display != null) fight.removeLater(display, 0);
+    }
+
+    private static void move(@NotNull ItemDisplay display, @NotNull Location to) {
+        display.teleportAsync(to); // Folia doesn't allow plain teleport
+    }
+
+    private static @NotNull Location hand(@NotNull IronGolem boss) {
+        return boss.getLocation().add(0, boss.getHeight() * 0.75, 0);
+    }
+
+    private static @NotNull Transformation transform(float scale, float spin) {
+        return new Transformation(
+                new Vector3f(),
+                new AxisAngle4f(spin, 1, 0, 0),
+                new Vector3f(scale, scale, scale),
+                new AxisAngle4f());
+    }
+}

@@ -34,6 +34,10 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("%player% = the player's name, %damage% = how much damage they did.")
         public Rewards rewards = new Rewards();
 
+        @Comment("The boss picks a random ready ability, uses it, waits gap-seconds, then picks again.")
+        @Comment("message: sent to players near the boss when it starts. \"\" = none. <boss> works.")
+        public Abilities abilities = new Abilities();
+
         @CustomKey("titan-anchor")
         @Comment("Non-craftable item used to upgrade power tools. Tagged jfg:item_id = titan_anchor.")
         public ItemSettings titanAnchor = new ItemSettings();
@@ -90,6 +94,144 @@ public class BossesConfig extends OkaeriConfig {
         public int maxSeconds() {
             return Math.max(1, maxMinutes) * 60;
         }
+    }
+
+    public static class Abilities extends OkaeriConfig {
+        @CustomKey("first-delay-seconds")
+        @Comment("wait after spawning before the first ability")
+        public int firstDelaySeconds = 5;
+
+        @CustomKey("gap-seconds")
+        @Comment("wait between one ability ending and the next one starting")
+        public int gapSeconds = 4;
+
+        @CustomKey("fighter-slaves")
+        public FighterSlaves fighterSlaves = new FighterSlaves();
+
+        public Earthquake earthquake = new Earthquake();
+
+        @CustomKey("titanium-shell")
+        public TitaniumShell titaniumShell = new TitaniumShell();
+
+        @CustomKey("magnetic-pull")
+        public MagneticPull magneticPull = new MagneticPull();
+
+        @CustomKey("anchor-throw")
+        public AnchorThrow anchorThrow = new AnchorThrow();
+    }
+
+    public static class FighterSlaves extends OkaeriConfig {
+        public boolean enabled = true;
+        @CustomKey("cooldown-seconds")
+        public int cooldownSeconds = 45;
+        public String message = "<boss> <gray>calls its <white>Fighter Slaves</white>!";
+
+        @CustomKey("min-count")
+        public int minCount = 8;
+        @CustomKey("max-count")
+        public int maxCount = 10;
+        @CustomKey("max-alive")
+        @Comment("never more than this many alive at once")
+        public int maxAlive = 10;
+        @CustomKey("spawn-radius")
+        public double spawnRadius = 4;
+        @Comment("normal iron golem is 100")
+        public double health = 60;
+        @CustomKey("attack-damage")
+        public double attackDamage = 8;
+        @CustomKey("target-range")
+        public double targetRange = 20;
+    }
+
+    public static class Earthquake extends OkaeriConfig {
+        public boolean enabled = true;
+        @CustomKey("cooldown-seconds")
+        public int cooldownSeconds = 15;
+        public String message = "<boss> <gray>slams the ground. <red>Jump over the wave!";
+
+        @CustomKey("windup-ticks")
+        @Comment("the boss stands still this long before slamming")
+        public int windupTicks = 20;
+        @Comment("how far the wave travels")
+        public double radius = 16;
+        @Comment("how wide the wave is")
+        public double width = 4;
+        @Comment("blocks the wave moves each tick")
+        public double speed = 0.5;
+        public double damage = 10;
+        @Comment("upward push when hit")
+        public double knockup = 0.9;
+        @CustomKey("min-rise")
+        @Comment("how high the blocks fly, picked between min and max")
+        public double minRise = 2.0;
+        @CustomKey("max-rise")
+        public double maxRise = 3.0;
+    }
+
+    public static class TitaniumShell extends OkaeriConfig {
+        public boolean enabled = true;
+        @CustomKey("cooldown-seconds")
+        public int cooldownSeconds = 30;
+        public String message = "<boss> <gray>hardens its titanium shell. <red>Stop hitting it!";
+
+        @CustomKey("duration-seconds")
+        public int durationSeconds = 6;
+        @CustomKey("reflect-percent")
+        @Comment("melee damage sent back to the attacker")
+        public double reflectPercent = 50;
+        @CustomKey("damage-taken-percent")
+        @Comment("how much damage the boss still takes while hardened. Arrows always bounce off.")
+        public double damageTakenPercent = 50;
+    }
+
+    public static class MagneticPull extends OkaeriConfig {
+        public boolean enabled = true;
+        @CustomKey("cooldown-seconds")
+        public int cooldownSeconds = 25;
+        public String message = "<boss> <gray>magnetizes! <red>Your armor pulls you in!";
+
+        public double radius = 12;
+        @CustomKey("windup-ticks")
+        public int windupTicks = 20;
+        @CustomKey("pull-ticks")
+        public int pullTicks = 12;
+        @Comment("pull speed")
+        public double strength = 0.6;
+        @CustomKey("armor-bonus-percent")
+        @Comment("extra pull for each iron or netherite armor piece")
+        public double armorBonusPercent = 15;
+        @CustomKey("slam-radius")
+        public double slamRadius = 4;
+        @CustomKey("slam-damage")
+        public double slamDamage = 8;
+    }
+
+    public static class AnchorThrow extends OkaeriConfig {
+        public boolean enabled = true;
+        @CustomKey("cooldown-seconds")
+        public int cooldownSeconds = 20;
+        public String message = "<boss> <gray>hurls its anchor at <white><player></white>!";
+
+        @Comment("targets the top damager if they're this close, otherwise the farthest player in range")
+        public double range = 30;
+        @CustomKey("flight-ticks")
+        public int flightTicks = 20;
+        @CustomKey("arc-height")
+        public double arcHeight = 6;
+        @CustomKey("impact-radius")
+        public double impactRadius = 3.5;
+        public double damage = 12;
+        @CustomKey("slowness-seconds")
+        public int slownessSeconds = 3;
+        @CustomKey("slowness-level")
+        public int slownessLevel = 3;
+        @CustomKey("stay-seconds")
+        @Comment("how long it stays in the ground before being pulled back")
+        public int staySeconds = 2;
+        @CustomKey("retract-ticks")
+        public int retractTicks = 10;
+        @Comment("size of the thrown anchor")
+        public double scale = 2.5;
     }
 
     public static class SpawnPoint extends OkaeriConfig {

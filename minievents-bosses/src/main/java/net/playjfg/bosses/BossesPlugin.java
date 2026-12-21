@@ -39,7 +39,7 @@ public final class BossesPlugin extends JavaPlugin {
 
         TitanAnchorItem anchor = new TitanAnchorItem(this, this::settings);
         BossRewardService rewards = new BossRewardService(this, this::settings, anchor);
-        titan = new TitanModule(this, this::settings, rewards);
+        titan = new TitanModule(this, this::settings, rewards, anchor);
 
         // MiniEvents turns it on again if it was on before the restart.
         MiniEventsAPI.getPlugin().getModules().register(titan);

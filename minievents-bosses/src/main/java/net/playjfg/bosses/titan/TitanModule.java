@@ -1,6 +1,7 @@
 package net.playjfg.bosses.titan;
 
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.item.TitanAnchorItem;
 import net.playjfg.bosses.reward.BossRewardService;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.api.event.EndReason;
@@ -43,16 +44,19 @@ public final class TitanModule implements EventModule {
     private final Plugin plugin;
     private final Supplier<BossesConfig> config;
     private final BossRewardService rewards;
+    private final TitanAnchorItem anchor;
     private final Map<UUID, TitanEvent> bossesByEntity = new ConcurrentHashMap<>();
     private volatile boolean enabled;
 
     /** The spawn chosen for the event that is about to be built. */
     private volatile @Nullable PendingSpawn pending;
 
-    public TitanModule(@NotNull Plugin plugin, @NotNull Supplier<BossesConfig> config, @NotNull BossRewardService rewards) {
+    public TitanModule(@NotNull Plugin plugin, @NotNull Supplier<BossesConfig> config, @NotNull BossRewardService rewards,
+                       @NotNull TitanAnchorItem anchor) {
         this.plugin = plugin;
         this.config = config;
         this.rewards = rewards;
+        this.anchor = anchor;
     }
 
     @Override public @NotNull String id() { return TitanEvent.TYPE_ID; }
@@ -71,7 +75,7 @@ public final class TitanModule implements EventModule {
             PendingSpawn spawn = pending;
             pending = null;
             String name = spawn != null ? spawn.name() : "spawn";
-            return new TitanEvent(plugin, config.get().titan, name, context.anchorLocation(), rewards, this);
+            return new TitanEvent(plugin, config.get().titan, name, context.anchorLocation(), rewards, anchor, this);
         });
         registerSchedule();
         enabled = true;

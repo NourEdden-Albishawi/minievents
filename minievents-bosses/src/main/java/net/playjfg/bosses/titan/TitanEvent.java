@@ -6,7 +6,14 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.item.TitanAnchorItem;
 import net.playjfg.bosses.reward.BossRewardService;
+import net.playjfg.bosses.titan.ability.AnchorThrowAbility;
+import net.playjfg.bosses.titan.ability.EarthquakeAbility;
+import net.playjfg.bosses.titan.ability.FighterSlavesAbility;
+import net.playjfg.bosses.titan.ability.MagneticPullAbility;
+import net.playjfg.bosses.titan.ability.TitanAbility;
+import net.playjfg.bosses.titan.ability.TitaniumShellAbility;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.api.event.EndReason;
 import net.playjfg.minievents.api.event.EventContext;
@@ -16,7 +23,9 @@ import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -35,16 +44,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
 /**
  * One Titan fight. The boss is an iron golem whose real health is tracked here, so it can go past
- * the server's max-health cap. All boss logic runs on the boss's own entity scheduler (Folia-safe).
+ * the server's max-health cap. All boss logic runs on the boss's own entity scheduler (Folia-safe),
+ * once per tick: abilities every tick, the rest once per second.
  */
 public final class TitanEvent implements MiniEvent {
 
@@ -52,6 +65,8 @@ public final class TitanEvent implements MiniEvent {
 
     /** Marks the boss entity, so its drops can be cleared even if the event is already gone. */
     public static final NamespacedKey BOSS_TAG = new NamespacedKey("bosses", "titan");
+    /** Marks anything the fight spawned (minions, display entities). */
+    public static final NamespacedKey SPAWNED_TAG = new NamespacedKey("bosses", "titan_spawned");
 
     private final UUID instanceId = UUID.randomUUID();
     private final Plugin plugin;
@@ -59,6 +74,7 @@ public final class TitanEvent implements MiniEvent {
     private final String spawnName;
     private final Location spawn;
     private final BossRewardService rewards;
+    private final TitanAnchorItem anchorItem;
     private final TitanModule module;
 
     private volatile EventState state = EventState.IDLE;
@@ -68,11 +84,29 @@ public final class TitanEvent implements MiniEvent {
     private final double maxHealth;
     private volatile double health;
     private volatile boolean defeated;
+    private long ticks;
     private int secondsPassed;
 
     private final Map<UUID, Damager> damagers = new ConcurrentHashMap<>();
     private final Set<UUID> barViewers = ConcurrentHashMap.newKeySet();
     private final BossBar bar = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.WHITE, BossBar.Overlay.NOTCHED_10);
+
+    // Abilities
+    private final List<TitanAbility> abilities;
+    private final Map<TitanAbility, Long> readyAt = new HashMap<>();
+    private @Nullable TitanAbility active;
+    private int activeTicks;
+    private long nextAbilityAt;
+
+    // Everything the fight spawned, removed when it ends.
+    private final Set<Entity> spawned = ConcurrentHashMap.newKeySet();
+    private final Set<IronGolem> minions = ConcurrentHashMap.newKeySet();
+
+    // Titanium Shell
+    private boolean frozen;
+    private volatile boolean shellActive;
+    private volatile double shellReflect;
+    private volatile double shellTaken;
 
     private volatile String shownHealth;
     private volatile String shownLeft = "";
@@ -83,6 +117,7 @@ public final class TitanEvent implements MiniEvent {
             @NotNull String spawnName,
             @NotNull Location spawn,
             @NotNull BossRewardService rewards,
+            @NotNull TitanAnchorItem anchorItem,
             @NotNull TitanModule module
     ) {
         this.plugin = plugin;
@@ -90,10 +125,20 @@ public final class TitanEvent implements MiniEvent {
         this.spawnName = spawnName;
         this.spawn = spawn;
         this.rewards = rewards;
+        this.anchorItem = anchorItem;
         this.module = module;
         this.maxHealth = Math.max(1, config.boss.health);
         this.health = maxHealth;
         this.shownHealth = format(maxHealth);
+
+        BossesConfig.Abilities a = config.abilities;
+        this.abilities = List.of(
+                new FighterSlavesAbility(a.fighterSlaves),
+                new EarthquakeAbility(a.earthquake),
+                new TitaniumShellAbility(a.titaniumShell),
+                new MagneticPullAbility(a.magneticPull),
+                new AnchorThrowAbility(a.anchorThrow)
+        );
     }
 
     // ---- MiniEvent basics ----
@@ -120,10 +165,6 @@ public final class TitanEvent implements MiniEvent {
         };
     }
 
-    public @Nullable IronGolem boss() {
-        return boss;
-    }
-
     // ---- Start ----
 
     @Override
@@ -132,8 +173,9 @@ public final class TitanEvent implements MiniEvent {
         IronGolem golem = spawn.getWorld().spawn(spawn, IronGolem.class, CreatureSpawnEvent.SpawnReason.CUSTOM, this::setUp);
         boss = golem;
         module.track(golem, this);
+        nextAbilityAt = Math.max(0, config.abilities.firstDelaySeconds) * 20L;
 
-        bossTask = golem.getScheduler().runAtFixedRate(plugin, task -> tickBoss(), () -> stop(EndReason.CANCELLED), 1L, 20L);
+        bossTask = golem.getScheduler().runAtFixedRate(plugin, task -> tickBoss(), () -> stop(EndReason.CANCELLED), 1L, 1L);
         if (bossTask == null) {
             stop(EndReason.CANCELLED);
             return;
@@ -158,17 +200,24 @@ public final class TitanEvent implements MiniEvent {
         setAttribute(golem, Attribute.KNOCKBACK_RESISTANCE, 1.0);
     }
 
-    private static void setAttribute(@NotNull LivingEntity entity, @NotNull Attribute attribute, double value) {
+    public static void setAttribute(@NotNull LivingEntity entity, @NotNull Attribute attribute, double value) {
         AttributeInstance instance = entity.getAttribute(attribute);
         if (instance != null) instance.setBaseValue(value);
     }
 
-    // ---- Every second, on the boss's thread ----
+    // ---- Every tick, on the boss's thread ----
 
     private void tickBoss() {
         IronGolem golem = boss;
         if (golem == null || !golem.isValid() || state != EventState.ACTIVE) return;
 
+        ticks++;
+        tickAbilities();
+        if (state != EventState.ACTIVE) return;
+        if (ticks % 20 == 0) tickSecond(golem);
+    }
+
+    private void tickSecond(@NotNull IronGolem golem) {
         secondsPassed++;
         if (secondsPassed >= config.boss.maxSeconds()) {
             broadcastLines(config.messages.escaped, spawnTags());
@@ -176,11 +225,57 @@ public final class TitanEvent implements MiniEvent {
             return;
         }
 
-        keepOnLeash(golem);
-        pickTarget(golem);
+        if (!frozen) {
+            keepOnLeash(golem);
+            pickTarget(golem);
+        }
+        retargetMinions();
 
         shownLeft = formatTime(config.boss.maxSeconds() - secondsPassed);
         updateBar(golem);
+    }
+
+    private void tickAbilities() {
+        TitanAbility current = active;
+        if (current != null) {
+            activeTicks++;
+            boolean done;
+            try {
+                done = current.tick(this, activeTicks);
+            } catch (RuntimeException ex) {
+                plugin.getLogger().warning("Titan ability " + current.id() + " failed: " + ex);
+                safeCancel(current);
+                done = true;
+            }
+            if (done) {
+                active = null;
+                nextAbilityAt = ticks + Math.max(0, config.abilities.gapSeconds) * 20L;
+            }
+            return;
+        }
+
+        if (ticks < nextAbilityAt || fighters(config.boss.targetRange).isEmpty()) return;
+
+        List<TitanAbility> ready = new ArrayList<>();
+        for (TitanAbility ability : abilities) {
+            if (ability.enabled() && ticks >= readyAt.getOrDefault(ability, 0L) && ability.canUse(this)) ready.add(ability);
+        }
+        if (ready.isEmpty()) return;
+
+        TitanAbility chosen = ready.get(ThreadLocalRandom.current().nextInt(ready.size()));
+        readyAt.put(chosen, ticks + Math.max(0, chosen.cooldownSeconds()) * 20L);
+        active = chosen;
+        activeTicks = 0;
+        announce(chosen.message(), TagResolver.empty());
+        chosen.start(this);
+    }
+
+    private void safeCancel(@NotNull TitanAbility ability) {
+        try {
+            ability.cancel(this);
+        } catch (RuntimeException ex) {
+            plugin.getLogger().warning("Titan ability " + ability.id() + " failed to cancel: " + ex);
+        }
     }
 
     private void keepOnLeash(@NotNull IronGolem golem) {
@@ -193,27 +288,42 @@ public final class TitanEvent implements MiniEvent {
 
     /** Iron golems don't hunt players on their own, so point it at the closest one. */
     private void pickTarget(@NotNull IronGolem golem) {
-        LivingEntity current = golem.getTarget();
-        double range = config.boss.targetRange;
-        if (current instanceof Player player && canFight(player)
-                && player.getLocation().distanceSquared(golem.getLocation()) <= range * range) {
-            return;
-        }
+        golem.setTarget(closestFighter(golem, config.boss.targetRange));
+    }
 
+    private void retargetMinions() {
+        double range = config.abilities.fighterSlaves.targetRange;
+        minions.removeIf(minion -> !minion.isValid());
+        for (IronGolem minion : minions) {
+            minion.getScheduler().run(plugin, t -> {
+                LivingEntity current = minion.getTarget();
+                if (current instanceof Player player && canFight(player)
+                        && player.getLocation().distanceSquared(minion.getLocation()) <= range * range) return;
+                minion.setTarget(closestFighter(minion, range));
+            }, null);
+        }
+    }
+
+    private static @Nullable Player closestFighter(@NotNull LivingEntity from, double range) {
+        LivingEntity current = from instanceof org.bukkit.entity.Mob mob ? mob.getTarget() : null;
+        if (current instanceof Player player && canFight(player)
+                && player.getLocation().distanceSquared(from.getLocation()) <= range * range) {
+            return player;
+        }
         Player closest = null;
         double best = Double.MAX_VALUE;
-        for (Player player : golem.getLocation().getNearbyPlayers(range)) {
+        for (Player player : from.getLocation().getNearbyPlayers(range)) {
             if (!canFight(player)) continue;
-            double distance = player.getLocation().distanceSquared(golem.getLocation());
+            double distance = player.getLocation().distanceSquared(from.getLocation());
             if (distance < best) {
                 best = distance;
                 closest = player;
             }
         }
-        golem.setTarget(closest);
+        return closest;
     }
 
-    private static boolean canFight(@NotNull Player player) {
+    public static boolean canFight(@NotNull Player player) {
         GameMode mode = player.getGameMode();
         return !player.isDead() && (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE);
     }
@@ -242,6 +352,104 @@ public final class TitanEvent implements MiniEvent {
         });
     }
 
+    // ---- Helpers for abilities (boss thread only) ----
+
+    public @NotNull Plugin plugin() { return plugin; }
+    public @NotNull BossesConfig.Titan config() { return config; }
+    public @NotNull TitanAnchorItem anchorItem() { return anchorItem; }
+    public @Nullable IronGolem boss() { return boss; }
+
+    /** Fighting players within range that this thread is allowed to touch. */
+    public @NotNull List<Player> fighters(double radius) {
+        IronGolem golem = boss;
+        if (golem == null || radius <= 0) return List.of();
+        List<Player> out = new ArrayList<>();
+        for (Player player : golem.getLocation().getNearbyPlayers(radius)) {
+            if (canFight(player) && Bukkit.isOwnedByCurrentRegion(player)) out.add(player);
+        }
+        return out;
+    }
+
+    /** Damage that counts as coming from the boss. */
+    public void hurt(@NotNull Player player, double amount) {
+        IronGolem golem = boss;
+        if (amount <= 0) return;
+        if (golem != null) player.damage(amount, golem);
+        else player.damage(amount);
+    }
+
+    /** The online player who has done the most damage, or null. */
+    public @Nullable Player topDamager() {
+        return damagers.entrySet().stream()
+                .sorted(Comparator.comparingDouble((Map.Entry<UUID, Damager> e) -> e.getValue().damage).reversed())
+                .map(e -> Bukkit.getPlayer(e.getKey()))
+                .filter(p -> p != null && canFight(p))
+                .findFirst().orElse(null);
+    }
+
+    /** Stops the boss from walking and attacking, for wind-ups. */
+    public void freeze(boolean frozen) {
+        IronGolem golem = boss;
+        this.frozen = frozen;
+        if (golem == null || !golem.isValid()) return;
+        golem.setAI(!frozen);
+        if (frozen) golem.setTarget(null);
+    }
+
+    /**
+     * Spawns an entity that belongs to the fight: never saved, tagged, and removed when the fight ends.
+     * Returns null if the spot isn't on this thread's region.
+     */
+    public <T extends Entity> @Nullable T spawnTracked(@NotNull Location at, @NotNull Class<T> type, @NotNull Consumer<T> setup) {
+        if (!Bukkit.isOwnedByCurrentRegion(at)) return null;
+        T entity = at.getWorld().spawn(at, type, CreatureSpawnEvent.SpawnReason.CUSTOM, e -> {
+            e.setPersistent(false);
+            e.getPersistentDataContainer().set(SPAWNED_TAG, PersistentDataType.STRING, instanceId.toString());
+            setup.accept(e);
+        });
+        spawned.add(entity);
+        return entity;
+    }
+
+    /** Removes a tracked entity after a delay, on its own thread. */
+    public void removeLater(@NotNull Entity entity, long delayTicks) {
+        Runnable remove = () -> {
+            spawned.remove(entity);
+            entity.remove();
+        };
+        if (delayTicks <= 0) {
+            entity.getScheduler().run(plugin, t -> remove.run(), () -> spawned.remove(entity));
+        } else {
+            entity.getScheduler().runDelayed(plugin, t -> remove.run(), () -> spawned.remove(entity), delayTicks);
+        }
+    }
+
+    public void addMinion(@NotNull IronGolem minion) {
+        minions.add(minion);
+    }
+
+    public int aliveMinions() {
+        minions.removeIf(minion -> !minion.isValid());
+        return minions.size();
+    }
+
+    public void setShell(boolean active, double reflectPercent, double damageTakenPercent) {
+        this.shellReflect = Math.max(0, reflectPercent) / 100.0;
+        this.shellTaken = Math.max(0, damageTakenPercent) / 100.0;
+        this.shellActive = active;
+    }
+
+    /** Sends a message to players near the boss. Null or empty does nothing. */
+    public void announce(@Nullable String message, @NotNull TagResolver extra) {
+        if (message == null || message.isBlank()) return;
+        IronGolem golem = boss;
+        if (golem == null) return;
+        Component parsed = MessageService.parse(message, Placeholder.parsed("boss", config.boss.name), extra);
+        for (Player player : golem.getLocation().getNearbyPlayers(Math.max(16, config.boss.barRadius))) {
+            player.sendMessage(parsed);
+        }
+    }
+
     // ---- Damage (called by TitanListener, on the boss's thread) ----
 
     /**
@@ -253,13 +461,33 @@ public final class TitanEvent implements MiniEvent {
             event.setCancelled(true);
             return;
         }
-        Player attacker = event instanceof EntityDamageByEntityEvent byEntity ? playerBehind(byEntity.getDamager()) : null;
-        if (attacker == null || attacker.getUniqueId().equals(nullSafeBossId())) {
+        Entity damager = event instanceof EntityDamageByEntityEvent byEntity ? byEntity.getDamager() : null;
+        Player attacker = playerBehind(damager);
+        if (attacker == null) {
             event.setCancelled(true);
             return;
         }
 
-        double dealt = Math.min(Math.max(0, event.getFinalDamage()), health);
+        double dealt = Math.max(0, event.getFinalDamage());
+        if (shellActive) {
+            IronGolem golem = boss;
+            if (golem != null) {
+                golem.getWorld().playSound(golem.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 1.6f);
+                golem.getWorld().spawnParticle(Particle.BLOCK, golem.getLocation().add(0, golem.getHeight() / 2, 0),
+                        20, 0.6, 0.8, 0.6, Material.IRON_BLOCK.createBlockData());
+            }
+            if (damager instanceof Projectile) {
+                event.setCancelled(true); // arrows bounce off the shell
+                return;
+            }
+            double reflected = dealt * shellReflect;
+            if (reflected > 0 && golem != null) {
+                attacker.getScheduler().run(plugin, t -> attacker.damage(reflected, golem), null);
+            }
+            dealt *= shellTaken;
+        }
+
+        dealt = Math.min(dealt, health);
         event.setDamage(0);
         if (dealt <= 0) return;
 
@@ -272,11 +500,6 @@ public final class TitanEvent implements MiniEvent {
             defeated = true;
             stop(EndReason.COMPLETED);
         }
-    }
-
-    private @Nullable UUID nullSafeBossId() {
-        IronGolem golem = boss;
-        return golem == null ? null : golem.getUniqueId();
     }
 
     private static @Nullable Player playerBehind(@Nullable Entity damager) {
@@ -294,23 +517,41 @@ public final class TitanEvent implements MiniEvent {
         hideBarFromEveryone();
 
         IronGolem golem = boss;
+        TitanAbility current = active;
+        active = null;
+        shellActive = false;
         if (golem != null) {
             module.untrack(golem);
             boolean died = reason == EndReason.COMPLETED && defeated;
             // onEnd may run on another region's thread, so touch the boss on its own.
             Runnable finish = () -> {
+                if (current != null) safeCancel(current);
                 if (!golem.isValid()) return;
+                golem.setGlowing(false);
+                golem.setAI(true);
                 if (died) golem.setHealth(0); // death animation. TitanListener clears the drops.
                 else golem.remove();
             };
             if (!plugin.isEnabled()) golem.remove();
             else golem.getScheduler().run(plugin, t -> finish.run(), null);
         }
+        removeSpawned();
 
         if (reason == EndReason.COMPLETED && defeated) {
             announceAndReward();
         }
         damagers.clear();
+    }
+
+    private void removeSpawned() {
+        List<Entity> all = new ArrayList<>(spawned);
+        all.addAll(minions);
+        spawned.clear();
+        minions.clear();
+        for (Entity entity : all) {
+            if (!plugin.isEnabled()) entity.remove();
+            else entity.getScheduler().run(plugin, t -> entity.remove(), null);
+        }
     }
 
     private void announceAndReward() {

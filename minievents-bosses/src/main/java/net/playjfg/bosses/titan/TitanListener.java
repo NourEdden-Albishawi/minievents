@@ -32,7 +32,8 @@ public final class TitanListener implements Listener {
 
     @EventHandler
     public void onDeath(EntityDeathEvent event) {
-        if (!event.getEntity().getPersistentDataContainer().has(TitanEvent.BOSS_TAG)) return;
+        var tags = event.getEntity().getPersistentDataContainer();
+        if (!tags.has(TitanEvent.BOSS_TAG) && !tags.has(TitanEvent.SPAWNED_TAG)) return;
         event.getDrops().clear();
         event.setDroppedExp(0);
     }
