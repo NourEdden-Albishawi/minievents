@@ -1,0 +1,13 @@
+name: MiniEventsBosses
+version: '${version}'
+main: net.playjfg.bosses.BossesPlugin
+api-version: '26.2'
+folia-supported: true
+author: Al3mid3x
+description: World bosses for MiniEvents.
+permissions:
+  bosses.admin:
+    default: op
+dependencies:
+  server:
+    MiniEventsAPI: {load: BEFORE, required: true, join-classpath: true}
