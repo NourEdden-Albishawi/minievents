@@ -1,16 +1,19 @@
 package net.playjfg.bosses.titan.ability;
 
 import net.playjfg.bosses.config.BossesConfig;
-import net.playjfg.bosses.titan.TitanEvent;
+import net.playjfg.bosses.core.BossAbility;
+import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.DisplayFx;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
-import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -29,7 +32,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * the wave pop up as display entities, so players can see it coming. The world is never changed.
  * Players standing on the ground when the wave passes are hit; jumping over it dodges it.
  */
-public final class EarthquakeAbility implements TitanAbility {
+public final class EarthquakeAbility implements BossAbility {
 
     private static final int RISE_TICKS = 4;
     private static final int FALL_TICKS = 5;
@@ -47,7 +50,7 @@ public final class EarthquakeAbility implements TitanAbility {
         this(settings, settings.radius, settings.windupTicks);
     }
 
-    /** Same wave with a different reach and wind-up, for the Titan Awakening. */
+    /** Same wave with a different reach and wind-up, for other attacks to reuse. */
     public EarthquakeAbility(@NotNull BossesConfig.Earthquake settings, double radius, int windupTicks) {
         this.settings = settings;
         this.radius = radius;
@@ -60,8 +63,8 @@ public final class EarthquakeAbility implements TitanAbility {
     @Override public @Nullable String message() { return settings.message; }
 
     @Override
-    public void start(@NotNull TitanEvent fight) {
-        IronGolem boss = fight.boss();
+    public void start(@NotNull BossFight fight) {
+        Mob boss = fight.boss();
         if (boss == null) return;
         center = boss.getLocation();
         lastRing = 0;
@@ -71,7 +74,7 @@ public final class EarthquakeAbility implements TitanAbility {
     }
 
     @Override
-    public boolean tick(@NotNull TitanEvent fight, int ticks) {
+    public boolean tick(@NotNull BossFight fight, int ticks) {
         if (center == null) return true;
         int windup = Math.max(1, windupTicks);
         World world = center.getWorld();
@@ -87,6 +90,8 @@ public final class EarthquakeAbility implements TitanAbility {
             world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.5f);
             world.playSound(center, Sound.BLOCK_ANVIL_LAND, 2f, 0.5f);
             world.spawnParticle(Particle.EXPLOSION, center, 3, 1, 0.2, 1, 0);
+            Block under = center.clone().subtract(0, 1, 0).getBlock();
+            DisplayFx.debris(fight, center, under.getType().isAir() ? Material.STONE.createBlockData() : under.getBlockData(), 14, 3);
         }
 
         double halfWidth = Math.max(0.5, settings.width) / 2;
@@ -119,11 +124,11 @@ public final class EarthquakeAbility implements TitanAbility {
     }
 
     @Override
-    public void cancel(@NotNull TitanEvent fight) {
+    public void cancel(@NotNull BossFight fight) {
         fight.freeze(false);
     }
 
-    private void spawnRing(@NotNull TitanEvent fight, int radius) {
+    private void spawnRing(@NotNull BossFight fight, int radius) {
         int count = Math.max(8, (int) Math.round(Math.PI * 2 * radius));
         Set<Long> used = new HashSet<>();
         for (int i = 0; i < count; i++) {
@@ -151,7 +156,7 @@ public final class EarthquakeAbility implements TitanAbility {
         return null;
     }
 
-    private void launch(@NotNull TitanEvent fight, @NotNull Block ground) {
+    private void launch(@NotNull BossFight fight, @NotNull Block ground) {
         BlockData data = ground.getBlockData();
         double minRise = Math.max(0, settings.minRise);
         double maxRise = Math.max(minRise, settings.maxRise);

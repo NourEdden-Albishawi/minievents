@@ -18,10 +18,13 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * The loot spawners the Titan drops during its Awakening. They are real spawner blocks tagged in their
+ * The loot spawners the Titan drops during its Shattered Core. They are real spawner blocks tagged in their
  * own block data, so the mining debuffs still work after a restart.
  */
 public final class TitanSpawners {
@@ -30,12 +33,32 @@ public final class TitanSpawners {
 
     private TitanSpawners() {}
 
-    /** Places 2-4 spawners around the center. Must run on the center's region thread. Returns how many were placed. */
+    /** Places loot spawners at random spots around the center. Must run on the center's region thread. */
     public static int place(@NotNull Plugin plugin, @NotNull BossesConfig.LootSpawners settings, @NotNull Location center) {
+        return place(plugin, settings, center, List.of());
+    }
+
+    /** Places loot spawners at fixed spots set with /boss setpoint, or at random spots if there are none. */
+    public static int place(@NotNull Plugin plugin, @NotNull BossesConfig.LootSpawners settings, @NotNull Location center,
+                            @NotNull List<Location> fixed) {
         int min = Math.max(0, settings.minCount);
         int max = Math.max(min, settings.maxCount);
         int wanted = ThreadLocalRandom.current().nextInt(min, max + 1);
         EntityType type = entityType(settings.entityType);
+        if (!fixed.isEmpty()) {
+            List<Location> spots = new ArrayList<>(fixed);
+            Collections.shuffle(spots);
+            int placed = 0;
+            for (Location at : spots) {
+                if (placed >= wanted) break;
+                if (!Bukkit.isOwnedByCurrentRegion(at)) continue;
+                Block spot = at.getBlock();
+                if (!spot.isPassable()) continue;
+                placeAt(plugin, settings, spot, type);
+                placed++;
+            }
+            return placed;
+        }
         int placed = 0;
 
         for (int attempt = 0; attempt < wanted * 6 && placed < wanted; attempt++) {
@@ -48,19 +71,24 @@ public final class TitanSpawners {
             Block spot = findSpot(at);
             if (spot == null) continue;
 
-            spot.setType(Material.SPAWNER, false);
-            if (spot.getState(false) instanceof CreatureSpawner spawner) {
-                spawner.setSpawnedType(type);
-                spawner.getPersistentDataContainer().set(LOOT_TAG, PersistentDataType.BYTE, (byte) 1);
-                spawner.update(true, false);
-            }
-            spot.getWorld().spawnParticle(Particle.BLOCK, spot.getLocation().add(0.5, 0.5, 0.5), 30, 0.4, 0.6, 0.4,
-                    Material.IRON_BLOCK.createBlockData());
-            spot.getWorld().playSound(spot.getLocation(), Sound.BLOCK_ANVIL_PLACE, 1.5f, 0.6f);
+            placeAt(plugin, settings, spot, type);
             placed++;
-            scheduleRemoval(plugin, settings, spot.getLocation());
         }
         return placed;
+    }
+
+    private static void placeAt(@NotNull Plugin plugin, @NotNull BossesConfig.LootSpawners settings,
+                                @NotNull Block spot, @NotNull EntityType type) {
+        spot.setType(Material.SPAWNER, false);
+        if (spot.getState(false) instanceof CreatureSpawner spawner) {
+            spawner.setSpawnedType(type);
+            spawner.getPersistentDataContainer().set(LOOT_TAG, PersistentDataType.BYTE, (byte) 1);
+            spawner.update(true, false);
+        }
+        spot.getWorld().spawnParticle(Particle.BLOCK, spot.getLocation().add(0.5, 0.5, 0.5), 30, 0.4, 0.6, 0.4,
+                Material.IRON_BLOCK.createBlockData());
+        spot.getWorld().playSound(spot.getLocation(), Sound.BLOCK_ANVIL_PLACE, 1.5f, 0.6f);
+        scheduleRemoval(plugin, settings, spot.getLocation());
     }
 
     /** An air block standing on solid ground near the boss's height, or null. */

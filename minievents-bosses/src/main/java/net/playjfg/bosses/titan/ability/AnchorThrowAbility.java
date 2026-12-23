@@ -2,13 +2,19 @@ package net.playjfg.bosses.titan.ability;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.playjfg.bosses.config.BossesConfig;
-import net.playjfg.bosses.titan.TitanEvent;
+import net.playjfg.bosses.core.BossAbility;
+import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.DisplayFx;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Display;
-import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
@@ -27,7 +33,7 @@ import java.util.List;
  * at where its target stood. It hits everyone near the landing spot, stays a moment on its chain,
  * then is pulled back. The target can dodge by moving.
  */
-public final class AnchorThrowAbility implements TitanAbility {
+public final class AnchorThrowAbility implements BossAbility {
 
     private final BossesConfig.AnchorThrow settings;
 
@@ -47,14 +53,14 @@ public final class AnchorThrowAbility implements TitanAbility {
     @Override public @Nullable String message() { return null; }
 
     @Override
-    public boolean canUse(@NotNull TitanEvent fight) {
+    public boolean canUse(@NotNull BossFight fight) {
         return !fight.fighters(settings.range).isEmpty();
     }
 
     @Override
-    public void start(@NotNull TitanEvent fight) {
+    public void start(@NotNull BossFight fight) {
         anchor = null;
-        IronGolem boss = fight.boss();
+        Mob boss = fight.boss();
         Player target = pickTarget(fight);
         if (boss == null || target == null) return;
 
@@ -63,7 +69,7 @@ public final class AnchorThrowAbility implements TitanAbility {
         float scale = (float) Math.max(0.5, settings.scale);
 
         anchor = fight.spawnTracked(from, ItemDisplay.class, display -> {
-            display.setItemStack(fight.anchorItem().create());
+            display.setItemStack(anchorLook());
             display.setBillboard(Display.Billboard.FIXED);
             display.setTeleportDuration(1);
             display.setTransformation(transform(scale, 0));
@@ -72,8 +78,18 @@ public final class AnchorThrowAbility implements TitanAbility {
         boss.getWorld().playSound(from, Sound.ITEM_TRIDENT_THROW, 2f, 0.5f);
     }
 
-    private @Nullable Player pickTarget(@NotNull TitanEvent fight) {
-        IronGolem boss = fight.boss();
+    private @NotNull ItemStack anchorLook() {
+        Material material = Material.matchMaterial(settings.material);
+        ItemStack stack = new ItemStack(material != null && material.isItem() && !material.isAir() ? material : Material.ANVIL);
+        if (settings.itemModel != null && !settings.itemModel.isBlank()) {
+            NamespacedKey model = NamespacedKey.fromString(settings.itemModel.trim());
+            if (model != null) stack.editMeta(meta -> meta.setItemModel(model));
+        }
+        return stack;
+    }
+
+    private @Nullable Player pickTarget(@NotNull BossFight fight) {
+        Mob boss = fight.boss();
         if (boss == null) return null;
         List<Player> inRange = fight.fighters(settings.range);
         if (inRange.isEmpty()) return null;
@@ -94,9 +110,9 @@ public final class AnchorThrowAbility implements TitanAbility {
     }
 
     @Override
-    public boolean tick(@NotNull TitanEvent fight, int ticks) {
+    public boolean tick(@NotNull BossFight fight, int ticks) {
         ItemDisplay display = anchor;
-        IronGolem boss = fight.boss();
+        Mob boss = fight.boss();
         if (display == null || boss == null || !display.isValid()) return true;
 
         int flight = Math.max(2, settings.flightTicks);
@@ -134,13 +150,14 @@ public final class AnchorThrowAbility implements TitanAbility {
         return false;
     }
 
-    private void impact(@NotNull TitanEvent fight) {
+    private void impact(@NotNull BossFight fight) {
         landing.getWorld().playSound(landing, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.6f);
         landing.getWorld().playSound(landing, Sound.BLOCK_ANVIL_LAND, 2f, 0.5f);
         landing.getWorld().spawnParticle(Particle.EXPLOSION, landing, 2, 0.5, 0.2, 0.5, 0);
         if (Bukkit.isOwnedByCurrentRegion(landing)) {
-            landing.getWorld().spawnParticle(Particle.BLOCK, landing, 40, 1.5, 0.2, 1.5,
-                    landing.clone().subtract(0, 1, 0).getBlock().getBlockData());
+            var ground = landing.clone().subtract(0, 1, 0).getBlock().getBlockData();
+            landing.getWorld().spawnParticle(Particle.BLOCK, landing, 40, 1.5, 0.2, 1.5, ground);
+            DisplayFx.debris(fight, landing, ground.getMaterial().isAir() ? Material.STONE.createBlockData() : ground, 10, 2.5);
         }
 
         double radius = Math.max(0.5, settings.impactRadius);
@@ -154,7 +171,7 @@ public final class AnchorThrowAbility implements TitanAbility {
     }
 
     @Override
-    public void cancel(@NotNull TitanEvent fight) {
+    public void cancel(@NotNull BossFight fight) {
         ItemDisplay display = anchor;
         anchor = null;
         if (display != null) fight.removeLater(display, 0);
@@ -164,7 +181,7 @@ public final class AnchorThrowAbility implements TitanAbility {
         display.teleportAsync(to); // Folia doesn't allow plain teleport
     }
 
-    private static @NotNull Location hand(@NotNull IronGolem boss) {
+    private static @NotNull Location hand(@NotNull Mob boss) {
         return boss.getLocation().add(0, boss.getHeight() * 0.75, 0);
     }
 

@@ -1,12 +1,15 @@
 package net.playjfg.bosses.titan.ability;
 
 import net.playjfg.bosses.config.BossesConfig;
-import net.playjfg.bosses.titan.TitanEvent;
+import net.playjfg.bosses.core.BossAbility;
+import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.DisplayFx;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
@@ -17,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * The boss magnetizes and drags nearby players toward it (harder for iron and netherite armor),
  * then slams everyone close by.
  */
-public final class MagneticPullAbility implements TitanAbility {
+public final class MagneticPullAbility implements BossAbility {
 
     private final BossesConfig.MagneticPull settings;
 
@@ -27,7 +30,7 @@ public final class MagneticPullAbility implements TitanAbility {
         this(settings, settings.radius);
     }
 
-    /** Same pull with a different reach, for the Titan Awakening. */
+    /** Same pull with a different reach, for other attacks to reuse. */
     public MagneticPullAbility(@NotNull BossesConfig.MagneticPull settings, double radius) {
         this.settings = settings;
         this.radius = radius;
@@ -39,21 +42,21 @@ public final class MagneticPullAbility implements TitanAbility {
     @Override public @Nullable String message() { return settings.message; }
 
     @Override
-    public boolean canUse(@NotNull TitanEvent fight) {
+    public boolean canUse(@NotNull BossFight fight) {
         return !fight.fighters(radius).isEmpty();
     }
 
     @Override
-    public void start(@NotNull TitanEvent fight) {
-        IronGolem boss = fight.boss();
+    public void start(@NotNull BossFight fight) {
+        Mob boss = fight.boss();
         if (boss == null) return;
         fight.freeze(true);
         boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 2f, 0.5f);
     }
 
     @Override
-    public boolean tick(@NotNull TitanEvent fight, int ticks) {
-        IronGolem boss = fight.boss();
+    public boolean tick(@NotNull BossFight fight, int ticks) {
+        Mob boss = fight.boss();
         if (boss == null) return true;
 
         int windup = Math.max(1, settings.windupTicks);
@@ -76,7 +79,7 @@ public final class MagneticPullAbility implements TitanAbility {
     }
 
     @Override
-    public void cancel(@NotNull TitanEvent fight) {
+    public void cancel(@NotNull BossFight fight) {
         fight.freeze(false);
     }
 
@@ -102,12 +105,13 @@ public final class MagneticPullAbility implements TitanAbility {
         return count;
     }
 
-    private void slam(@NotNull TitanEvent fight, @NotNull IronGolem boss) {
+    private void slam(@NotNull BossFight fight, @NotNull Mob boss) {
         Location at = boss.getLocation();
         at.getWorld().playSound(at, Sound.ENTITY_IRON_GOLEM_ATTACK, 2f, 0.5f);
         at.getWorld().playSound(at, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.7f);
         at.getWorld().spawnParticle(Particle.EXPLOSION, at, 2, 0.8, 0.2, 0.8, 0);
         at.getWorld().spawnParticle(Particle.BLOCK, at, 40, 2, 0.2, 2, at.clone().subtract(0, 1, 0).getBlock().getBlockData());
+        DisplayFx.debris(fight, at, Material.IRON_BLOCK.createBlockData(), 10, 2.5);
 
         for (Player player : fight.fighters(settings.slamRadius)) {
             fight.hurt(player, settings.slamDamage);

@@ -40,7 +40,7 @@ public final class TitanSpawnerListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onStartBreaking(BlockDamageEvent event) {
         if (!TitanSpawners.isLoot(event.getBlock())) return;
-        BossesConfig.LootSpawners settings = config.get().titan.awakening.lootSpawners;
+        BossesConfig.LootSpawners settings = config.get().titan.shatteredCore.lootSpawners;
         Player player = event.getPlayer();
         if (settings.miningFatigueLevel > 0) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, DEBUFF_TICKS, settings.miningFatigueLevel - 1, false, false, true));
@@ -59,7 +59,7 @@ public final class TitanSpawnerListener implements Listener {
     public void onBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
         if (!TitanSpawners.isLoot(block)) return;
-        BossesConfig.LootSpawners settings = config.get().titan.awakening.lootSpawners;
+        BossesConfig.LootSpawners settings = config.get().titan.shatteredCore.lootSpawners;
         Player player = event.getPlayer();
 
         EntityType type = block.getState(false) instanceof CreatureSpawner spawner ? spawner.getSpawnedType() : null;

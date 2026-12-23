@@ -1,0 +1,168 @@
+package net.playjfg.bosses.warden;
+
+import net.kyori.adventure.bossbar.BossBar;
+import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.core.BossAbility;
+import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.BossGear;
+import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Orbit;
+import net.playjfg.bosses.reward.BossRewardService;
+import net.playjfg.bosses.warden.ability.AbsoluteZeroAbility;
+import net.playjfg.bosses.warden.ability.FrostBreathAbility;
+import net.playjfg.bosses.warden.ability.FrozenGuardAbility;
+import net.playjfg.bosses.warden.ability.GlacierSpikesAbility;
+import net.playjfg.bosses.warden.ability.IcePrisonAbility;
+import net.playjfg.bosses.warden.ability.IceRushAbility;
+import net.playjfg.bosses.warden.ability.WhiteoutAbility;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Stray;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** The Frost Warden: a slow, giant stray with an ice crown. Its hits stack {@link Frostbite}. */
+public final class WardenEvent extends BossFight {
+
+    public static final String TYPE_ID = "frost_warden";
+
+    private final BossesConfig.FrostWarden config;
+    private final Frostbite frostbite;
+    private final IcePrisonAbility icePrison;
+    private final AbsoluteZeroAbility absoluteZero;
+    private @Nullable Orbit crown;
+    private boolean vanished;
+    /** When each player last got Frostbite from a normal hit. */
+    private final Map<UUID, Long> lastChill = new ConcurrentHashMap<>();
+
+    public WardenEvent(@NotNull Plugin plugin, @NotNull BossesConfig.FrostWarden config, @NotNull String spawnName,
+                       @NotNull Location spawn, @NotNull BossRewardService rewards, @NotNull WardenModule module) {
+        super(plugin, config, spawnName, spawn, rewards, module);
+        this.config = config;
+        this.frostbite = new Frostbite(this, config.frostbite, config.items.lantern.frostbitePercent);
+        this.icePrison = new IcePrisonAbility(config.abilities.icePrison);
+        this.absoluteZero = new AbsoluteZeroAbility(config, frostbite);
+    }
+
+    @Override protected @NotNull Class<? extends Mob> bossType() { return Stray.class; }
+    @Override protected @NotNull BossAbility createUltimate() { return absoluteZero; }
+    @Override protected @NotNull BossBar.Color barColor() { return BossBar.Color.BLUE; }
+
+    @Override
+    protected @NotNull List<BossAbility> createAbilities() {
+        BossesConfig.WardenAbilities a = config.abilities;
+        return List.of(
+                new GlacierSpikesAbility(a.glacierSpikes, frostbite),
+                new IceRushAbility(a.iceRush, frostbite),
+                new WhiteoutAbility(a.whiteout, frostbite, this::vanish),
+                new FrozenGuardAbility(a.frozenGuard, config.hud.slaveNameTag),
+                icePrison,
+                new FrostBreathAbility(a.frostBreath, frostbite)
+        );
+    }
+
+    @Override
+    protected void setUpBoss(@NotNull Mob mob) {
+        setAttribute(mob, Attribute.STEP_HEIGHT, 1.1);
+        if (mob instanceof Stray stray) StrayGear.setUp(stray);
+    }
+
+    @Override
+    protected void onSpawned(@NotNull Mob mob) {
+        if (mob instanceof Stray stray) StrayGear.arm(stray, config.body.weapon);
+        putOnCrown(mob);
+    }
+
+    private void putOnCrown(@NotNull Mob mob) {
+        Material block = Material.matchMaterial(config.body.crownBlock);
+        if (block == null || !block.isBlock() || block.isAir()) block = Material.PACKED_ICE;
+        float scale = (float) config.boss.scale;
+        crown = new Orbit(this, mob.getLocation(), block.createBlockData(), Math.clamp(config.body.crownShards, 0, 24),
+                0.08f * scale, 0.28f * scale, 0.08f * scale);
+    }
+
+    /** Hides or shows the boss together with its crown and weapon, which stay visible on an invisible mob. */
+    private void vanish(boolean hide) {
+        Mob mob = boss();
+        if (mob == null || !mob.isValid() || vanished == hide) return;
+        vanished = hide;
+        setHidden(hide);
+        mob.getEquipment().setItemInMainHand(hide ? ItemStack.empty() : BossGear.weapon(config.body.weapon));
+        if (hide && crown != null) {
+            crown.remove();
+            crown = null;
+        } else if (!hide && !isOver()) {
+            putOnCrown(mob);
+        }
+    }
+
+    @Override
+    protected void onFightTick(@NotNull Mob mob, long ticks) {
+        if (crown != null) {
+            Location head = mob.getLocation().add(0, mob.getHeight(), 0);
+            head.setYaw(0);
+            head.setPitch(0);
+            crown.update(head, ticks * 0.05, 0.36 * config.boss.scale, 0.1 * config.boss.scale, 1);
+        }
+        if (config.body.snow && !vanished && ticks % 4 == 0) {
+            double height = mob.getHeight();
+            mob.getWorld().spawnParticle(Particle.SNOWFLAKE, mob.getLocation().add(0, height / 2, 0),
+                    3, mob.getWidth(), height / 3, mob.getWidth(), 0.01);
+        }
+        if (ticks % Frostbite.INTERVAL == 0) frostbite.tick(ticks);
+        timedMelee(mob, config.body.attackIntervalTicks);
+    }
+
+    @Override
+    protected void onMeleeHit(@NotNull Player player) {
+        long now = System.currentTimeMillis();
+        Long last = lastChill.get(player.getUniqueId());
+        if (last != null && now - last < config.frostbite.meleeStackSeconds * 1000) return;
+        lastChill.put(player.getUniqueId(), now);
+        frostbite.add(player, config.frostbite.meleeStacks);
+    }
+
+    @Override
+    protected void onMinionHit(@NotNull Player player) {
+        frostbite.add(player, config.abilities.frozenGuard.stacks);
+    }
+
+    @Override
+    protected void onInteract(@NotNull Player player, @NotNull Entity entity) {
+        absoluteZero.interact(player, entity);
+    }
+
+    @Override
+    protected void onBlockedHit(@NotNull Mob mob) {
+        mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_GLASS_HIT, 1f, 0.6f);
+    }
+
+    @Override
+    protected void onDeathEffect(@NotNull Mob mob) {
+        mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_GLASS_BREAK, 2f, 0.5f);
+        if (!config.visuals.deathShatter) return;
+        Location middle = mob.getLocation().add(0, mob.getHeight() * 0.5, 0);
+        DisplayFx.debris(this, middle, Material.PACKED_ICE.createBlockData(), 16, 3.5);
+        DisplayFx.debris(this, middle, Material.BLUE_ICE.createBlockData(), 10, 4.5);
+        DisplayFx.debris(this, middle, Material.SNOW_BLOCK.createBlockData(), 8, 3.0);
+    }
+
+    @Override
+    protected void onFightOver() {
+        frostbite.clearAll();
+        icePrison.release(this);
+    }
+}

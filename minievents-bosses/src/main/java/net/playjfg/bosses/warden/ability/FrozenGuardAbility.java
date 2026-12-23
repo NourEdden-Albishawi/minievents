@@ -1,0 +1,71 @@
+package net.playjfg.bosses.warden.ability;
+
+import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.core.BossAbility;
+import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.warden.StrayGear;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Stray;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/** Raises strays around the boss that hunt nearby players. Their hits add Frostbite too. */
+public final class FrozenGuardAbility implements BossAbility {
+
+    private final BossesConfig.FrozenGuard settings;
+    private final String nameTag;
+
+    public FrozenGuardAbility(@NotNull BossesConfig.FrozenGuard settings, @NotNull String nameTag) {
+        this.settings = settings;
+        this.nameTag = nameTag;
+    }
+
+    @Override public @NotNull String id() { return "frozen-guard"; }
+    @Override public boolean enabled() { return settings.enabled; }
+    @Override public int cooldownSeconds() { return settings.cooldownSeconds; }
+    @Override public @Nullable String message() { return settings.message; }
+
+    @Override
+    public boolean canUse(@NotNull BossFight fight) {
+        return fight.aliveMinions() < Math.max(1, settings.maxAlive);
+    }
+
+    @Override
+    public void start(@NotNull BossFight fight) {
+        Mob boss = fight.boss();
+        if (boss == null) return;
+        int count = Math.min(Math.max(1, settings.count), Math.max(0, Math.max(1, settings.maxAlive) - fight.aliveMinions()));
+        Location center = boss.getLocation();
+        center.getWorld().playSound(center, Sound.ENTITY_EVOKER_PREPARE_SUMMON, 2f, 0.7f);
+
+        for (int i = 0; i < count; i++) {
+            double angle = Math.PI * 2 / count * i;
+            Location at = IceFx.ground(center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius), 3, 5);
+            if (at == null) at = center.clone(); // a wall or a drop there
+
+            Stray guard = fight.spawnTracked(at, Stray.class, stray -> {
+                StrayGear.setUp(stray);
+                BossFight.setAttribute(stray, Attribute.MAX_HEALTH, Math.max(1, settings.health));
+                stray.setHealth(Math.max(1, settings.health));
+                BossFight.setAttribute(stray, Attribute.ATTACK_DAMAGE, settings.attackDamage);
+                BossFight.setAttribute(stray, Attribute.MOVEMENT_SPEED, settings.movementSpeed);
+                BossFight.setAttribute(stray, Attribute.FOLLOW_RANGE, Math.max(16, settings.targetRange + 4));
+                BossFight.setHealthName(stray, nameTag);
+            });
+            if (guard == null) continue;
+            StrayGear.arm(guard, settings.weapon);
+            fight.addMinion(guard);
+            at.getWorld().spawnParticle(Particle.SNOWFLAKE, at.clone().add(0, 1, 0), 25, 0.4, 0.8, 0.4, 0.05);
+            IceFx.spike(fight, at, 1.6f, 0.6f);
+        }
+    }
+
+    @Override
+    public boolean tick(@NotNull BossFight fight, int ticks) {
+        return true; // instant
+    }
+}

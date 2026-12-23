@@ -1,7 +1,9 @@
 package net.playjfg.bosses.titan.ability;
 
 import net.playjfg.bosses.config.BossesConfig;
-import net.playjfg.bosses.titan.TitanEvent;
+import net.playjfg.bosses.core.BossAbility;
+import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.DisplayFx;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -20,10 +22,10 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Part of the Titan Awakening: anvils fall on every player's spot over and over. A red circle shows
+ * Part of the Shattered Core: anvils fall on every player's spot over and over. A red circle shows
  * where each one will land. The anvils are display entities, so nothing is ever placed in the world.
  */
-public final class IronRainAbility implements TitanAbility {
+public final class IronRainAbility implements BossAbility {
 
     private static final int FALL_TICKS = 8;
     private static final Particle.DustOptions WARNING = new Particle.DustOptions(Color.fromRGB(0xE02424), 1.0f);
@@ -52,12 +54,12 @@ public final class IronRainAbility implements TitanAbility {
     @Override public @Nullable String message() { return null; }
 
     @Override
-    public void start(@NotNull TitanEvent fight) {
+    public void start(@NotNull BossFight fight) {
         strikes.clear();
     }
 
     @Override
-    public boolean tick(@NotNull TitanEvent fight, int ticks) {
+    public boolean tick(@NotNull BossFight fight, int ticks) {
         int duration = Math.max(1, settings.durationSeconds) * 20;
         int warning = Math.max(FALL_TICKS + 1, settings.warningTicks);
         int interval = Math.max(5, settings.intervalTicks);
@@ -83,14 +85,14 @@ public final class IronRainAbility implements TitanAbility {
     }
 
     @Override
-    public void cancel(@NotNull TitanEvent fight) {
+    public void cancel(@NotNull BossFight fight) {
         for (Strike strike : strikes) {
             if (strike.anvil != null) fight.removeLater(strike.anvil, 0);
         }
         strikes.clear();
     }
 
-    private @Nullable BlockDisplay drop(@NotNull TitanEvent fight, @NotNull Location target) {
+    private @Nullable BlockDisplay drop(@NotNull BossFight fight, @NotNull Location target) {
         float height = (float) Math.max(2, settings.dropHeight);
         // A block display's origin is its corner, so shift by half a block to center it on the target.
         Location corner = new Location(target.getWorld(), target.getX() - 0.5, target.getY(), target.getZ() - 0.5);
@@ -107,11 +109,12 @@ public final class IronRainAbility implements TitanAbility {
         return anvil;
     }
 
-    private void impact(@NotNull TitanEvent fight, @NotNull Strike strike) {
+    private void impact(@NotNull BossFight fight, @NotNull Strike strike) {
         Location at = strike.target;
         at.getWorld().playSound(at, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.8f);
         at.getWorld().spawnParticle(Particle.BLOCK, at, 20, 0.6, 0.1, 0.6, Material.ANVIL.createBlockData());
         if (strike.anvil != null) fight.removeLater(strike.anvil, 4);
+        DisplayFx.debris(fight, at, Material.ANVIL.createBlockData(), 4, 1.5);
 
         double radius = Math.max(0.5, settings.hitRadius);
         for (Player player : fight.fighters(settings.radius + radius + 4)) {

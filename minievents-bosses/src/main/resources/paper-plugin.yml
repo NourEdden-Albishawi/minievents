@@ -8,6 +8,11 @@ description: World bosses for MiniEvents.
 permissions:
   bosses.admin:
     default: op
+  bosses.join:
+    description: Use /boss join to teleport to a rising or active boss.
+    default: true
 dependencies:
   server:
     MiniEventsAPI: {load: BEFORE, required: true, join-classpath: true}
+    PlaceholderAPI: {load: BEFORE, required: false, join-classpath: true}
+    TAB: {load: BEFORE, required: false, join-classpath: true}
