@@ -32,7 +32,12 @@ public enum BossItemType {
     BLOODSTONE("bloodstone", Material.HEART_OF_THE_SEA),
     BLOOD_SHARD("blood_shard", Material.PRISMARINE_SHARD),
     REAVERS_WHETSTONE("reavers_whetstone", Material.PRISMARINE_CRYSTALS),
-    REAVER_TROPHY("reaver_trophy", Material.PLAYER_HEAD);
+    REAVER_TROPHY("reaver_trophy", Material.PLAYER_HEAD),
+    BEAST_HEART("beast_heart", Material.HEART_OF_THE_SEA),
+    THICK_HIDE("thick_hide", Material.PRISMARINE_SHARD),
+    HUNTERS_CHARM("hunters_charm", Material.PRISMARINE_CRYSTALS),
+    BEAST_WHISTLE("beast_whistle", Material.PRISMARINE_CRYSTALS),
+    BEASTMASTER_TROPHY("beastmaster_trophy", Material.PLAYER_HEAD);
 
     private static final List<String> IDS = Arrays.stream(values()).map(BossItemType::id).toList();
 
@@ -76,10 +81,15 @@ public enum BossItemType {
             case BLOOD_SHARD -> config.bloodReaver.items.bloodShard;
             case REAVERS_WHETSTONE -> config.bloodReaver.items.reaversWhetstone;
             case REAVER_TROPHY -> config.bloodReaver.items.reaverTrophy;
+            case BEAST_HEART -> config.beastmaster.items.beastHeart;
+            case THICK_HIDE -> config.beastmaster.items.thickHide;
+            case HUNTERS_CHARM -> config.beastmaster.items.huntersCharm;
+            case BEAST_WHISTLE -> config.beastmaster.items.beastWhistle;
+            case BEASTMASTER_TROPHY -> config.beastmaster.items.beastmasterTrophy;
         };
     }
 
-    /** Shards per minute this item adds to a Titan Stand, or 0 if it isn't a generator part. */
+    /** Shards per minute this item adds to a Titan Reactor, or 0 if it isn't a generator part. */
     public int generatorRate(@NotNull BossesConfig.Generator generator) {
         return switch (this) {
             case TITAN_STAND -> generator.standRate;
@@ -93,7 +103,7 @@ public enum BossItemType {
 
     /** Trophies carry the winner's name, place, damage and the date. */
     public boolean isTrophy() {
-        return this == TITAN_TROPHY || this == WARDEN_TROPHY || this == REAVER_TROPHY;
+        return this == TITAN_TROPHY || this == WARDEN_TROPHY || this == REAVER_TROPHY || this == BEASTMASTER_TROPHY;
     }
 
     public boolean isGeneratorPart() {

@@ -43,6 +43,12 @@ public final class BossMoves {
         return players.isEmpty() ? null : players.get(ThreadLocalRandom.current().nextInt(players.size()));
     }
 
+    /** False if going there would get the boss teleported back to its spawn. */
+    public static boolean inLeash(@NotNull BossFight fight, @NotNull Location at) {
+        double leash = fight.settings().boss().leashRadius;
+        return leash <= 0 || at.distanceSquared(fight.getAnchorLocation()) <= leash * leash;
+    }
+
     /** The same player again, if they are still fighting within range. */
     public static @Nullable Player find(@NotNull BossFight fight, @Nullable UUID id, double range) {
         for (Player player : fight.fighters(range)) {

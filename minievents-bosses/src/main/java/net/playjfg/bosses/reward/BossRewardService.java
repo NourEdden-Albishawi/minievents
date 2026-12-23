@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Pays the top damage dealers: runs the reward commands from config.yml and rolls the custom items
+ * Pays the top damage dealers: runs the reward commands from the boss's config file and rolls the custom items
  * for each place. Works for every boss.
  */
 public final class BossRewardService {

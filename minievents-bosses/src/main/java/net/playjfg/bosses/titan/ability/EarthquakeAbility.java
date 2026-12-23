@@ -70,6 +70,7 @@ public final class EarthquakeAbility implements BossAbility {
         lastRing = 0;
         hit.clear();
         fight.freeze(true);
+        fight.animate("slam", Math.max(1, windupTicks));
         center.getWorld().playSound(center, Sound.ENTITY_RAVAGER_ROAR, 2f, 0.6f);
     }
 

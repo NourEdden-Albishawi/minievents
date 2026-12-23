@@ -52,6 +52,7 @@ public final class FrostBreathAbility implements BossAbility {
         direction.normalize();
 
         fight.freeze(true);
+        fight.animate("breath", Math.max(1, settings.windupTicks));
         boss.setRotation(new Location(at.getWorld(), 0, 0, 0).setDirection(direction).getYaw(), 10);
         at.getWorld().playSound(at, Sound.ENTITY_BREEZE_INHALE, 2f, 0.5f);
     }
@@ -69,7 +70,7 @@ public final class FrostBreathAbility implements BossAbility {
         }
         int breath = ticks - windup;
         if (breath >= Math.max(1, settings.durationSeconds) * 20) {
-            fight.freeze(false);
+            cancel(fight);
             return true;
         }
 
@@ -88,6 +89,7 @@ public final class FrostBreathAbility implements BossAbility {
     @Override
     public void cancel(@NotNull BossFight fight) {
         fight.freeze(false);
+        fight.stopAnimation("breath");
     }
 
     private double halfAngle() {

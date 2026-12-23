@@ -1,0 +1,14 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "beast_whistle"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/beast_whistle"},
+"on_false": {
+    "type": "minecraft:condition",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/goat_horn"
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/tooting_goat_horn"
+    },
+    "property": "minecraft:using_item"
+  }}}

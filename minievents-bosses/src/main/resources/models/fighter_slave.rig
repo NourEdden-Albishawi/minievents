@@ -1,0 +1,181 @@
+# Fighter Slave: the Titan's chained gladiator, rusty iron with a cleaver and a shield. See Rig.java for the format.
+stride 2.2
+
+bone hips    -      0 16 0
+bone torso   hips   0 17 0
+bone head    torso  0 33 -1
+bone r_arm   torso  9.5 30.5 0
+bone r_fore  r_arm  11 22 0
+bone r_leg   hips   4 16 0
+bone r_shin  r_leg  4 8.5 0
+bone cleaver r_fore 11.5 14 -1
+bone shield  l_fore -14 17 0
+
+cube hips  dark   -5.5 14 -3.5  11 5 7
+cube hips  rust   -6 17 -4      12 2 8
+cube hips  dark   -2.5 9.5 -4.3 5 8 1.5
+
+cube torso dark   -5 18 -3.5    10 5 7
+cube torso iron   -8 22 -5      16 10 9
+cube torso rust   -8.5 30 -5.5  17 2 10
+cube torso dark   -3 24.5 -5.8  6 5 1.5
+cube torso glow   -2 25.5 -6.2  4 3 1.5
+cube torso rust   -6 23 3.5     2 8 1.5
+cube torso rust   4 23 3.5      2 8 1.5
+# the collar and its broken chain
+cube torso dark   -4.5 31.5 -5  9 2.5 8.5
+cube torso dark   -1 28.5 -6.6  2 3 1
+cube torso dark   1.6 27 -6.6   1.5 2.5 1
+
+cube head  iron   -4 33.5 -5    8 8 8
+cube head  dark   -3.4 35.5 -5.5  6.8 3 1
+cube head  glow   -3 36.2 -5.8  2.2 1.2 1
+cube head  glow   0.8 36.2 -5.8  2.2 1.2 1
+cube head  rust   -4.5 38.5 -5.6  9 2 9.2
+cube head  rust   -0.8 33.2 -6  1.6 6 1.2
+cube head  bone   -0.8 41 -5    1.6 2.2 7
+
+cube r_arm dark   8.5 21 -2     5 10 4.5
+cube r_arm rust   8 27 -3.5     7 5.5 7
+cube r_arm iron   8.5 31.8 -2.5 5.5 1.5 5
+
+cube r_fore iron  8.7 14.5 -3   5.6 7 6
+cube r_fore rust  8.3 18.5 -3.4 6.4 2 6.8
+cube r_fore dark  9.2 11.5 -2.5 4.6 4 5
+# broken shackle
+cube r_fore dark  10.5 9 2.2    1.6 4 1.2
+
+cube r_leg dark   1.5 8 -2.5    5 8.5 5
+cube r_leg iron   1.2 9.5 -3.6  5.6 5.5 2
+
+cube r_shin iron  1.3 1.5 -3    5.4 7 6
+cube r_shin rust  2 6.5 -4      4 3 2
+cube r_shin dark  1 0 -5        6 2.5 8.5
+
+cube cleaver dark 10.7 12.4 -6  1.7 1.7 9
+cube cleaver rust 10 11.6 -7.6  3 3.4 1.8
+cube cleaver iron 10.9 10 -24   1.3 6.5 17
+cube cleaver plate 10.7 9 -23   1.7 1.5 16
+cube cleaver iron 10.9 11.5 -24.8  1.3 5 1
+
+cube shield rust  -16.6 9 -7    1.6 16 14
+cube shield iron  -17.6 11 -5   1.4 12 10
+cube shield glow  -18.2 15 -2   1.4 4 4
+
+clip idle 56 loop
+hips   0 p 0 0 0
+hips   28 p 0 -0.5 0
+hips   56 p 0 0 0
+torso  0 r -6 -6 0
+torso  28 r -9 -6 0
+torso  56 r -6 -6 0
+r_arm  0 r 10 0 6
+r_arm  28 r 14 0 8
+r_arm  56 r 10 0 6
+r_fore 0 r 26 0 0
+r_fore 56 r 26 0 0
+l_arm  0 r 16 0 -6
+l_arm  28 r 20 0 -8
+l_arm  56 r 16 0 -6
+l_fore 0 r 40 0 0
+l_fore 56 r 40 0 0
+b_leg  0 r 2 0 3
+b_leg  56 r 2 0 3
+b_shin 0 r -2 0 0
+b_shin 56 r -2 0 0
+
+clip walk 28 loop
+hips   0 p 0 0 0
+hips   7 p 0 0.8 0
+hips   14 p 0 0 0
+hips   21 p 0 0.8 0
+hips   28 p 0 0 0
+torso  0 r -13 -9 0
+torso  14 r -13 7 0
+torso  28 r -13 -9 0
+r_leg  0 r 34 0 1
+r_leg  14 r -30 0 1
+r_leg  28 r 34 0 1
+l_leg  0 r -30 0 -1
+l_leg  14 r 34 0 -1
+l_leg  28 r -30 0 -1
+r_shin 0 r -8 0 0
+r_shin 12 r -12 0 0
+r_shin 20 r -46 0 0
+r_shin 28 r -8 0 0
+l_shin 0 r -26 0 0
+l_shin 6 r -46 0 0
+l_shin 14 r -8 0 0
+l_shin 26 r -12 0 0
+l_shin 28 r -26 0 0
+r_arm  0 r -18 0 8
+r_arm  14 r 30 0 8
+r_arm  28 r -18 0 8
+r_fore 0 r 30 0 0
+r_fore 28 r 30 0 0
+l_arm  0 r 34 0 -8
+l_arm  14 r 14 0 -8
+l_arm  28 r 34 0 -8
+l_fore 0 r 46 0 0
+l_fore 28 r 46 0 0
+
+# A cleaver chop. The damage lands as it starts, so it swings right away.
+clip attack 14 once
+torso  0 r 2 -20 0
+torso  3 r -24 24 0
+torso  14 r -8 0 0
+r_arm  0 r 150 0 8
+r_arm  3 r 62 0 -12
+r_arm  7 r 46 0 -10
+r_arm  14 r 12 0 6
+r_fore 0 r 40 0 0
+r_fore 3 r 4 0 0
+r_fore 14 r 26 0 0
+l_arm  0 r 30 0 -10
+l_arm  3 r -14 0 -24
+l_arm  14 r 16 0 -6
+
+# Climbs out of the ground
+clip spawn 24 once
+hips   0 p 0 -34 0
+hips   14 p 0 -4 0
+hips   24 p 0 0 0
+torso  0 r -20 0 0
+torso  14 r -34 0 0
+torso  24 r -6 0 0
+b_arm  0 r 170 0 10
+b_arm  10 r 90 0 14
+b_arm  24 r 12 0 6
+b_leg  0 r 2 0 3
+b_leg  14 r 40 0 6
+b_leg  24 r 2 0 3
+b_shin 0 r -2 0 0
+b_shin 14 r -60 0 0
+b_shin 24 r -2 0 0
+
+# Falls on his back
+clip death 26 hold
+hips   0 r 0 0 0 p 0 0 0
+hips   7 r 10 0 3 p 0 -0.5 0
+hips   18 r 84 0 0 p 0 -10 8
+hips   21 r 80 0 0 p 0 -9.5 8
+hips   26 r 84 0 0 p 0 -10 8
+torso  0 r 10 12 0
+torso  18 r 4 0 0
+torso  26 r 4 0 0
+head   0 r 14 0 0
+head   18 r -6 20 0
+head   26 r -4 24 0
+r_arm  0 r 40 0 40
+r_arm  18 r 10 0 70
+r_arm  26 r 0 0 70
+l_arm  0 r 40 0 -40
+l_arm  18 r 10 0 -64
+l_arm  26 r 0 0 -64
+b_fore 0 r 10 0 0
+b_fore 26 r 4 0 0
+b_leg  0 r 8 0 4
+b_leg  18 r 14 0 8
+b_leg  26 r 6 0 8
+b_shin 0 r -10 0 0
+b_shin 26 r -6 0 0

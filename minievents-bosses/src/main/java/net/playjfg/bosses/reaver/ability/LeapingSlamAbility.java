@@ -68,6 +68,7 @@ public final class LeapingSlamAbility implements BossAbility {
         victim = farthest.getUniqueId();
         aimAt(farthest);
         fight.holdTarget(true);
+        fight.animate("leap", Math.max(1, settings.windupTicks));
         fight.announce(settings.message, Placeholder.unparsed("player", farthest.getName()));
         boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 1.5f);
     }
@@ -128,6 +129,7 @@ public final class LeapingSlamAbility implements BossAbility {
         Location at = boss.getLocation();
         boss.setVelocity(new Vector());
         boss.swingMainHand();
+        fight.animate("land", 0);
         at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.8f);
         at.getWorld().playSound(at, Sound.ITEM_MACE_SMASH_GROUND, 2f, 0.7f);
         at.getWorld().spawnParticle(Particle.EXPLOSION, at, 2, 0.6, 0.2, 0.6, 0);
@@ -144,11 +146,12 @@ public final class LeapingSlamAbility implements BossAbility {
 
     private static boolean end(@NotNull BossFight fight) {
         fight.holdTarget(false);
+        fight.stopAnimation("leap");
         return true;
     }
 
     @Override
     public void cancel(@NotNull BossFight fight) {
-        fight.holdTarget(false);
+        end(fight);
     }
 }

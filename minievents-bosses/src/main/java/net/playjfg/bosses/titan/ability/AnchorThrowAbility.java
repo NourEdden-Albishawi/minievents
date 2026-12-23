@@ -5,6 +5,7 @@ import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.item.BossItems;
 import net.playjfg.bosses.core.fx.DisplayFx;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -17,6 +18,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Transformation;
@@ -74,6 +76,7 @@ public final class AnchorThrowAbility implements BossAbility {
             display.setTeleportDuration(1);
             display.setTransformation(transform(scale, 0));
         });
+        fight.animate("throw", 0);
         fight.announce(settings.message, Placeholder.unparsed("player", target.getName()));
         boss.getWorld().playSound(from, Sound.ITEM_TRIDENT_THROW, 2f, 0.5f);
     }
@@ -81,6 +84,8 @@ public final class AnchorThrowAbility implements BossAbility {
     private @NotNull ItemStack anchorLook() {
         Material material = Material.matchMaterial(settings.material);
         ItemStack stack = new ItemStack(material != null && material.isItem() && !material.isAir() ? material : Material.ANVIL);
+        // Players with the resource pack see the anchor from the Titan's back instead of an anvil.
+        stack.editPersistentDataContainer(tags -> tags.set(BossItems.ITEM_ID, PersistentDataType.STRING, "titan_anchor"));
         if (settings.itemModel != null && !settings.itemModel.isBlank()) {
             NamespacedKey model = NamespacedKey.fromString(settings.itemModel.trim());
             if (model != null) stack.editMeta(meta -> meta.setItemModel(model));
@@ -113,7 +118,10 @@ public final class AnchorThrowAbility implements BossAbility {
     public boolean tick(@NotNull BossFight fight, int ticks) {
         ItemDisplay display = anchor;
         Mob boss = fight.boss();
-        if (display == null || boss == null || !display.isValid()) return true;
+        if (display == null || boss == null || !display.isValid()) {
+            fight.stopAnimation("throw");
+            return true;
+        }
 
         int flight = Math.max(2, settings.flightTicks);
         int stayEnd = flight + Math.max(0, settings.staySeconds) * 20;
@@ -143,6 +151,7 @@ public final class AnchorThrowAbility implements BossAbility {
         if (ticks % 2 == 0) Fx.line(hand, display.getLocation(), 0.4, Fx.CHAIN);
 
         if (ticks >= retractEnd) {
+            fight.stopAnimation("throw");
             fight.removeLater(display, 0);
             anchor = null;
             return true;
@@ -172,6 +181,7 @@ public final class AnchorThrowAbility implements BossAbility {
 
     @Override
     public void cancel(@NotNull BossFight fight) {
+        fight.stopAnimation("throw");
         ItemDisplay display = anchor;
         anchor = null;
         if (display != null) fight.removeLater(display, 0);

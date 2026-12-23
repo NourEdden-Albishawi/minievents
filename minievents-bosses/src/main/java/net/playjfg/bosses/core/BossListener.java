@@ -11,13 +11,17 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.EntityTameEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
@@ -72,6 +76,8 @@ public final class BossListener implements Listener {
             default -> { }
         }
         refreshNameLater(living);
+        BossFight owner = fightBehind(entity);
+        if (owner != null) owner.showMinionHurt(entity);
     }
 
     /**
@@ -105,13 +111,42 @@ public final class BossListener implements Listener {
             fight.handleHit(player);
         } else if (has(damager, BossFight.MINION_TAG)) {
             fight = fightBehind(damager);
-            if (fight != null) fight.handleMinionHit(player);
+            if (fight != null) {
+                fight.showMinionAttack(damager);
+                fight.handleMinionHit(player);
+            }
         }
     }
 
-    /** No trapping bosses or minions in boats and minecarts. */
+    /** No trapping bosses or minions in boats and minecarts. A boss may only ride its own mount. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onMount(EntityMountEvent event) {
+        if (!(event.getEntity() instanceof LivingEntity) || !isBossEntity(event.getEntity())) return;
+        BossFight fight = registry.fightOf(event.getEntity());
+        if (fight == null || !fight.isPair(event.getEntity(), event.getMount())) event.setCancelled(true);
+    }
+
+    /** Keeps a boss on its mount, for example when the mount goes under water. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDismount(EntityDismountEvent event) {
+        BossFight fight = registry.fightOf(event.getEntity());
+        if (fight != null && event.isCancellable() && fight.staysMounted(event.getEntity(), event.getDismounted())) event.setCancelled(true);
+    }
+
+    /** War wolves can't be made anyone's pet. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTame(EntityTameEvent event) {
+        if (isBossEntity(event.getEntity())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLeash(PlayerLeashEntityEvent event) {
+        if (isBossEntity(event.getEntity())) event.setCancelled(true);
+    }
+
+    /** Ravagers tear through leaves and crops. A boss leaves the arena as it is. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBreakBlock(EntityChangeBlockEvent event) {
         if (isBossEntity(event.getEntity())) event.setCancelled(true);
     }
 
@@ -128,7 +163,10 @@ public final class BossListener implements Listener {
         String cause = "melee";
         if (has(killer, BossFight.BOSS_TAG)) {
             BossFight fight = module.fightOf(killer);
-            if (fight != null) cause = fight.recentHitCause(player.getUniqueId());
+            if (fight != null) {
+                cause = fight.recentHitCause(player.getUniqueId());
+                if (cause.equals("melee")) cause = fight.meleeCause(killer);
+            }
         } else if (has(killer, BossFight.MINION_TAG)) {
             cause = module.minionDeathKey();
         }

@@ -51,6 +51,7 @@ public final class MagneticPullAbility implements BossAbility {
         Mob boss = fight.boss();
         if (boss == null) return;
         fight.freeze(true);
+        fight.animate("pull", Math.max(1, settings.windupTicks));
         boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 2f, 0.5f);
     }
 
@@ -73,6 +74,8 @@ public final class MagneticPullAbility implements BossAbility {
             return false;
         }
 
+        fight.stopAnimation("pull");
+        fight.animate("pound", 0);
         slam(fight, boss);
         fight.freeze(false);
         return true;
@@ -80,6 +83,7 @@ public final class MagneticPullAbility implements BossAbility {
 
     @Override
     public void cancel(@NotNull BossFight fight) {
+        fight.stopAnimation("pull");
         fight.freeze(false);
     }
 

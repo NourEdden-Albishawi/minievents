@@ -99,6 +99,7 @@ public final class WhiteoutAbility implements BossAbility {
         }
         if (ticks == hideTicks() + 1) { // the teleport is done by now
             vanish.accept(false);
+            fight.animate("strike", Math.max(1, settings.strikeDelayTicks));
             burst(boss);
             boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_STRAY_AMBIENT, 2f, 0.5f);
             Player target = victim(fight);

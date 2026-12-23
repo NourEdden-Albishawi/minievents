@@ -1,0 +1,159 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "warden_trophy"}},
+"on_true": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "jfg:item/warden_trophy"}, {
+    "type": "minecraft:special",
+    "base": "minecraft:item/template_skull",
+    "model": {
+      "type": "minecraft:player_head"
+    },
+    "transformation": {
+      "left_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "right_rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.5,
+        0.0,
+        0.5
+      ]
+    }
+  }]},
+"on_false": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "titan_trophy"}},
+"on_true": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "jfg:item/titan_trophy"}, {
+    "type": "minecraft:special",
+    "base": "minecraft:item/template_skull",
+    "model": {
+      "type": "minecraft:player_head"
+    },
+    "transformation": {
+      "left_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "right_rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.5,
+        0.0,
+        0.5
+      ]
+    }
+  }]},
+"on_false": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "reaver_trophy"}},
+"on_true": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "jfg:item/reaver_trophy"}, {
+    "type": "minecraft:special",
+    "base": "minecraft:item/template_skull",
+    "model": {
+      "type": "minecraft:player_head"
+    },
+    "transformation": {
+      "left_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "right_rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.5,
+        0.0,
+        0.5
+      ]
+    }
+  }]},
+"on_false": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "beastmaster_trophy"}},
+"on_true": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "jfg:item/beastmaster_trophy"}, {
+    "type": "minecraft:special",
+    "base": "minecraft:item/template_skull",
+    "model": {
+      "type": "minecraft:player_head"
+    },
+    "transformation": {
+      "left_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "right_rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.5,
+        0.0,
+        0.5
+      ]
+    }
+  }]},
+"on_false": {
+    "type": "minecraft:special",
+    "base": "minecraft:item/template_skull",
+    "model": {
+      "type": "minecraft:player_head"
+    },
+    "transformation": {
+      "left_rotation": [
+        1.0,
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "right_rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.5,
+        0.0,
+        0.5
+      ]
+    }
+  }}}}}}

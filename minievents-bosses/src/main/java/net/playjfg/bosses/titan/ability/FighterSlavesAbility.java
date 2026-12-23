@@ -5,6 +5,7 @@ import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.fx.DisplayFx;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -49,6 +50,7 @@ public final class FighterSlavesAbility implements BossAbility {
         int count = Math.min(wanted, Math.max(0, settings.maxAlive - fight.aliveMinions()));
 
         Location center = boss.getLocation();
+        fight.animate("summon", 0);
         center.getWorld().playSound(center, Sound.ENTITY_IRON_GOLEM_REPAIR, 2f, 0.5f);
         for (int i = 0; i < count; i++) {
             double angle = (Math.PI * 2 / count) * i;
@@ -66,7 +68,7 @@ public final class FighterSlavesAbility implements BossAbility {
                 BossFight.setHealthName(golem, nameTag);
             });
             if (minion == null) continue;
-            fight.addMinion(minion);
+            fight.addMinion(minion, "fighter_slave", Color.fromRGB(0xFFA63D));
             at.getWorld().spawnParticle(Particle.LARGE_SMOKE, at.clone().add(0, 1, 0), 15, 0.4, 0.8, 0.4, 0.02);
             DisplayFx.debris(fight, at, Material.IRON_BLOCK.createBlockData(), 5, 1.5);
         }

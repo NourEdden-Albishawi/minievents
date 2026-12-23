@@ -12,9 +12,10 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * A boss scoreboard through the TAB plugin's API. Showing it this way overrides TAB's own scoreboards
@@ -26,28 +27,52 @@ final class TabBossScoreboard implements BossScoreboard {
     private static final String NAME = "minievents_boss";
 
     private final Plugin plugin;
-    private final @Nullable Scoreboard board;
-    private final Set<UUID> shown = ConcurrentHashMap.newKeySet();
+    private final BossesConfig.Scoreboard settings;
+    private final AtomicBoolean waiting = new AtomicBoolean();
+
+    // Only used while holding this object's lock.
+    private @Nullable Scoreboard board;
+    private boolean created;
+    private boolean cleared;
+    private final Set<UUID> shown = new HashSet<>();
 
     TabBossScoreboard(@NotNull Plugin plugin, @NotNull BossesConfig.Scoreboard settings) {
         this.plugin = plugin;
-        Scoreboard created = null;
+        this.settings = settings;
+    }
+
+    private @Nullable Scoreboard create() {
+        Scoreboard made = null;
         try {
             ScoreboardManager manager = manager();
             if (manager != null) {
                 if (manager.getRegisteredScoreboards().containsKey(NAME)) manager.removeScoreboard(NAME);
-                created = manager.createScoreboard(NAME, settings.title, settings.lines);
+                made = manager.createScoreboard(NAME, settings.title, settings.lines);
             } else {
                 plugin.getLogger().warning("TAB's scoreboard feature is off, so the boss scoreboard can't be shown.");
             }
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException | LinkageError ex) { // the second one if this TAB is too different
             plugin.getLogger().warning("Couldn't create the boss scoreboard in TAB: " + ex);
         }
-        this.board = created;
+        return made;
     }
 
+    /** Goes through everyone online, so not on the boss's thread. */
     @Override
     public void sync(@NotNull World world) {
+        if (!plugin.isEnabled() || waiting.getAndSet(true)) return;
+        Bukkit.getAsyncScheduler().runNow(plugin, t -> {
+            waiting.set(false);
+            syncNow(world);
+        });
+    }
+
+    private synchronized void syncNow(@NotNull World world) {
+        if (cleared) return;
+        if (!created) {
+            created = true;
+            board = create();
+        }
         Scoreboard scoreboard = board;
         ScoreboardManager manager = manager();
         if (scoreboard == null || manager == null) return;
@@ -67,6 +92,12 @@ final class TabBossScoreboard implements BossScoreboard {
 
     @Override
     public void clear() {
+        if (plugin.isEnabled()) Bukkit.getAsyncScheduler().runNow(plugin, t -> clearNow());
+        else clearNow();
+    }
+
+    private synchronized void clearNow() {
+        cleared = true;
         ScoreboardManager manager = manager();
         if (manager == null) return;
         try {

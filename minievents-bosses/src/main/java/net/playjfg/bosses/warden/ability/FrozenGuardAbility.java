@@ -4,6 +4,7 @@ import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.warden.StrayGear;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -15,6 +16,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** Raises strays around the boss that hunt nearby players. Their hits add Frostbite too. */
 public final class FrozenGuardAbility implements BossAbility {
+
+    /** The color of the glowing parts of the Frost Warden's and his guards' 3D models. */
+    public static final Color GLOW = Color.fromRGB(0x7FE9FF);
 
     private final BossesConfig.FrozenGuard settings;
     private final String nameTag;
@@ -39,6 +43,7 @@ public final class FrozenGuardAbility implements BossAbility {
         Mob boss = fight.boss();
         if (boss == null) return;
         int count = Math.min(Math.max(1, settings.count), Math.max(0, Math.max(1, settings.maxAlive) - fight.aliveMinions()));
+        if (boss.hasAI()) fight.animate("summon", 0); // not while he's sealed in ice
         Location center = boss.getLocation();
         center.getWorld().playSound(center, Sound.ENTITY_EVOKER_PREPARE_SUMMON, 2f, 0.7f);
 
@@ -58,7 +63,7 @@ public final class FrozenGuardAbility implements BossAbility {
             });
             if (guard == null) continue;
             StrayGear.arm(guard, settings.weapon);
-            fight.addMinion(guard);
+            fight.addMinion(guard, "frozen_guard", GLOW);
             at.getWorld().spawnParticle(Particle.SNOWFLAKE, at.clone().add(0, 1, 0), 25, 0.4, 0.8, 0.4, 0.05);
             IceFx.spike(fight, at, 1.6f, 0.6f);
         }

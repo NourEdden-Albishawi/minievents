@@ -1,6 +1,7 @@
 package net.playjfg.bosses.item;
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
+import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
@@ -36,10 +37,11 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * The Titan Stand shard generator. A placed stand remembers its owner and how many shards it holds in
+ * The Titan Reactor (item id titan_stand), a shard generator. A placed stand remembers its owner and how many shards it holds in
  * its own data, so it survives restarts. Each loaded stand runs a timer on its own thread: the stand
  * alone makes a few shards a minute, and every matching Titan armor piece on it adds more.
  * Only the owner (or an admin) can dress, collect from or break it.
@@ -56,10 +58,14 @@ public final class TitanStandListener implements Listener {
     private final Plugin plugin;
     private final Supplier<BossesConfig> config;
     private final BossItems items;
+    private final TitanStandLook look;
     /** Stands with a running timer, so a stand never gets two. */
     private final Set<UUID> running = ConcurrentHashMap.newKeySet();
 
-    public TitanStandListener(@NotNull Plugin plugin, @NotNull Supplier<BossesConfig> config, @NotNull BossItems items) {
+    /** @param usesPack which players see the 3D model */
+    public TitanStandListener(@NotNull Plugin plugin, @NotNull Supplier<BossesConfig> config, @NotNull BossItems items,
+                              @NotNull Predicate<Player> usesPack) {
+        this.look = new TitanStandLook(plugin, usesPack);
         this.plugin = plugin;
         this.config = config;
         this.items = items;
@@ -84,6 +90,7 @@ public final class TitanStandListener implements Listener {
         data.set(OWNER_NAME, PersistentDataType.STRING, player.getName());
         data.set(STORED, PersistentDataType.INTEGER, 0);
         stand.setArms(true);
+        if (config.get().titan.items.generator.customLook) look.dress(stand);
         MessageService.send(player, config.get().titan.items.generator.placed);
 
         // The stand joins the world right after this event; start its timer once it has.
@@ -108,6 +115,22 @@ public final class TitanStandListener implements Listener {
             return;
         }
         refreshName(stand);
+        stand.getScheduler().runAtFixedRate(plugin, t -> updateLook(stand), null, 1L, TitanStandLook.UPDATE_TICKS);
+    }
+
+    private void updateLook(@NotNull ArmorStand stand) {
+        if (!stand.isValid()) return;
+        BossesConfig.Generator generator = config.get().titan.items.generator;
+        // Paid out straight away, it's never full. All lights then just mean that it runs.
+        int lights = generator.autoDeposit || generator.maxStored <= 0 ? 4
+                : (int) Math.ceil(4.0 * stored(stand) / generator.maxStored);
+        look.update(stand, generator.customLook, isCooled(stand), Math.clamp(lights, 0, 4));
+    }
+
+    /** Broken or unloaded: its look goes with it. */
+    @EventHandler
+    public void onRemove(@NotNull EntityRemoveFromWorldEvent event) {
+        if (event.getEntity() instanceof ArmorStand stand) look.forget(stand.getUniqueId());
     }
 
     // ---- Generating ----
@@ -236,7 +259,7 @@ public final class TitanStandListener implements Listener {
         event.setCancelled(true);
     }
 
-    /** Broken by its owner: drop the Titan Stand item back (not a plain armor stand) and pay out what it held. */
+    /** Broken by its owner: drop the Titan Reactor item back (not a plain armor stand) and pay out what it held. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onBreak(@NotNull EntityDeathEvent event) {
         if (!(event.getEntity() instanceof ArmorStand stand) || !isGenerator(stand)) return;

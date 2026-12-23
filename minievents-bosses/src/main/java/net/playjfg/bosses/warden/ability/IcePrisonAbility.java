@@ -86,6 +86,7 @@ public final class IcePrisonAbility implements BossAbility {
         ROOT.hold(player);
         fight.cage(player, settings.prisonerCanBreak);
         prison.set(new Prison(player, at, hitbox, ice));
+        fight.animate("grasp", 0);
         at.getWorld().playSound(at, Sound.BLOCK_GLASS_PLACE, 2f, 0.5f);
         at.getWorld().playSound(at, Sound.ENTITY_PLAYER_HURT_FREEZE, 1.5f, 0.6f);
         fight.announce(settings.message, Placeholder.unparsed("player", player.getName()));

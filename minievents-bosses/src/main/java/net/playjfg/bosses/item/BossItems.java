@@ -34,7 +34,7 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 /**
- * Builds the boss items from config.yml and reads their tags back. Other JFG plugins only need
+ * Builds the boss items from the config files and reads their tags back. Other JFG plugins only need
  * the shared jfg:item_id key (for example "titans_heart" for the power tool upgrades).
  */
 public final class BossItems {
@@ -79,6 +79,11 @@ public final class BossItems {
         if (type == BossItemType.REAVERS_WHETSTONE) {
             return build(type, Placeholder.unparsed("bonus", trim(config.get().bloodReaver.items.whetstone.bonusPercent)));
         }
+        if (type == BossItemType.HUNTERS_CHARM || type == BossItemType.BEAST_WHISTLE) {
+            ItemStack single = build(type, Placeholder.unparsed("percent", trim(config.get().beastmaster.items.charm.damageReductionPercent)));
+            single.editMeta(meta -> meta.setMaxStackSize(1));
+            return single;
+        }
         if (type.isGeneratorPart()) {
             ItemStack part = build(type, Placeholder.unparsed("rate", String.valueOf(type.generatorRate(items.generator))));
             if (type == BossItemType.TITAN_STAND) part.editMeta(meta -> meta.setMaxStackSize(1));
@@ -115,7 +120,7 @@ public final class BossItems {
                 color = null;
             }
             if (pattern == null || color == null) {
-                plugin.getLogger().warning("Unknown banner pattern entry '" + entry + "' in titan.items.banner-patterns");
+                plugin.getLogger().warning("Unknown banner pattern entry '" + entry + "' in items.banner-patterns of bosses/titan.yml");
                 continue;
             }
             patterns.add(new Pattern(color, pattern));
@@ -129,6 +134,7 @@ public final class BossItems {
         String dateFormat = switch (type) {
             case WARDEN_TROPHY -> all.frostWarden.items.trophyDateFormat;
             case REAVER_TROPHY -> all.bloodReaver.items.trophyDateFormat;
+            case BEASTMASTER_TROPHY -> all.beastmaster.items.trophyDateFormat;
             default -> all.titan.items.trophyDateFormat;
         };
         ItemStack trophy = build(type, TagResolver.resolver(

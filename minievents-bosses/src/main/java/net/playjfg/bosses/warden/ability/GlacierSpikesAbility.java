@@ -46,6 +46,7 @@ public final class GlacierSpikesAbility implements BossAbility {
             spots.add(spot);
             spot.getWorld().playSound(spot, Sound.BLOCK_POWDER_SNOW_BREAK, 1.5f, 0.5f);
         }
+        if (!spots.isEmpty()) fight.animate("spikes", settings.warningTicks);
     }
 
     @Override

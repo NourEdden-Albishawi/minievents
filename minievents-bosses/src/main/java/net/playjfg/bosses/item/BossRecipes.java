@@ -25,15 +25,16 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Crafting recipes. 'S' is the boss's common drop (Titanium Scrap, Frost Shard, Blood Shard) and 'H' its rare one
- * (Titan's Heart, Frozen Core, Bloodstone).
+ * Crafting recipes. 'S' is the boss's common drop (Titanium Scrap, Frost Shard, Blood Shard, Thick Hide) and 'H' its
+ * rare one (Titan's Heart, Frozen Core, Bloodstone, Beast Heart).
  * Also a guard so boss items can't be used up in vanilla recipes (scrap is an iron nugget underneath).
  */
 public final class BossRecipes implements Listener {
 
     /** The only boss items our own recipes may take. */
     private static final Set<BossItemType> INGREDIENTS = Set.of(BossItemType.TITANIUM_SCRAP, BossItemType.TITANS_HEART,
-            BossItemType.FROST_SHARD, BossItemType.FROZEN_CORE, BossItemType.BLOOD_SHARD, BossItemType.BLOODSTONE);
+            BossItemType.FROST_SHARD, BossItemType.FROZEN_CORE, BossItemType.BLOOD_SHARD, BossItemType.BLOODSTONE,
+            BossItemType.THICK_HIDE, BossItemType.BEAST_HEART);
 
     private final Plugin plugin;
     private final Supplier<BossesConfig> config;
@@ -52,6 +53,7 @@ public final class BossRecipes implements Listener {
         List<NamespacedKey> added = new ArrayList<>(titanRecipes());
         added.addAll(wardenRecipes());
         added.addAll(reaverRecipes());
+        added.addAll(beastmasterRecipes());
         active = List.copyOf(added);
     }
 
@@ -104,6 +106,21 @@ public final class BossRecipes implements Listener {
         RecipeChoice shard = exact(items.create(BossItemType.BLOOD_SHARD));
         RecipeChoice bloodstone = exact(items.create(BossItemType.BLOODSTONE));
         return List.of(add(BossItemType.REAVERS_WHETSTONE, shard, bloodstone, "SSS", "SHS", "SSS"));
+    }
+
+    private @NotNull List<NamespacedKey> beastmasterRecipes() {
+        BossesConfig.BeastmasterRecipes toggles = config.get().beastmaster.items.recipes;
+        if (!toggles.enabled) return List.of();
+        RecipeChoice hide = exact(items.create(BossItemType.THICK_HIDE));
+        RecipeChoice heart = exact(items.create(BossItemType.BEAST_HEART));
+        List<NamespacedKey> added = new ArrayList<>();
+        if (toggles.huntersCharm) {
+            added.add(add(BossItemType.HUNTERS_CHARM, hide, heart, "SSS", "SHS", "SSS"));
+        }
+        if (toggles.beastWhistle) {
+            added.add(add(BossItemType.BEAST_WHISTLE, hide, heart, "SHS", "SGS", "SSS", 'G', Material.GOAT_HORN));
+        }
+        return added;
     }
 
     public synchronized void unregister() {

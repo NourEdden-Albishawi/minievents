@@ -62,6 +62,10 @@ public final class Orbit {
         }
     }
 
+    public @NotNull List<BlockDisplay> pieces() {
+        return List.copyOf(pieces);
+    }
+
     public void remove() {
         for (BlockDisplay piece : pieces) fight.removeLater(piece, 0);
         pieces.clear();

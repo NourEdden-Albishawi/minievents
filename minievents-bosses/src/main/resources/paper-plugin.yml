@@ -11,6 +11,9 @@ permissions:
   bosses.join:
     description: Use /boss join to teleport to a rising or active boss.
     default: true
+  bosses.pack:
+    description: Use /boss pack to turn the optional boss resource pack on or off.
+    default: true
 dependencies:
   server:
     MiniEventsAPI: {load: BEFORE, required: true, join-classpath: true}

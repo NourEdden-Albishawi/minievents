@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * The config sections every boss has. Each boss's own section in config.yml implements this,
+ * The config sections every boss has. Each boss's own config file implements this,
  * so the shared fight code never needs to know which boss it is running.
  */
 public interface BossSettings {
@@ -18,6 +18,11 @@ public interface BossSettings {
     @NotNull BossesConfig.Visuals visuals();
     @NotNull BossesConfig.Hud hud();
     @NotNull BossesConfig.Messages messages();
+
+    /** A second boss that this one rides, with its own health. Null for most bosses. */
+    default @Nullable BossesConfig.Mount mount() {
+        return null;
+    }
 
     @Nullable Map<String, BossesConfig.SpawnPoint> spawns();
     void setSpawns(@NotNull Map<String, BossesConfig.SpawnPoint> spawns);

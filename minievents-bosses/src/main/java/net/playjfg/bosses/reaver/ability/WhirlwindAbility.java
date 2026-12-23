@@ -42,13 +42,14 @@ public final class WhirlwindAbility implements BossAbility {
     @Override
     public void start(@NotNull BossFight fight) {
         fight.holdTarget(true);
+        fight.animate("whirl", 0);
     }
 
     @Override
     public boolean tick(@NotNull BossFight fight, int ticks) {
         Mob boss = fight.boss();
         if (boss == null || ticks > Math.max(1, settings.durationSeconds * 20)) {
-            fight.holdTarget(false);
+            cancel(fight);
             return true;
         }
 
@@ -89,5 +90,6 @@ public final class WhirlwindAbility implements BossAbility {
     @Override
     public void cancel(@NotNull BossFight fight) {
         fight.holdTarget(false);
+        fight.stopAnimation("whirl");
     }
 }

@@ -57,6 +57,7 @@ public final class IceRushAbility implements BossAbility {
         enter(Phase.WINDUP);
         if (boss == null) return;
         fight.holdTarget(true); // no normal hits in between
+        fight.animate("rush", 0);
         boss.getPathfinder().stopPathfinding();
         boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_BREEZE_CHARGE, 2f, 0.7f);
     }
@@ -66,7 +67,7 @@ public final class IceRushAbility implements BossAbility {
         Mob boss = fight.boss();
         Player target = victim(fight);
         if (boss == null || target == null) {
-            fight.holdTarget(false);
+            cancel(fight);
             return true;
         }
         phaseTicks++;
@@ -102,7 +103,7 @@ public final class IceRushAbility implements BossAbility {
                 boolean last = slashesDone >= Math.max(1, settings.slashes);
                 slash(fight, boss, last);
                 if (last) {
-                    fight.holdTarget(false);
+                    cancel(fight);
                     return true;
                 }
                 // Step after someone who backs off.
@@ -115,12 +116,14 @@ public final class IceRushAbility implements BossAbility {
     @Override
     public void cancel(@NotNull BossFight fight) {
         fight.holdTarget(false);
+        fight.stopAnimation("rush");
     }
 
     private void slash(@NotNull BossFight fight, @NotNull Mob boss, boolean last) {
         Location at = boss.getLocation();
         Vector facing = at.getDirection().setY(0);
         boss.swingMainHand();
+        fight.animate(slashesDone % 2 == 1 ? "slash_a" : "slash_b", 0);
         at.getWorld().playSound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.5f, last ? 0.5f : 0.8f);
         at.getWorld().spawnParticle(Particle.SWEEP_ATTACK, at.clone().add(facing.clone().multiply(2)).add(0, 1.5, 0), 3, 0.6, 0.3, 0.6, 0);
         for (Player player : fight.fighters(settings.reach)) {

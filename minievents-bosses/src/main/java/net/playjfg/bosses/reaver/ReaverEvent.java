@@ -47,6 +47,8 @@ public final class ReaverEvent extends BossFight {
     /** The speed boost the game gives an angry zombified piglin. */
     private static final NamespacedKey ANGER_BOOST = NamespacedKey.minecraft("attacking");
 
+    private static final Color FULL_FRENZY_GLOW = Color.fromRGB(0xFFB03A);
+
     private final BossesConfig.BloodReaver config;
     private final Frenzy frenzy;
     private long now;
@@ -116,6 +118,16 @@ public final class ReaverEvent extends BossFight {
         if (mob instanceof PigZombie piglin) PiglinGear.arm(piglin, config.body.weapon);
     }
 
+    @Override
+    protected @NotNull String modelOf(@NotNull Mob mob) {
+        return TYPE_ID;
+    }
+
+    @Override
+    protected @NotNull Color modelGlow(@NotNull Mob mob) {
+        return BloodThrallsAbility.GLOW;
+    }
+
     /** Puts the axes in his hands, or takes them out while they fly. They shine at full Frenzy. */
     private void updateAxes(@NotNull Mob mob) {
         ItemStack axe = axesThrown ? ItemStack.empty() : BossGear.weapon(config.body.weapon);
@@ -123,9 +135,12 @@ public final class ReaverEvent extends BossFight {
         EntityEquipment equipment = mob.getEquipment();
         equipment.setItemInMainHand(axe);
         equipment.setItemInOffHand(axe);
+        setModelGlow(frenzy.isFull() ? FULL_FRENZY_GLOW : null);
     }
 
     private void setAxesThrown(boolean thrown) {
+        if (thrown) animate("throw", 0);
+        else stopAnimation("throw");
         axesThrown = thrown;
         Mob mob = boss();
         if (mob != null && mob.isValid()) updateAxes(mob);

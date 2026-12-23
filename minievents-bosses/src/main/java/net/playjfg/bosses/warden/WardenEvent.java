@@ -15,6 +15,7 @@ import net.playjfg.bosses.warden.ability.GlacierSpikesAbility;
 import net.playjfg.bosses.warden.ability.IcePrisonAbility;
 import net.playjfg.bosses.warden.ability.IceRushAbility;
 import net.playjfg.bosses.warden.ability.WhiteoutAbility;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -92,6 +93,17 @@ public final class WardenEvent extends BossFight {
         float scale = (float) config.boss.scale;
         crown = new Orbit(this, mob.getLocation(), block.createBlockData(), Math.clamp(config.body.crownShards, 0, 24),
                 0.08f * scale, 0.28f * scale, 0.08f * scale);
+        onlyWithoutModel(mob, crown.pieces()); // the model has its own crown
+    }
+
+    @Override
+    protected @NotNull String modelOf(@NotNull Mob mob) {
+        return TYPE_ID;
+    }
+
+    @Override
+    protected @NotNull Color modelGlow(@NotNull Mob mob) {
+        return FrozenGuardAbility.GLOW;
     }
 
     /** Hides or shows the boss together with its crown and weapon, which stay visible on an invisible mob. */

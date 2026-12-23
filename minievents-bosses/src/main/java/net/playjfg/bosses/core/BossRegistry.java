@@ -1,6 +1,7 @@
 package net.playjfg.bosses.core;
 
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
@@ -12,11 +13,22 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /** Every boss the plugin knows, by id. Filled once in onEnable and never changed after. */
 public final class BossRegistry {
 
     private final Map<String, BossModule> modules = new LinkedHashMap<>();
+    private final Predicate<Player> seesModels;
+
+    /** @param seesModels which players see the bosses' 3D models: those with the resource pack */
+    public BossRegistry(@NotNull Predicate<Player> seesModels) {
+        this.seesModels = seesModels;
+    }
+
+    boolean seesModels(@NotNull Player player) {
+        return seesModels.test(player);
+    }
 
     public void add(@NotNull BossModule module) {
         modules.put(module.id(), module);

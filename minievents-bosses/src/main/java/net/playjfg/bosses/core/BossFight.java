@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.core.model.BossModel;
 import net.playjfg.bosses.reward.BossRewardService;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.api.event.EndReason;
@@ -14,6 +15,7 @@ import net.playjfg.minievents.api.event.EventState;
 import net.playjfg.minievents.api.event.MiniEvent;
 import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -42,6 +44,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -66,6 +70,8 @@ public abstract class BossFight implements MiniEvent {
     /** The name tag template of a mob whose name shows its health. */
     private static final NamespacedKey NAME_TEMPLATE = new NamespacedKey("bosses", "name_template");
 
+    private static final Color ENRAGED_GLOW = Color.fromRGB(0xFF3B2E);
+
     private final UUID instanceId = UUID.randomUUID();
     private final Plugin plugin;
     private final BossSettings config;
@@ -75,21 +81,26 @@ public abstract class BossFight implements MiniEvent {
     private final BossModule module;
 
     private volatile EventState state = EventState.IDLE;
+    /** The boss itself. The rider, if it has a mount. */
+    private final BossBody main;
+    /** A second boss it rides on, or null for most bosses. */
+    private final @Nullable BossBody mount;
+    /** The mob the fight runs on: the mount while both live, then whichever is left. */
     private volatile @Nullable Mob boss;
+    /** True while the rider may leave its mount, because both are being teleported. */
+    private volatile boolean loose;
     private volatile @Nullable ScheduledTask bossTask;
     private volatile @Nullable ScheduledTask risingTask;
     private volatile boolean ended;
     private volatile BossScoreboard scoreboard = BossScoreboard.NONE;
 
-    private final double maxHealth;
-    private volatile double health;
+    private final Object damageLock = new Object();
     private volatile boolean defeated;
     private long ticks;
     private int secondsPassed;
 
     private final Map<UUID, Damager> damagers = new ConcurrentHashMap<>();
     private final Map<UUID, Hit> lastHits = new ConcurrentHashMap<>();
-    private final BossHud hud;
 
     // Abilities. Made when the boss spawns, so a subclass is fully constructed by then.
     private List<BossAbility> abilities = List.of();
@@ -101,6 +112,10 @@ public abstract class BossFight implements MiniEvent {
     // Everything the fight spawned, removed when it ends.
     private final Set<Entity> spawned = ConcurrentHashMap.newKeySet();
     private final Set<Mob> minions = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, BossModel> minionModels = new ConcurrentHashMap<>();
+    /** Extra pieces of the normal mob, see onlyWithoutModel. */
+    private final List<Entity> vanillaLook = new CopyOnWriteArrayList<>();
+    private volatile boolean enraged;
 
     private boolean frozen;
     private boolean targetHeld;
@@ -123,7 +138,6 @@ public abstract class BossFight implements MiniEvent {
     private double cooldownMultiplier = 1;
     private double gapMultiplier = 1;
 
-    private volatile String shownHealth;
     private volatile String shownLeft = "";
     private volatile String shownX, shownY, shownZ;
 
@@ -141,29 +155,57 @@ public abstract class BossFight implements MiniEvent {
         this.spawn = spawn;
         this.rewards = rewards;
         this.module = module;
-        this.maxHealth = Math.max(1, config.boss().health);
-        this.health = maxHealth;
-        this.shownHealth = format(maxHealth);
+        BossesConfig.Boss stats = config.boss();
+        this.main = new BossBody(plugin, config, barColor(), stats.name, stats.health, stats.scale, stats.attackDamage,
+                stats.movementSpeed, stats.hitSounds);
+        BossesConfig.Mount beast = config.mount();
+        this.mount = beast == null ? null : new BossBody(plugin, config, mountBarColor(), beast.name, beast.health, beast.scale,
+                beast.attackDamage, beast.movementSpeed, beast.hitSounds);
         this.shownX = String.valueOf(spawn.getBlockX());
         this.shownY = String.valueOf(spawn.getBlockY());
         this.shownZ = String.valueOf(spawn.getBlockZ());
-        this.hud = new BossHud(config, barColor());
     }
 
     // ---- What each boss provides ----
 
     protected abstract @NotNull Class<? extends Mob> bossType();
 
+    /** The mob it rides, for a boss whose settings have a {@link BossSettings#mount}. */
+    protected @NotNull Class<? extends Mob> mountType() {
+        throw new IllegalStateException(getTypeId() + " has mount settings but no mount type");
+    }
+
+    /** Boss bar color of the mount. Like {@link #barColor}, don't use fields here. */
+    protected @NotNull BossBar.Color mountBarColor() {
+        return BossBar.Color.WHITE;
+    }
+
+    /**
+     * The boss or its mount died and the other one fights on alone, already on the ground. On the survivor's
+     * thread, before its first tick alone. {@link #boss()} is the survivor from here on.
+     */
+    protected void onLeftAlone(@NotNull Mob survivor) {}
+
     protected abstract @NotNull List<BossAbility> createAbilities();
 
     /** The attack that fires once at the health threshold, or null for none. */
     protected abstract @Nullable BossAbility createUltimate();
 
-    /** Boss-specific setup, before the mob joins the world. Name, tags and attributes are already set. */
+    /** Boss-specific setup, before the mob joins the world. Name, tags and attributes are already set. Runs for the mount too. */
     protected void setUpBoss(@NotNull Mob mob) {}
 
-    /** Right after the boss joined the world, on its thread. For anything the server may overwrite while spawning. */
+    /** Right after the boss (or its mount) joined the world, on its thread. For anything the server may overwrite while spawning. */
     protected void onSpawned(@NotNull Mob mob) {}
+
+    /** The 3D model (models/&lt;id&gt;.rig) this mob gets for players with the resource pack, or null for none. */
+    protected @Nullable String modelOf(@NotNull Mob mob) {
+        return null;
+    }
+
+    /** The color of the model's glowing parts, before it's enraged. */
+    protected @NotNull Color modelGlow(@NotNull Mob mob) {
+        return Color.WHITE;
+    }
 
     /** Every tick while the fight runs, on the boss's thread. */
     protected void onFightTick(@NotNull Mob mob, long ticks) {}
@@ -185,10 +227,15 @@ public abstract class BossFight implements MiniEvent {
         mob.swingMainHand();
         meleeHit = true;
         try {
-            mob.attack(target);
+            strike(mob, target);
         } finally {
             meleeHit = false;
         }
+    }
+
+    /** One normal hit of {@link #timedMelee}. */
+    protected void strike(@NotNull Mob mob, @NotNull Player target) {
+        mob.attack(target);
     }
 
     /** True for a built-in mob hit that has to be ignored, because the boss times its own (see timedMelee). */
@@ -269,9 +316,9 @@ public abstract class BossFight implements MiniEvent {
      */
     public @Nullable String placeholder(@NotNull String key, @Nullable UUID player) {
         return switch (key) {
-            case "health" -> shownHealth;
-            case "max" -> format(maxHealth);
-            case "percent" -> String.valueOf((int) Math.ceil(Math.max(0, health) / maxHealth * 100));
+            case "health" -> format(health());
+            case "max" -> format(maxHealth());
+            case "percent" -> String.valueOf((int) Math.ceil(health() / maxHealth() * 100));
             case "left" -> shownLeft;
             case "spawn" -> spawnName;
             case "x" -> shownX;
@@ -303,7 +350,26 @@ public abstract class BossFight implements MiniEvent {
     /** MiniMessage tags for every placeholder, as seen by this player (or nobody). */
     public @NotNull TagResolver tags(@Nullable UUID player) {
         TagResolver.Builder builder = TagResolver.builder().resolver(Placeholder.parsed("boss", config.boss().name));
-        for (String key : List.of("health", "max", "percent", "left", "spawn", "x", "y", "z", "world", "damage", "rank")) {
+        for (String key : List.of("health", "max", "percent")) {
+            String value = placeholder(key, player);
+            builder.resolver(Placeholder.unparsed(key, value == null ? "" : value));
+        }
+        return builder.resolver(commonTags(player)).build();
+    }
+
+    /** The same tags, but the name and health are those of one body. For its boss bar and name tag. */
+    @NotNull TagResolver tags(@Nullable UUID player, @NotNull BossBody body) {
+        return TagResolver.resolver(
+                Placeholder.parsed("boss", body.name),
+                Placeholder.unparsed("health", format(body.health)),
+                Placeholder.unparsed("max", format(body.maxHealth)),
+                Placeholder.unparsed("percent", String.valueOf(body.percent())),
+                commonTags(player));
+    }
+
+    private @NotNull TagResolver commonTags(@Nullable UUID player) {
+        TagResolver.Builder builder = TagResolver.builder();
+        for (String key : List.of("left", "spawn", "x", "y", "z", "world", "damage", "rank")) {
             String value = placeholder(key, player);
             builder.resolver(Placeholder.unparsed(key, value == null ? "" : value));
         }
@@ -314,8 +380,58 @@ public abstract class BossFight implements MiniEvent {
         return builder.build();
     }
 
-    public float progress() {
-        return (float) Math.clamp(health / maxHealth, 0.0, 1.0);
+    // ---- Bodies ----
+
+    private @NotNull List<BossBody> bodies() {
+        BossBody beast = mount;
+        return beast == null ? List.of(main) : List.of(main, beast);
+    }
+
+    private @Nullable BossBody bodyOf(@NotNull Entity entity) {
+        for (BossBody body : bodies()) {
+            if (body.is(entity)) return body;
+        }
+        return null;
+    }
+
+    /** Health left, of the boss and its mount together. */
+    public double health() {
+        double total = 0;
+        for (BossBody body : bodies()) total += Math.max(0, body.health);
+        return total;
+    }
+
+    /** The boss while it's alive, or null. The rider, if it has a mount. */
+    public @Nullable Mob rider() {
+        return main.down ? null : main.mob;
+    }
+
+    /** The mount while it's alive, or null. */
+    public @Nullable Mob mount() {
+        BossBody beast = mount;
+        return beast == null || beast.down ? null : beast.mob;
+    }
+
+    public double riderHealth() { return Math.max(0, main.health); }
+    public double riderMaxHealth() { return main.maxHealth; }
+    public double mountHealth() { return mount == null ? 0 : Math.max(0, mount.health); }
+    public double mountMaxHealth() { return mount == null ? 0 : mount.maxHealth; }
+
+    /** The configured movement speed of the boss or its mount, including enrage. */
+    protected final double speedOf(@NotNull Mob mob) {
+        BossBody body = bodyOf(mob);
+        return body == null ? config.boss().movementSpeed : body.speed;
+    }
+
+    /** True if this is the boss getting on its own mount. */
+    boolean isPair(@NotNull Entity rider, @NotNull Entity vehicle) {
+        BossBody beast = mount;
+        return beast != null && main.is(rider) && beast.is(vehicle);
+    }
+
+    /** True while nothing may take the boss off its mount. */
+    boolean staysMounted(@NotNull Entity rider, @NotNull Entity vehicle) {
+        return isPair(rider, vehicle) && !ended && !loose && rider() != null && mount() != null;
     }
 
     /**
@@ -341,8 +457,9 @@ public abstract class BossFight implements MiniEvent {
         entity.setCustomNameVisible(true);
     }
 
-    private void refreshNameTag(@NotNull Mob mob) {
-        mob.customName(MessageService.parse(config.hud().bossNameTag, tags(null)));
+    private void refreshNameTag(@NotNull Mob mob, @NotNull BossBody body) {
+        body.nameOutdated = false;
+        mob.customName(MessageService.parse(config.hud().bossNameTag, tags(null, body)));
     }
 
     // ---- Start ----
@@ -372,18 +489,17 @@ public abstract class BossFight implements MiniEvent {
     private void spawnBoss() {
         abilities = createAbilities();
         ultimate = createUltimate();
-        Mob mob = spawn.getWorld().spawn(spawn, bossType(), CreatureSpawnEvent.SpawnReason.CUSTOM, this::setUp);
+        Mob mob = spawnBody(main, bossType());
+        BossBody beast = mount;
+        if (beast != null) {
+            Mob rider = mob;
+            mob = spawnBody(beast, mountType());
+            mob.addPassenger(rider);
+        }
         boss = mob;
-        module.track(mob, this);
-        onSpawned(mob);
         holdChunk(spawn);
         nextAbilityAt = Math.max(0, config.firstDelaySeconds()) * 20L;
-
-        bossTask = mob.getScheduler().runAtFixedRate(plugin, task -> tickBoss(), () -> stop(EndReason.CANCELLED), 1L, 1L);
-        if (bossTask == null) {
-            stop(EndReason.CANCELLED);
-            return;
-        }
+        if (!startTicking(mob)) return;
 
         scoreboard = BossScoreboard.create(plugin, config.hud().scoreboard);
         scoreboard.sync(spawn.getWorld());
@@ -391,16 +507,42 @@ public abstract class BossFight implements MiniEvent {
         broadcastLines(config.messages().start, spawnTags());
     }
 
-    private void setUp(@NotNull Mob mob) {
+    private @NotNull Mob spawnBody(@NotNull BossBody body, @NotNull Class<? extends Mob> type) {
+        Mob mob = spawn.getWorld().spawn(spawn, type, CreatureSpawnEvent.SpawnReason.CUSTOM, m -> setUp(m, body));
+        body.mob = mob;
+        module.track(mob, this);
+        onSpawned(mob);
+        String modelId = modelOf(mob);
+        if (modelId != null) {
+            BossModel model = BossModel.create(this, mob, modelId, body.scale, modelGlow(mob), module::seesModels);
+            body.model = model;
+            if (model != null) model.play("spawn", 0);
+        }
+        return mob;
+    }
+
+    /** Runs the fight on this mob from now on. @return false if it's already gone, which ends the fight */
+    private boolean startTicking(@NotNull Mob mob) {
+        ScheduledTask task = mob.getScheduler().runAtFixedRate(plugin, t -> tickBoss(), () -> stop(EndReason.CANCELLED), 1L, 1L);
+        bossTask = task;
+        if (task == null) {
+            stop(EndReason.CANCELLED);
+            return false;
+        }
+        if (ended) task.cancel(); // it ended on another thread while this one was starting
+        return true;
+    }
+
+    private void setUp(@NotNull Mob mob, @NotNull BossBody body) {
         BossesConfig.Boss settings = config.boss();
-        refreshNameTag(mob);
+        refreshNameTag(mob, body);
         mob.setCustomNameVisible(true);
         mob.setPersistent(false); // never saved with the chunk, so a crash can't leave a stray boss
         mob.getPersistentDataContainer().set(BOSS_TAG, PersistentDataType.STRING, getTypeId());
 
-        setAttribute(mob, Attribute.SCALE, settings.scale);
-        setAttribute(mob, Attribute.ATTACK_DAMAGE, settings.attackDamage);
-        setAttribute(mob, Attribute.MOVEMENT_SPEED, settings.movementSpeed);
+        setAttribute(mob, Attribute.SCALE, body.scale);
+        setAttribute(mob, Attribute.ATTACK_DAMAGE, body.attackDamage);
+        setAttribute(mob, Attribute.MOVEMENT_SPEED, body.speed);
         setAttribute(mob, Attribute.FOLLOW_RANGE, Math.max(16, settings.targetRange + 8));
         setAttribute(mob, Attribute.KNOCKBACK_RESISTANCE, 1.0);
         setUpBoss(mob);
@@ -417,11 +559,87 @@ public abstract class BossFight implements MiniEvent {
         Mob mob = boss;
         if (mob == null || !mob.isValid() || state != EventState.ACTIVE) return;
 
+        BossBody beast = mount;
+        if (beast != null && !defeated) {
+            if (main.down && !main.buried) {
+                split(main, beast);
+                return;
+            }
+            if (beast.down && !beast.buried) {
+                split(beast, main);
+                return;
+            }
+            if (ticks % 10 == 0) keepMounted(mob);
+        }
+
         ticks++;
         tickAbilities();
         if (state != EventState.ACTIVE) return;
         onFightTick(mob, ticks);
+        for (BossBody body : bodies()) {
+            BossModel model = body.model;
+            Mob its = body.mob;
+            if (its == null || body.down || !Bukkit.isOwnedByCurrentRegion(its)) continue;
+            if (body.nameOutdated) refreshNameTag(its, body);
+            if (model != null) model.tick();
+        }
         if (ticks % 20 == 0) tickSecond(mob);
+    }
+
+    /** The boss or its mount is dead: it leaves the fight, and the other one goes on alone. */
+    private void split(@NotNull BossBody fallen, @NotNull BossBody survivor) {
+        Mob dead = fallen.mob, alive = survivor.mob;
+        if (dead == null || alive == null) return;
+        fallen.buried = true;
+
+        // Whatever was running may have needed them both. The ultimate goes on with the one that's left.
+        BossAbility interrupted = active;
+        if (interrupted != null && interrupted != ultimate) {
+            active = null;
+            safeCancel(interrupted);
+            nextAbilityAt = ticks + Math.round(Math.max(0, config.gapSeconds()) * 20L * gapMultiplier);
+        }
+        frozen = false;
+        targetHeld = false;
+        ScheduledTask task = bossTask;
+        if (task != null) task.cancel();
+        boss = alive;
+        fallen.hud.hideAll();
+
+        dead.getScheduler().run(plugin, t -> {
+            module.untrack(dead);
+            dead.eject();
+            dead.leaveVehicle();
+            die(dead);
+        }, null);
+        ScheduledTask next = alive.getScheduler().run(plugin, t -> {
+            if (ended) return;
+            alive.leaveVehicle();
+            alive.setAI(true);
+            nextMeleeAt = ticks + 20;
+            pickTarget(alive);
+            onLeftAlone(alive);
+            startTicking(alive);
+        }, () -> stop(EndReason.CANCELLED));
+        if (next == null) stop(EndReason.CANCELLED);
+    }
+
+    /** Puts the boss back on its mount if something separated them, even onto another thread. Mount's thread only. */
+    private void keepMounted(@NotNull Mob beast) {
+        Mob rider = rider();
+        if (rider == null || mount() == null) return;
+        Location at = beast.getLocation();
+        ScheduledTask task = rider.getScheduler().run(plugin, t -> {
+            if (ended || loose || rider() == null || mount() == null || beast.equals(rider.getVehicle())) return;
+            if (Bukkit.isOwnedByCurrentRegion(beast)) beast.addPassenger(rider);
+            else rider.teleportAsync(at);
+        }, () -> riderLost());
+        if (task == null) riderLost();
+    }
+
+    /** Another plugin removed the rider, so the fight could never be won. */
+    private void riderLost() {
+        if (!ended && !main.down) stop(EndReason.CANCELLED);
     }
 
     private void tickSecond(@NotNull Mob mob) {
@@ -502,9 +720,17 @@ public abstract class BossFight implements MiniEvent {
     private void keepOnLeash(@NotNull Mob mob) {
         double leash = config.boss().leashRadius;
         Location at = mob.getLocation();
-        if (leash <= 0 || (at.getWorld().equals(spawn.getWorld()) && at.distanceSquared(spawn) <= leash * leash)) return;
+        if (loose || leash <= 0 || (at.getWorld().equals(spawn.getWorld()) && at.distanceSquared(spawn) <= leash * leash)) return;
         mob.setTarget(null);
-        mob.teleportAsync(spawn);
+        Mob rider = rider();
+        if (mount() == null || rider == null || !Bukkit.isOwnedByCurrentRegion(rider)) {
+            mob.teleportAsync(spawn); // a rider left behind is brought back by keepMounted
+            return;
+        }
+        // A mount can't be teleported with its rider on, so they go one by one and meet at the spawn.
+        loose = true;
+        rider.leaveVehicle();
+        CompletableFuture.allOf(rider.teleportAsync(spawn), mob.teleportAsync(spawn)).whenComplete((done, error) -> loose = false);
     }
 
     /** Many mobs don't hunt players on their own, so point it at the closest one. */
@@ -584,8 +810,12 @@ public abstract class BossFight implements MiniEvent {
             shownY = String.valueOf(at.getBlockY());
             shownZ = String.valueOf(at.getBlockZ());
         }
-        refreshNameTag(mob);
-        hud.update(this, at);
+        for (BossBody body : bodies()) {
+            Mob its = body.mob;
+            if (its == null || body.down) continue;
+            if (Bukkit.isOwnedByCurrentRegion(its)) refreshNameTag(its, body);
+            body.hud.update(this, body, at);
+        }
     }
 
     // ---- Helpers for abilities (boss thread only) ----
@@ -689,9 +919,129 @@ public abstract class BossFight implements MiniEvent {
         minions.add(minion);
     }
 
+    /**
+     * Same, and players with the resource pack see it as a 3D model (models/&lt;id&gt;.rig).
+     *
+     * @param glow the color of the model's glowing parts
+     */
+    public void addMinion(@NotNull Mob minion, @NotNull String modelId, @NotNull Color glow) {
+        addMinion(minion);
+        AttributeInstance size = minion.getAttribute(Attribute.SCALE);
+        BossModel model = BossModel.create(this, minion, modelId, size == null ? 1 : size.getValue(), glow, module::seesModels);
+        if (model == null) return;
+        UUID uuid = minion.getUniqueId();
+        minionModels.put(uuid, model);
+        model.play("spawn", 0);
+        Runnable gone = () -> {
+            minionModels.remove(uuid);
+            model.close(); // does nothing after die()
+        };
+        ScheduledTask task = minion.getScheduler().runAtFixedRate(plugin, t -> {
+            if (minion.isValid()) {
+                model.tick();
+                return;
+            }
+            t.cancel();
+            if (minion.isDead()) model.die();
+            gone.run();
+        }, gone, 1L, 1L);
+        if (task == null) gone.run();
+    }
+
+    void showMinionAttack(@NotNull Entity minion) {
+        BossModel model = minionModels.get(minion.getUniqueId());
+        if (model != null) model.play("attack", 0);
+    }
+
+    void showMinionHurt(@NotNull Entity minion) {
+        BossModel model = minionModels.get(minion.getUniqueId());
+        if (model != null) model.hurt();
+    }
+
     public int aliveMinions() {
         minions.removeIf(minion -> !minion.isValid());
         return minions.size();
+    }
+
+    /**
+     * Plays one of the 3D model's clips on the boss. Does nothing for a boss or clip that has none.
+     *
+     * @param hitTicks when the attack lands, so the wind-up matches it. 0 = as drawn.
+     */
+    public void animate(@NotNull String clip, int hitTicks) {
+        BossModel model = activeModel();
+        if (model != null) model.play(clip, hitTicks);
+    }
+
+    /** Ends a clip that goes on until it's told to stop. */
+    public void stopAnimation(@NotNull String clip) {
+        BossModel model = activeModel();
+        if (model != null) model.stop(clip);
+    }
+
+    /** Same, for either the rider or the mount. Null does nothing. */
+    public void animate(@Nullable Mob mob, @NotNull String clip, int hitTicks) {
+        BossModel model = modelFor(mob);
+        if (model != null) model.play(clip, hitTicks);
+    }
+
+    public void stopAnimation(@Nullable Mob mob, @NotNull String clip) {
+        BossModel model = modelFor(mob);
+        if (model != null) model.stop(clip);
+    }
+
+    /** Same, for the rider and the mount together. */
+    public void animateBoth(@NotNull String clip) {
+        animate(rider(), clip, 0);
+        animate(mount(), clip, 0);
+    }
+
+    public void stopBoth(@NotNull String clip) {
+        stopAnimation(rider(), clip);
+        stopAnimation(mount(), clip);
+    }
+
+    /** Another color for the boss's glowing parts, or null for its normal one. */
+    protected final void setModelGlow(@Nullable Color glow) {
+        Mob mob = boss;
+        BossModel model = modelFor(mob);
+        if (model != null) model.setGlow(glow != null ? glow : enraged ? ENRAGED_GLOW : modelGlow(mob));
+    }
+
+    private @Nullable BossModel activeModel() {
+        return modelFor(boss);
+    }
+
+    private @Nullable BossModel modelFor(@Nullable Mob mob) {
+        BossBody body = mob == null ? null : bodyOf(mob);
+        return body == null ? null : body.model;
+    }
+
+    /** These belong to the look of the normal mob, so players who see the 3D model don't see them. */
+    protected final void onlyWithoutModel(@NotNull Mob mob, @NotNull List<? extends Entity> entities) {
+        if (modelOf(mob) == null) return;
+        vanillaLook.clear();
+        vanillaLook.addAll(entities);
+        if (entities.isEmpty()) return;
+        for (Player player : mob.getLocation().getNearbyPlayers(128)) {
+            if (!Bukkit.isOwnedByCurrentRegion(player) || !module.seesModels(player)) continue;
+            for (Entity entity : entities) player.hideEntity(plugin, entity);
+        }
+    }
+
+    public @NotNull List<Entity> vanillaLook() {
+        return vanillaLook;
+    }
+
+    /** The boss and minions that have a 3D model. Any thread. */
+    @NotNull List<Mob> modelMobs() {
+        List<Mob> mobs = new ArrayList<>();
+        for (BossBody body : bodies()) {
+            BossModel model = body.model;
+            if (model != null) mobs.add(model.mob());
+        }
+        for (BossModel model : minionModels.values()) mobs.add(model.mob());
+        return mobs;
     }
 
     /** Makes the boss invisible, with no name tag. Boss thread only. */
@@ -726,18 +1076,26 @@ public abstract class BossFight implements MiniEvent {
 
     private record Cage(@NotNull UUID player, boolean canBreak) {}
 
-    /** Heals the boss's own health pool, up to its max. */
+    /** Heals the boss, up to its max. With a mount, each one still alive gets its own share of the amount. */
     public void heal(double amount) {
         if (amount <= 0 || defeated) return;
-        health = Math.min(maxHealth, health + amount);
-        shownHealth = format(health);
-        hud.setProgress(progress());
-        Mob mob = boss;
-        if (mob != null) refreshNameTag(mob);
+        double all = maxHealth();
+        for (BossBody body : bodies()) {
+            synchronized (damageLock) {
+                if (body.down) continue;
+                body.health = Math.min(body.maxHealth, body.health + amount * body.maxHealth / all);
+            }
+            body.hud.setProgress(body.progress());
+            Mob mob = body.mob;
+            if (mob != null && Bukkit.isOwnedByCurrentRegion(mob)) refreshNameTag(mob, body);
+        }
     }
 
+    /** Full health of the boss and its mount together. */
     public double maxHealth() {
-        return maxHealth;
+        double total = 0;
+        for (BossBody body : bodies()) total += body.maxHealth;
+        return total;
     }
 
     /** Multiplies all damage the boss takes, for example 1.5 while it's stunned. 1 = normal. */
@@ -756,10 +1114,22 @@ public abstract class BossFight implements MiniEvent {
         gapMultiplier = Math.clamp(gapPercent / 100.0, 0.0, 10.0);
         // Cooldowns already running get shortened too.
         readyAt.replaceAll((ability, at) -> ticks + Math.round(Math.max(0, at - ticks) * cooldownMultiplier));
-        hud.setColor(BossBar.Color.RED);
+        for (BossBody body : bodies()) {
+            body.hud.setColor(BossBar.Color.RED);
+            body.speed = body.baseSpeed * Math.max(0.1, speedMultiplier);
+            BossModel model = body.model;
+            if (model != null) {
+                model.setGlow(ENRAGED_GLOW);
+                if (!body.down) model.play("roar", 0);
+            }
+            Mob its = body.mob;
+            if (its != null && !body.down && Bukkit.isOwnedByCurrentRegion(its)) {
+                setAttribute(its, Attribute.MOVEMENT_SPEED, body.speed);
+            }
+        }
+        enraged = true;
         Mob mob = boss;
         if (mob != null) {
-            setAttribute(mob, Attribute.MOVEMENT_SPEED, config.boss().movementSpeed * Math.max(0.1, speedMultiplier));
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 2f, 0.8f);
         }
     }
@@ -782,7 +1152,9 @@ public abstract class BossFight implements MiniEvent {
      * never drops: the plugin's own health pool takes the damage instead.
      */
     public void handleDamage(@NotNull EntityDamageEvent event) {
-        if (defeated || state != EventState.ACTIVE) {
+        BossBody body = bodyOf(event.getEntity());
+        Mob struck = body == null ? null : body.mob;
+        if (struck == null || body.down || defeated || state != EventState.ACTIVE) {
             event.setCancelled(true);
             return;
         }
@@ -795,8 +1167,7 @@ public abstract class BossFight implements MiniEvent {
 
         if (invulnerable) {
             event.setCancelled(true);
-            Mob mob = boss;
-            if (mob != null) onBlockedHit(mob);
+            onBlockedHit(struck);
             return;
         }
 
@@ -808,41 +1179,43 @@ public abstract class BossFight implements MiniEvent {
         }
         dealt *= damageMultiplier;
 
-        dealt = Math.min(dealt, health);
         event.setDamage(0);
-        if (dealt <= 0) return;
-
-        damagers.computeIfAbsent(attacker.getUniqueId(), id -> new Damager(attacker.getName())).damage += dealt;
-        health -= dealt;
-        onDamaged(dealt);
-        shownHealth = format(health);
-        hud.setProgress(progress());
-        Mob struck = boss;
-        if (struck != null) refreshNameTag(struck);
-        if (struck != null) {
-            boolean crit = event instanceof EntityDamageByEntityEvent byEntity && byEntity.isCritical();
-            playHitSounds(struck, crit);
+        boolean won;
+        // The boss and its mount can be on different threads for a moment, while they are teleported.
+        synchronized (damageLock) {
+            dealt = Math.min(dealt, body.health);
+            if (dealt <= 0) return;
+            damagers.computeIfAbsent(attacker.getUniqueId(), id -> new Damager(attacker.getName())).damage += dealt;
+            body.health -= dealt;
+            if (body.health <= 0) body.down = true; // the other one, if any, goes on alone from the next tick
+            won = bodies().stream().allMatch(b -> b.down);
+            if (won) defeated = true;
         }
+        onDamaged(dealt);
+        body.hud.setProgress(body.progress());
+        body.nameOutdated = true;
+        BossModel model = body.model;
+        if (model != null) model.hurt();
+        playHitSounds(struck, body, event instanceof EntityDamageByEntityEvent byEntity && byEntity.isCritical());
 
-        if (health <= 0) {
-            defeated = true;
+        if (won) {
             stop(EndReason.COMPLETED);
             return;
         }
 
         // The ultimate starts on the next boss tick, interrupting whatever is running.
         if (!ultimateTriggered && ultimate != null && ultimate.enabled()
-                && health <= maxHealth * Math.clamp(config.ultimateHealthPercent(), 0.0, 100.0) / 100.0) {
+                && health() <= maxHealth() * Math.clamp(config.ultimateHealthPercent(), 0.0, 100.0) / 100.0) {
             ultimateTriggered = true;
             ultimatePending = true;
         }
     }
 
     /** The boss's configured hit sounds. The pitch climbs as the boss weakens. */
-    private void playHitSounds(@NotNull Mob mob, boolean crit) {
+    private void playHitSounds(@NotNull Mob mob, @NotNull BossBody body, boolean crit) {
         Location at = mob.getLocation().add(0, mob.getHeight() * 0.6, 0);
-        float rise = (float) (1 + Math.max(0, config.boss().hitPitchRise) * (1 - progress()));
-        playSounds(at, config.boss().hitSounds, rise);
+        float rise = (float) (1 + Math.max(0, config.boss().hitPitchRise) * (1 - body.progress()));
+        playSounds(at, body.hitSounds, rise);
         if (crit) playSounds(at, config.boss().critSounds, 1f);
     }
 
@@ -900,8 +1273,18 @@ public abstract class BossFight implements MiniEvent {
     /** The boss damaged a player (called by BossListener, on the player's thread). */
     void handleHit(@NotNull Player player) {
         if (ended) return;
-        if (abilityHit) onAbilityHit(player);
-        else onMeleeHit(player);
+        if (abilityHit) {
+            onAbilityHit(player);
+        } else {
+            animate("attack", 0);
+            onMeleeHit(player);
+        }
+    }
+
+    /** The death-messages key for a normal hit by this mob. */
+    @NotNull String meleeCause(@NotNull Entity killer) {
+        BossBody beast = mount;
+        return beast != null && beast.is(killer) ? "beast" : "melee";
     }
 
     // ---- End ----
@@ -910,7 +1293,7 @@ public abstract class BossFight implements MiniEvent {
     public void onEnd(@NotNull EndReason reason) {
         ScheduledTask task = bossTask;
         if (task != null) task.cancel();
-        hud.hideAll();
+        for (BossBody body : bodies()) body.hud.hideAll();
         scoreboard.clear();
         synchronized (chunkLock) {
             ended = true;
@@ -922,28 +1305,35 @@ public abstract class BossFight implements MiniEvent {
         risingTask = null;
         if (rising != null) rising.cancel();
 
-        Mob mob = boss;
         BossAbility current = active;
         active = null;
         onFightOver();
-        if (mob != null) {
+        boolean died = reason == EndReason.COMPLETED && defeated;
+        for (BossBody body : bodies()) {
+            Mob mob = body.mob;
+            if (mob == null || body.buried) continue;
+            BossModel model = body.model;
             module.untrack(mob);
-            boolean died = reason == EndReason.COMPLETED && defeated;
+            boolean runsAbility = mob == boss;
             // onEnd may run on another region's thread, so touch the boss on its own.
             Runnable finish = () -> {
-                if (current != null) safeCancel(current);
+                if (current != null && runsAbility) safeCancel(current);
+                if (model != null && !(died && mob.isValid())) model.close();
                 if (!mob.isValid()) return;
                 mob.setGlowing(false);
                 mob.setAI(true);
-                if (died) {
-                    onDeathEffect(mob);
-                    mob.customName(null); // no "Named entity died" line in the console
-                    mob.setHealth(0); // death animation. BossListener clears the drops.
-                }
+                if (died) die(mob);
                 else mob.remove();
             };
-            if (!plugin.isEnabled()) mob.remove();
-            else mob.getScheduler().run(plugin, t -> finish.run(), null);
+            if (!plugin.isEnabled()) {
+                if (model != null) model.close();
+                mob.remove();
+                continue;
+            }
+            Runnable gone = () -> {
+                if (model != null) model.close();
+            };
+            if (mob.getScheduler().run(plugin, t -> finish.run(), gone) == null) gone.run();
         }
         removeSpawned();
 
@@ -953,11 +1343,28 @@ public abstract class BossFight implements MiniEvent {
         damagers.clear();
     }
 
+    private void die(@NotNull Mob mob) {
+        BossBody body = bodyOf(mob);
+        BossModel model = body == null ? null : body.model;
+        if (!mob.isValid()) {
+            if (model != null) model.close();
+            return;
+        }
+        if (model != null) model.die();
+        onDeathEffect(mob);
+        mob.customName(null); // no "Named entity died" line in the console
+        mob.setHealth(0); // death animation. BossListener clears the drops.
+    }
+
     private void removeSpawned() {
         List<Entity> all = new ArrayList<>(spawned);
         all.addAll(minions);
         spawned.clear();
         minions.clear();
+        if (!plugin.isEnabled()) {
+            for (BossModel model : minionModels.values()) model.close(); // their tasks don't run anymore
+            minionModels.clear();
+        }
         for (Entity entity : all) {
             if (!plugin.isEnabled()) entity.remove();
             else entity.getScheduler().run(plugin, t -> entity.remove(), null);
@@ -1005,7 +1412,7 @@ public abstract class BossFight implements MiniEvent {
                 Placeholder.unparsed("z", String.valueOf(spawn.getBlockZ())));
     }
 
-    private static @NotNull String format(double value) {
+    protected static @NotNull String format(double value) {
         return String.valueOf((long) Math.ceil(Math.max(0, value)));
     }
 
@@ -1016,7 +1423,7 @@ public abstract class BossFight implements MiniEvent {
 
     private static final class Damager {
         final String name;
-        double damage;
+        volatile double damage; // written under damageLock, read by the boss bars and placeholders
 
         Damager(String name) {
             this.name = name;

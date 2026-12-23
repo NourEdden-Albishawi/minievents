@@ -10,3 +10,17 @@ dependencies {
 tasks.compileJava {
     dependsOn(":minievents-api:shadowJar")
 }
+
+// The optional resource pack: build/libs/minievents-bosses-pack.zip
+val resourcePack = tasks.register<Zip>("resourcePack") {
+    from(rootProject.file("resource-pack/pack"))
+    archiveFileName = "minievents-bosses-pack.zip"
+    destinationDirectory = layout.buildDirectory.dir("libs")
+    // Same files, same zip, so its SHA-1 only changes when the pack does.
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+
+tasks.assemble {
+    dependsOn(resourcePack)
+}

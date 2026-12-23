@@ -1,0 +1,6 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "blood_shard"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/blood_shard"},
+"on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:item/redstone"
+  }}}

@@ -61,6 +61,7 @@ public final class ButchersComboAbility implements BossAbility {
         phaseTicks = 0;
         swingsDone = 0;
         fight.holdTarget(true);
+        fight.animate("dash", 0);
         Mob boss = fight.boss();
         if (boss != null) boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_PIGLIN_BRUTE_ANGRY, 2f, 0.7f);
     }
@@ -90,6 +91,8 @@ public final class ButchersComboAbility implements BossAbility {
         phaseTicks = 0;
         if (swingsDone >= Math.max(0, settings.swings)) {
             phase = Phase.HEAVY;
+            fight.stopAnimation("dash");
+            fight.animate("heavy", Math.max(1, settings.heavyWindupTicks));
             heavy = toward.lengthSquared() < 0.01 ? boss.getLocation().getDirection().setY(0).normalize() : toward.normalize();
             boss.setVelocity(new Vector());
             boss.getWorld().playSound(boss.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 1.5f, 0.6f);
@@ -102,6 +105,7 @@ public final class ButchersComboAbility implements BossAbility {
 
     private void swing(@NotNull BossFight fight, @NotNull Mob boss, @NotNull Vector facing) {
         // Left and right in turn.
+        fight.animate(swingsDone % 2 == 0 ? "combo_a" : "combo_b", 0);
         if (swingsDone++ % 2 == 0) boss.swingMainHand();
         else boss.swingOffHand();
         Location at = boss.getLocation();
@@ -152,11 +156,12 @@ public final class ButchersComboAbility implements BossAbility {
 
     private static boolean end(@NotNull BossFight fight) {
         fight.holdTarget(false);
+        fight.stopAnimation("dash");
         return true;
     }
 
     @Override
     public void cancel(@NotNull BossFight fight) {
-        fight.holdTarget(false);
+        end(fight);
     }
 }

@@ -1,0 +1,151 @@
+# Frozen Guard: a thin skeleton soldier the Frost Warden calls. See Rig.java for the format.
+stride 2.0
+
+bone hips   -      0 14 0
+bone torso  hips   0 15 0
+bone head   torso  0 26 0
+bone r_arm  torso  6 24.5 0
+bone r_fore r_arm  6.4 18 0
+bone r_leg  hips   2.4 14 0
+bone r_shin r_leg  2.6 7.5 0
+bone sword  r_fore 6.6 12.4 0
+
+cube hips  dark   -3 12.5 -1.8   6 3.6 3.6
+cube hips  cloth  -2.4 8 -2.4    4.8 5 1
+cube torso bone   -1 15.5 -1     2 4 2
+cube torso bone   -3.6 19 -2     7.2 1.2 4
+cube torso cloth  -4.2 20.2 -2.6 8.4 5.6 5.2
+cube torso ice    -4.6 24.6 -3   9.2 1.6 6
+cube torso glow   -0.9 21.6 -3   1.8 2 1
+cube head  bone   -3.4 26 -3.4   6.8 6.8 6.8
+cube head  dark   -2.8 28.4 -3.7 5.6 2 1
+cube head  glow   -2.4 28.8 -4   1.5 1.1 1
+cube head  glow   0.9 28.8 -4    1.5 1.1 1
+cube head  ice    -3.8 31 -3.8   7.6 2.4 7.6
+cube head  ice    -3 33.2 -1     1.6 2.6 1.6
+cube head  ice    -0.6 33.2 -2   1.6 3.8 1.6
+cube head  ice    1.8 33.2 0     1.4 2 1.4
+cube r_arm cloth  4.6 22.6 -2.2  4.2 3.2 4.4
+cube r_arm ice    6 25.6 -1.2    2 2.4 2.4
+cube r_arm bone   5.4 17.6 -1    2 5.4 2
+cube r_fore bone  5.5 11.4 -1    2 6.8 2
+cube r_fore ice   5 14 -1.6      3 2.6 3.2
+cube r_leg bone   1.4 7.4 -1.1   2.2 6.8 2.2
+cube r_shin bone  1.6 1 -1.1     2.2 6.6 2.2
+cube r_shin cloth 1.2 2.4 -1.6   3 3.4 3.2
+cube r_shin dark  1.1 0 -3       3.2 1.6 4.6
+cube sword dark   6 11.8 -2      1.2 1.2 4.6
+cube sword steel  5.6 10.4 -3.2  2 4 1.2
+cube sword ice    6.1 11 -16     1 2.8 13
+
+clip idle 56 loop
+hips   0 p 0 0 0
+hips   28 p 0 -0.4 0
+hips   56 p 0 0 0
+torso  0 r -6 -4 0
+torso  28 r -9 -4 0
+torso  56 r -6 -4 0
+b_arm  0 r 8 0 6
+b_arm  28 r 12 0 8
+b_arm  56 r 8 0 6
+b_fore 0 r 24 0 0
+b_fore 56 r 24 0 0
+b_leg  0 r 2 0 3
+b_leg  56 r 2 0 3
+b_shin 0 r -2 0 0
+b_shin 56 r -2 0 0
+
+clip walk 28 loop
+hips   0 p 0 0 0
+hips   7 p 0 0.7 0
+hips   14 p 0 0 0
+hips   21 p 0 0.7 0
+hips   28 p 0 0 0
+torso  0 r -12 -9 0
+torso  14 r -12 9 0
+torso  28 r -12 -9 0
+r_leg  0 r 34 0 1
+r_leg  14 r -30 0 1
+r_leg  28 r 34 0 1
+l_leg  0 r -30 0 -1
+l_leg  14 r 34 0 -1
+l_leg  28 r -30 0 -1
+r_shin 0 r -8 0 0
+r_shin 12 r -12 0 0
+r_shin 20 r -46 0 0
+r_shin 28 r -8 0 0
+l_shin 0 r -26 0 0
+l_shin 6 r -46 0 0
+l_shin 14 r -8 0 0
+l_shin 26 r -12 0 0
+l_shin 28 r -26 0 0
+r_arm  0 r -20 0 7
+r_arm  14 r 30 0 7
+r_arm  28 r -20 0 7
+l_arm  0 r 30 0 -7
+l_arm  14 r -20 0 -7
+l_arm  28 r 30 0 -7
+b_fore 0 r 30 0 0
+b_fore 28 r 30 0 0
+
+# His normal hit. The damage lands as it starts, so it swings right away.
+clip attack 14 once
+sword 0 r 0 0 0
+sword 3 r -48 0 0
+sword 7 r -44 0 0
+sword 14 r 0 0 0
+torso  0 r 4 -22 0
+torso  3 r -24 26 0
+torso  14 r -6 0 0
+r_arm  0 r 150 0 8
+r_arm  3 r 62 0 -14
+r_arm  7 r 44 0 -10
+r_arm  14 r 8 0 6
+r_fore 0 r 40 0 0
+r_fore 3 r 4 0 0
+r_fore 14 r 24 0 0
+l_arm  0 r 26 0 -10
+l_arm  3 r -24 0 -24
+l_arm  14 r 8 0 -6
+
+# Climbs out of the ground
+clip spawn 24 once
+hips   0 p 0 -32 0
+hips   14 p 0 -3 0
+hips   24 p 0 0 0
+torso  0 r -10 0 0
+torso  14 r -28 0 0
+torso  24 r -6 0 0
+b_arm  0 r 165 0 10
+b_arm  10 r 90 0 14
+b_arm  24 r 8 0 6
+b_leg  0 r 2 0 3
+b_leg  14 r 40 0 6
+b_leg  24 r 2 0 3
+b_shin 0 r -2 0 0
+b_shin 14 r -60 0 0
+b_shin 24 r -2 0 0
+
+# Falls on his back
+clip death 26 hold
+hips   0 r 0 0 0 p 0 0 0
+hips   6 r 10 0 3 p 0 -0.5 0
+hips   17 r 86 0 0 p 0 -9.8 7
+hips   19 r 81 0 0 p 0 -9.8 7
+hips   26 r 86 0 0 p 0 -9.8 7
+torso  0 r 10 12 0
+torso  17 r 4 0 0
+torso  26 r 4 0 0
+head   0 r 14 0 0
+head   17 r -6 20 0
+head   26 r -4 26 0
+b_arm  0 r 40 0 40
+b_arm  17 r 10 0 66
+b_arm  26 r 0 0 66
+b_fore 0 r 10 0 0
+b_fore 26 r 4 0 0
+b_leg  0 r 8 0 4
+b_leg  17 r 14 0 8
+b_leg  26 r 5 0 8
+b_shin 0 r -10 0 0
+b_shin 26 r -5 0 0

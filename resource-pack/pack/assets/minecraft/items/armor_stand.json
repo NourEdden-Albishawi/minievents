@@ -1,0 +1,6 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "titan_stand"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:boss/titan_reactor/item", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}, {"type": "minecraft:custom_model_data", "index": 1, "default": 5235711}]},
+"on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:item/armor_stand"
+  }}}

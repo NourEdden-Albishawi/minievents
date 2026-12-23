@@ -48,6 +48,7 @@ public final class TitaniumShellAbility implements BossAbility {
         Mob boss = fight.boss();
         if (boss == null) return;
         boss.setGlowing(true);
+        fight.animate("shell", 0);
         shell.set(true, settings.reflectPercent, settings.damageTakenPercent);
         boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 2f, 1.4f);
         boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_ANVIL_USE, 1.5f, 0.6f);
@@ -117,6 +118,7 @@ public final class TitaniumShellAbility implements BossAbility {
 
     private void end(@NotNull BossFight fight) {
         shell.set(false, 0, 100);
+        fight.stopAnimation("shell");
         Orbit orbit = plates;
         plates = null;
         if (orbit != null) orbit.remove();

@@ -1,0 +1,6 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "coolant_cell"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/coolant_cell"},
+"on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:block/blue_ice"
+  }}}

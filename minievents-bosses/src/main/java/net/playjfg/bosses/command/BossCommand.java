@@ -1,6 +1,7 @@
 package net.playjfg.bosses.command;
 
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.playjfg.bosses.BossesPlugin;
 import net.playjfg.bosses.config.BossesConfig;
@@ -10,6 +11,7 @@ import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossModule;
 import net.playjfg.bosses.core.BossRegistry;
 import net.playjfg.bosses.core.BossSettings;
+import net.playjfg.bosses.pack.ResourcePackListener;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.api.event.EndReason;
 import net.playjfg.minievents.api.message.MessageService;
@@ -34,7 +36,7 @@ import java.util.stream.Collectors;
 /**
  * /boss commands for every boss in the {@link BossRegistry}, registered through MiniEventsAPI's Cloud AnnotationParser.
  *
- *   /boss start <boss> [spawn] | stop <boss> | join <boss>
+ *   /boss start <boss> [spawn] | stop <boss> | join <boss> | pack
  *   /boss setspawn <boss> <name> | delspawn <boss> <name> | spawns <boss> | setwarp <boss> <spawn>
  *   /boss setpoint <boss> <spawn> <kind> | points <boss> <spawn> | clearpoints <boss> <spawn> <kind|all>
  *   /boss giveitem <player> <item> [amount] | reload
@@ -47,11 +49,14 @@ public final class BossCommand {
     private final BossesPlugin plugin;
     private final BossRegistry bosses;
     private final BossItems items;
+    private final ResourcePackListener pack;
 
-    public BossCommand(@NotNull BossesPlugin plugin, @NotNull BossRegistry bosses, @NotNull BossItems items) {
+    public BossCommand(@NotNull BossesPlugin plugin, @NotNull BossRegistry bosses, @NotNull BossItems items,
+                       @NotNull ResourcePackListener pack) {
         this.plugin = plugin;
         this.bosses = bosses;
         this.items = items;
+        this.pack = pack;
     }
 
     // ---- Suggestions ----
@@ -121,6 +126,13 @@ public final class BossCommand {
         });
     }
 
+    @Command("boss pack")
+    @Permission("bosses.pack")
+    public void pack(@NotNull CommandSourceStack source) {
+        Player player = player(source);
+        if (player != null) player.getScheduler().run(plugin, t -> pack.toggle(player), null);
+    }
+
     // ---- Admin ----
 
     @Command("boss")
@@ -146,7 +158,7 @@ public final class BossCommand {
             case ALREADY_RUNNING -> "<red>A boss fight is already running. Only one boss can be up at a time.";
             case NO_SPAWNS -> "<red>No spawns are set. Use /boss setspawn " + boss.id() + " <name>.";
             case SPAWN_NOT_FOUND -> "<red>Unknown spawn <white>" + spawn + "<red>. Check /boss spawns " + boss.id() + ".";
-            case WORLD_MISSING -> "<red>That spawn's world isn't loaded. Check config.yml.";
+            case WORLD_MISSING -> "<red>That spawn's world isn't loaded. Check the boss's file in the bosses folder.";
         };
         reply(source, message);
     }
@@ -171,7 +183,7 @@ public final class BossCommand {
         Player player = player(source);
         BossModule boss = player == null ? null : boss(source, bossId);
         if (boss == null) return;
-        plugin.saveSpawn(boss.settings(), name, player.getLocation());
+        plugin.saveSpawn(boss, name, player.getLocation());
         reply(source, "<green>" + boss.name() + " spawn <white>" + name.toLowerCase(Locale.ROOT) + " <green>saved at your position.");
     }
 
@@ -182,7 +194,7 @@ public final class BossCommand {
                             @NotNull @Argument(value = "name", suggestions = "boss-spawns") String name) {
         BossModule boss = boss(source, bossId);
         if (boss == null) return;
-        reply(source, plugin.deleteSpawn(boss.settings(), name)
+        reply(source, plugin.deleteSpawn(boss, name)
                 ? "<yellow>" + boss.name() + " spawn <white>" + name.toLowerCase(Locale.ROOT) + " <yellow>deleted."
                 : "<red>Unknown spawn <white>" + name + "<red>.");
     }
@@ -218,7 +230,7 @@ public final class BossCommand {
         BossModule boss = player == null ? null : boss(source, bossId);
         if (boss == null || !sameWorld(source, player, boss, spawn)) return;
         Location at = player.getLocation();
-        plugin.editSpawn(boss.settings(), spawn, point -> point.warp = String.format(Locale.ROOT, "%.2f,%.2f,%.2f,%.1f,%.1f",
+        plugin.editSpawn(boss, spawn, point -> point.warp = String.format(Locale.ROOT, "%.2f,%.2f,%.2f,%.1f,%.1f",
                 at.getX(), at.getY(), at.getZ(), at.getYaw(), at.getPitch()));
         reply(source, "<green>/boss join now teleports players here for spawn <white>" + spawn.toLowerCase(Locale.ROOT) + "<green>.");
     }
@@ -238,7 +250,7 @@ public final class BossCommand {
         Location at = player.getLocation();
         String entry = at.getBlockX() + "," + at.getBlockY() + "," + at.getBlockZ();
         int[] total = new int[1];
-        plugin.editSpawn(boss.settings(), spawn, point -> {
+        plugin.editSpawn(boss, spawn, point -> {
             List<String> list = point.entries(type);
             if (!list.contains(entry)) list.add(entry);
             total[0] = list.size();
@@ -273,7 +285,7 @@ public final class BossCommand {
         if (boss == null || spawn(source, boss, spawn) == null) return;
         String type = kind.toLowerCase(Locale.ROOT);
         if (!type.equals(ALL) && !knownKind(source, boss, type)) return;
-        plugin.editSpawn(boss.settings(), spawn, point -> {
+        plugin.editSpawn(boss, spawn, point -> {
             for (String each : boss.pointKinds()) {
                 if (type.equals(ALL) || type.equals(each)) point.entries(each).clear();
             }
@@ -306,12 +318,10 @@ public final class BossCommand {
     @Command("boss reload")
     @Permission(ADMIN)
     public void reload(@NotNull CommandSourceStack source) {
-        try {
-            plugin.reloadBosses();
-            reply(source, "<green>Bosses config reloaded.");
-        } catch (Exception ex) {
-            reply(source, "<red>Reload failed, kept the old settings: <white>" + ex.getMessage());
-        }
+        plugin.reloadBosses(error -> {
+            if (error == null) reply(source, "<green>Boss configs reloaded.");
+            else reply(source, "<red>Reload failed, kept the old settings: <white>" + MiniMessage.miniMessage().escapeTags(String.valueOf(error.getMessage())));
+        });
     }
 
     // ---- Helpers ----

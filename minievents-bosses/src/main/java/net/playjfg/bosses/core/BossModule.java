@@ -8,6 +8,7 @@ import net.playjfg.minievents.api.module.EventModule;
 import net.playjfg.minievents.api.schedule.EventScheduleDefinition;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -47,10 +48,10 @@ public abstract class BossModule implements EventModule {
 
     // ---- What each boss provides ----
 
-    /** Plain name for admin messages, like "Titan". Players see the name from config.yml. */
+    /** Plain name for admin messages, like "Titan". Players see the name from its config file. */
     public abstract @NotNull String name();
 
-    /** The boss's current section of config.yml. */
+    /** The boss's current settings, from its own config file. */
     public abstract @NotNull BossSettings settings();
 
     protected abstract @NotNull BossFight createFight(@NotNull String spawnName, @NotNull Location spawn);
@@ -68,6 +69,11 @@ public abstract class BossModule implements EventModule {
     /** The death-messages key for players killed by a minion. */
     public @NotNull String minionDeathKey() {
         return "minion";
+    }
+
+    /** True if this player should see the bosses' 3D models. */
+    boolean seesModels(@NotNull Player player) {
+        return registry.seesModels(player);
     }
 
     // ---- On and off ----

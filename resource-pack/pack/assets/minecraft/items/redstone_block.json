@@ -1,0 +1,6 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "bloodstone"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/bloodstone"},
+"on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:block/redstone_block"
+  }}}

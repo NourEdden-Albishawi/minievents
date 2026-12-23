@@ -1,0 +1,118 @@
+# The Titan Reactor (item id titan_stand): the shard generator. Not a boss, see TitanStandLook. The armor stand itself is
+# invisible inside it, so armor on it still shows. Kept inside one block to the back, so it can stand at a wall.
+# "lights1" to "lights4" show how full it is, "cell" is the Coolant Cell. See Rig.java for the format.
+stride 1
+
+bone frame   -     0 16 0
+bone ring    frame 0 20 7
+bone core    frame 0 20 7
+bone lights1 frame 0 8 0
+bone lights2 frame 0 8 0
+bone lights3 frame 0 8 0
+bone lights4 frame 0 8 0
+bone cell    frame 0 6 -5
+
+cube frame dark   -8 0 -8        16 2 16
+cube frame plate  -6.8 2 -6.8    13.6 1.2 13.6
+cube frame gold   -8.2 0.6 -8.2  16.4 0.7 16.4
+cube frame iron   -8.4 0 -8.4    2.6 2.8 2.6
+cube frame iron   5.8 0 -8.4     2.6 2.8 2.6
+cube frame iron   -8.4 0 5.8     2.6 2.8 2.6
+cube frame iron   5.8 0 5.8      2.6 2.8 2.6
+cube frame dark   -6 1.4 -8.6    12 1.6 1
+
+cube frame dark   1 3.2 -1       2 9 2
+cube frame dark   -3 3.2 -1      2 9 2
+cube frame iron   -3.6 12 -1.4   7.2 1.8 2.8
+cube frame dark   -1.2 13.8 -1.2 2.4 8 2.4
+cube frame iron   -3.4 16.4 -1.6 6.8 1.2 3.2
+cube frame plate  -3.2 18.4 -1.7 6.4 3.4 3.4
+cube frame glow   -1.2 19 -1.9   2.4 2.2 1
+cube frame iron   -6.8 21.6 -1.2 13.6 1.6 2.4
+cube frame dark   5 12.6 -1      2 9 2
+cube frame dark   -7 12.6 -1     2 9 2
+cube frame iron   4.6 11.4 -1.4  2.8 2.2 2.8
+cube frame iron   -7.4 11.4 -1.4 2.8 2.2 2.8
+cube frame dark   -1 23.2 -1     2 2 2
+cube frame plate  -2.6 25 -2.6   5.2 5.4 5.2
+cube frame glow   -2 27.2 -2.9   4 1 1
+
+cube frame dark   -2.2 3 3.6     4.4 19 2.2
+cube frame plate  -2.8 5 3.4     5.6 2 2.8
+cube frame plate  -2.8 11 3.4    5.6 2 2.8
+cube frame iron   -3.4 16.6 5    6.8 6.8 1
+cube frame dark   -1 21.6 1      2 1.6 3
+cube frame dark   4.6 3 4        2.6 12 2.6
+cube frame plate  4.3 14.6 3.7   3.2 1.6 3.2
+cube frame dark   -7.2 3 4       2.6 12 2.6
+cube frame plate  -7.5 14.6 3.7  3.2 1.6 3.2
+
+cube ring  plate  -4 28 6.2      8 2.4 1.7
+cube ring  plate  -4 9.6 6.2     8 2.4 1.7
+cube ring  plate  -10.4 16 6.2   2.4 8 1.7
+cube ring  plate  8 16 6.2       2.4 8 1.7
+cube ring  iron   3.6 25.6 6.4   3.6 3.6 1.3
+cube ring  iron   -7.2 25.6 6.4  3.6 3.6 1.3
+cube ring  iron   3.6 10.8 6.4   3.6 3.6 1.3
+cube ring  iron   -7.2 10.8 6.4  3.6 3.6 1.3
+cube ring  iron   6.2 23 6.4     3 3.4 1.3
+cube ring  iron   -9.2 23 6.4    3 3.4 1.3
+cube ring  iron   6.2 13.6 6.4   3 3.4 1.3
+cube ring  iron   -9.2 13.6 6.4  3 3.4 1.3
+cube ring  glow   -1.2 28.4 5.9  2.4 1.4 2.3
+cube ring  glow   -1.2 10.2 5.9  2.4 1.4 2.3
+cube ring  glow   -9.9 18.8 5.9  1.4 2.4 2.3
+cube ring  glow   8.5 18.8 5.9   1.4 2.4 2.3
+
+cube core  glow   -2.2 17.8 5.6  4.4 4.4 2.4
+
+cube lights1 glow -5.4 1.7 -8.9  2 1 1
+cube lights1 glow 4.4 3.6 3.8    3 2 3
+cube lights1 glow -7.4 3.6 3.8   3 2 3
+cube lights2 glow -5.4 1.7 -8.9  2 1 1
+cube lights2 glow -2.5 1.7 -8.9  2 1 1
+cube lights2 glow 4.4 3.6 3.8    3 2 3
+cube lights2 glow -7.4 3.6 3.8   3 2 3
+cube lights2 glow 4.4 6.3 3.8    3 2 3
+cube lights2 glow -7.4 6.3 3.8   3 2 3
+cube lights3 glow -5.4 1.7 -8.9  2 1 1
+cube lights3 glow -2.5 1.7 -8.9  2 1 1
+cube lights3 glow 0.5 1.7 -8.9   2 1 1
+cube lights3 glow 4.4 3.6 3.8    3 2 3
+cube lights3 glow -7.4 3.6 3.8   3 2 3
+cube lights3 glow 4.4 6.3 3.8    3 2 3
+cube lights3 glow -7.4 6.3 3.8   3 2 3
+cube lights3 glow 4.4 9 3.8      3 2 3
+cube lights3 glow -7.4 9 3.8     3 2 3
+cube lights4 glow -5.4 1.7 -8.9  2 1 1
+cube lights4 glow -2.5 1.7 -8.9  2 1 1
+cube lights4 glow 0.5 1.7 -8.9   2 1 1
+cube lights4 glow 3.4 1.7 -8.9   2 1 1
+cube lights4 glow 4.4 3.6 3.8    3 2 3
+cube lights4 glow -7.4 3.6 3.8   3 2 3
+cube lights4 glow 4.4 6.3 3.8    3 2 3
+cube lights4 glow -7.4 6.3 3.8   3 2 3
+cube lights4 glow 4.4 9 3.8      3 2 3
+cube lights4 glow -7.4 9 3.8     3 2 3
+cube lights4 glow 4.4 11.7 3.8   3 2 3
+cube lights4 glow -7.4 11.7 3.8  3 2 3
+
+cube cell  ice    4 3.2 -6.6     2.4 5 2.4
+cube cell  ice    -6.4 3.2 -6.6  2.4 5 2.4
+cube cell  iron   3.7 7.8 -6.9   3 1.2 3
+cube cell  iron   -6.7 7.8 -6.9  3 1.2 3
+cube cell  iron   3.7 2.8 -6.9   3 1 3
+cube cell  iron   -6.7 2.8 -6.9  3 1 3
+
+# Only for the preview. The plugin moves the ring and the core itself.
+clip idle 80 loop
+ring    0 r 0 0 0
+ring    80 r 0 0 90
+lights1 0 s 0
+lights2 0 s 0
+lights4 0 s 0
+cell    0 s 0
+clip full 80 loop
+lights3 0 s 0
+lights4 0 s 1
+cell    0 s 1

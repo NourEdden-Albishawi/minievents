@@ -1,0 +1,364 @@
+# The Beastmaster: a hunter in furs and a horned beast skull, with a crossbow in the saddle and a spear on foot.
+# While he rides, "ride" replaces idle and walk. See Rig.java for the format.
+stride 2.0
+
+bone hips   -      0 12.5 0
+bone torso  hips   0 13.5 0
+bone head   torso  0 24.5 0
+bone r_arm  torso  6 22.8 0
+bone r_fore r_arm  6.4 16.8 0
+bone r_leg  hips   2.4 12.5 0
+bone r_shin r_leg  2.6 6.6 0
+bone crossbow r_fore 6.6 11.6 0
+bone spear  r_fore 6.6 11.6 0
+bone cloak  torso  0 23.5 3
+
+cube hips  leather -4 11 -2.4    8 4 4.8
+cube hips  gold    -1.2 12.6 -2.9 2.4 2 1
+cube hips  green   -3 6 -2.7     6 6 1
+cube hips  fur     -4.4 10 1.2   8.8 4 1.6
+cube torso green   -4 14.5 -2.4  8 9 4.8
+cube torso leather -4.4 16 -2.9  8.8 6 5.8
+cube torso dark    -4.6 18.4 -3.1 9.2 1 6.2
+cube torso glow    -1.1 19.6 -3.4 2.2 2.2 1
+cube torso fur     -6.2 21.4 -3.6 12.4 3.2 7.2
+cube torso bone    -3.6 20.6 -4 1.2 2.4 1
+cube torso bone    -1.9 20 -4   1.2 2.4 1
+cube torso bone    0.7 20 -4    1.2 2.4 1
+cube torso bone    2.4 20.6 -4  1.2 2.4 1
+cube head  skin    -3.6 24.5 -3.6 7.2 7.4 7.2
+cube head  skin    -1 25 -5.2    2 3.4 2
+cube head  dark    -3.2 27.6 -4  6.4 1.8 1
+cube head  glow    -2.8 27.9 -4.3 1.6 1.2 1
+cube head  glow    1.2 27.9 -4.3 1.6 1.2 1
+cube head  bone    -4.2 29.6 -5  8.4 3.4 9
+cube head  bone    -2.8 29.2 -8  5.6 2.6 3.4
+cube head  bone    -2.6 27.4 -7.8 1.1 2 1.1
+cube head  bone    1.5 27.4 -7.8 1.1 2 1.1
+cube head  fur     -4.4 24 1.4   8.8 7 3
+cube head  leather 4 30.4 -2     2.8 2.2 2.4
+cube head  bone    6 31.4 -1.8   1.8 4.6 2
+cube head  bone    5.4 35.4 -2.8 1.4 2.4 1.6
+cube head  leather -6.8 30.4 -2  2.8 2.2 2.4
+cube head  bone    -7.8 31.4 -1.8 1.8 4.6 2
+cube head  bone    -6.8 35.4 -2.8 1.4 2.4 1.6
+
+cube r_arm green   4.4 16.6 -1.8 3.8 6.6 3.6
+cube r_arm fur     4 20.6 -2.8   5.4 3.6 5.6
+cube r_arm bone    7.4 23.2 -0.9 1.6 2.8 1.8
+cube r_fore leather 4.7 12.4 -1.9 3.6 5 3.8
+cube r_fore gold   4.5 15.8 -2.1 4 1 4.2
+cube r_fore skin   5 10.4 -1.6   3 2.8 3.2
+cube r_leg green   0.7 6.4 -1.8  3.6 6.6 3.6
+cube r_leg leather 1 8 -2.3      3.4 3 4.4
+cube r_shin leather 0.9 1 -1.8   3.4 6 3.6
+cube r_shin fur    0.6 4.6 -2.2  4 2 4.4
+cube r_shin dark   0.7 0 -3.2    3.8 1.8 5.2
+
+cube crossbow wood 5.9 10.8 -9   1.6 1.8 13
+cube crossbow iron 5.7 11 -10.4  2 1.6 2.2
+cube crossbow wood -0.4 11.2 -9.2 6.4 1.2 1.6
+cube crossbow wood 7.4 11.2 -9.2 6.4 1.2 1.6
+cube crossbow gold -1 11 -8.4    1.4 1.6 2
+cube crossbow gold 13 11 -8.4    1.4 1.6 2
+cube crossbow bone -0.2 11.5 -6.6 13.8 0.6 0.6
+cube crossbow glow 6.3 12.4 -11.6 0.8 0.8 9
+cube crossbow leather 6 8.8 1.4  1.4 2.4 1.8
+cube spear wood    6 11 -14      1.2 1.2 23
+cube spear gold    5.7 10.7 -15.4 1.8 1.8 2
+cube spear iron    6 9.8 -21     1.2 3.6 6
+cube spear iron    6.1 10.7 -23.6 1 1.8 3
+cube spear glow    5.8 11.1 -19.8 1.6 1 4
+cube spear fur     5.6 8.4 -13.6 2 2.8 1.4
+
+cube cloak fur     -5.6 6 2.8    11.2 17.6 1.6
+cube cloak hide    -4 4.4 2.9    3 2 1.3
+cube cloak hide    1.4 3.8 2.9   3 2.6 1.3
+cube cloak bone    -0.8 11 4     1.6 10 1
+
+clip idle 56 loop
+crossbow 0 s 0
+spear  0 r 62 0 0
+hips   0 p 0 0 0
+hips   28 p 0 -0.4 0
+hips   56 p 0 0 0
+torso  0 r -6 -4 0
+torso  28 r -9 -4 0
+torso  56 r -6 -4 0
+b_arm  0 r 8 0 6
+b_arm  28 r 11 0 8
+b_arm  56 r 8 0 6
+b_fore 0 r 20 0 0
+b_leg  0 r 2 0 3
+b_shin 0 r -2 0 0
+cloak  0 r -5 0 0
+cloak  28 r -9 0 0
+cloak  56 r -5 0 0
+
+clip walk 28 loop
+crossbow 0 s 0
+spear  0 r 40 0 0
+hips   0 p 0 0 0
+hips   7 p 0 0.7 0
+hips   14 p 0 0 0
+hips   21 p 0 0.7 0
+hips   28 p 0 0 0
+torso  0 r -13 -9 0
+torso  14 r -13 9 0
+torso  28 r -13 -9 0
+r_leg  0 r 34 0 1
+r_leg  14 r -30 0 1
+r_leg  28 r 34 0 1
+l_leg  0 r -30 0 -1
+l_leg  14 r 34 0 -1
+l_leg  28 r -30 0 -1
+r_shin 0 r -8 0 0
+r_shin 12 r -12 0 0
+r_shin 20 r -46 0 0
+r_shin 28 r -8 0 0
+l_shin 0 r -26 0 0
+l_shin 6 r -46 0 0
+l_shin 14 r -8 0 0
+l_shin 26 r -12 0 0
+l_shin 28 r -26 0 0
+r_arm  0 r -14 0 7
+r_arm  14 r 24 0 7
+r_arm  28 r -14 0 7
+l_arm  0 r 30 0 -7
+l_arm  14 r -20 0 -7
+l_arm  28 r 30 0 -7
+b_fore 0 r 26 0 0
+cloak  0 r -22 0 0
+cloak  7 r -28 0 0
+cloak  14 r -22 0 0
+cloak  21 r -28 0 0
+cloak  28 r -22 0 0
+
+# In the saddle
+clip ride 40 loop
+spear  0 s 0
+crossbow 0 r -66 0 0
+hips   0 p 0 -1.4 0
+hips   20 p 0 -1 0
+hips   40 p 0 -1.4 0
+torso  0 r -8 0 0
+torso  20 r -5 0 0
+torso  40 r -8 0 0
+r_arm  0 r 36 0 8
+l_arm  0 r 34 0 -4
+r_fore 0 r 52 0 0
+l_fore 0 r 34 0 0
+b_leg  0 r 66 0 44
+b_shin 0 r -62 0 0
+cloak  0 r -12 0 0
+cloak  20 r -18 0 0
+cloak  40 r -12 0 0
+
+# Appears on his beast, crossbow in the air
+clip spawn 30 once
+torso  0 r 12 0 0
+torso  20 r 10 0 0
+torso  30 r -8 0 0
+r_arm  0 r 160 0 14
+r_arm  20 r 165 0 14
+r_arm  30 r 36 0 8
+r_fore 0 r 10 0 0
+r_fore 20 r 10 0 0
+r_fore 30 r 52 0 0
+head   0 r 14 0 0
+head   30 r 0 0 0
+
+# His normal hit on foot: a quick stab
+clip attack 14 once
+torso  0 r -8 -28 0
+torso  3 r -20 28 0
+torso  14 r -6 0 0
+r_arm  0 r -10 0 12
+r_arm  3 r 78 0 -8
+r_arm  7 r 60 0 -6
+r_arm  14 r 8 0 6
+r_fore 0 r 90 0 0
+r_fore 3 r 4 0 0
+r_fore 14 r 20 0 0
+spear  0 r -78 0 0
+spear  3 r -62 0 0
+spear  7 r -46 0 0
+spear  14 r 62 0 0
+l_arm  0 r 50 0 -8
+l_arm  3 r -20 0 -20
+l_arm  14 r 8 0 -6
+
+# Bolt Volley: takes aim, then fires. Upper body only, he sits.
+clip volley 30 once 12
+torso  0 r -8 0 0
+torso  7 r -12 -10 0
+torso  11 r -12 -10 0
+torso  13 r 6 -10 0
+torso  20 r -8 -6 0
+torso  30 r -8 0 0
+r_arm  0 r 36 0 8
+r_arm  7 r 88 0 -8
+r_arm  12 r 88 0 -8
+r_arm  14 r 100 0 -8
+r_arm  20 r 88 0 -8
+r_arm  30 r 36 0 8
+r_fore 0 r 52 0 0
+r_fore 7 r 4 0 0
+r_fore 20 r 4 0 0
+r_fore 30 r 52 0 0
+l_arm  0 r 34 0 -4
+l_arm  7 r 78 0 24
+l_arm  20 r 78 0 24
+l_arm  30 r 34 0 -4
+l_fore 0 r 34 0 0
+l_fore 7 r 14 0 0
+l_fore 20 r 14 0 0
+l_fore 30 r 34 0 0
+crossbow 0 r -66 0 0
+crossbow 7 r -80 0 0
+crossbow 12 r -80 0 0
+crossbow 14 r -84 0 0
+crossbow 20 r -80 0 0
+crossbow 30 r -66 0 0
+
+# Wolf Pack: whistles with one hand and points with the other
+clip whistle 26 once
+torso  0 r -8 0 0
+torso  4 r 8 0 0
+torso  18 r 8 0 0
+torso  26 r -8 0 0
+head   0 r 0 0 0
+head   4 r 18 0 0
+head   18 r 18 0 0
+head   26 r 0 0 0
+l_arm  0 r 34 0 -4
+l_arm  4 r 92 0 34
+l_arm  18 r 92 0 34
+l_arm  26 r 34 0 -4
+l_fore 0 r 34 0 0
+l_fore 4 r 78 0 0
+l_fore 18 r 78 0 0
+l_fore 26 r 34 0 0
+
+# Spear Rush: draws back, then runs with the spear level
+clip lunge 10 hold
+torso  0 r -8 0 0
+torso  5 r -30 -30 0
+torso  10 r -32 -30 0
+head   0 r 0 0 0
+head   5 r 22 26 0
+head   10 r 24 26 0
+r_arm  0 r 8 0 6
+r_arm  5 r -44 0 14
+r_arm  10 r -46 0 14
+r_fore 0 r 20 0 0
+r_fore 5 r 88 0 0
+r_fore 10 r 88 0 0
+spear  0 r 20 0 0
+spear  5 r -12 0 0
+spear  10 r -10 0 0
+l_arm  0 r 8 0 -6
+l_arm  5 r 74 0 -4
+l_arm  10 r 76 0 -4
+
+clip stab 12 once
+torso  0 r -26 -26 0
+torso  3 r -34 34 0
+torso  7 r -32 32 0
+torso  12 r -14 6 0
+r_arm  0 r -20 0 10
+r_arm  3 r 92 0 -8
+r_arm  7 r 88 0 -8
+r_arm  12 r 30 0 0
+r_fore 0 r 80 0 0
+r_fore 3 r 0 0 0
+r_fore 7 r 2 0 0
+r_fore 12 r 24 0 0
+spear  0 r -34 0 0
+spear  3 r -58 0 0
+spear  7 r -58 0 0
+spear  12 r -30 0 0
+l_arm  0 r 70 0 -4
+l_arm  3 r -34 0 -20
+l_arm  12 r 8 0 -6
+
+# Enraged. No legs, so it also works in the saddle.
+clip roar 36 once
+torso  0 r -16 0 0
+torso  8 r 16 0 0
+torso  26 r 14 0 0
+torso  36 r -6 0 0
+head   0 r -14 0 0
+head   8 r 26 0 0
+head   14 r 24 10 0
+head   20 r 24 -10 0
+head   26 r 24 0 0
+head   36 r 0 0 0
+b_arm  0 r 30 0 6
+b_arm  8 r 150 0 40
+b_arm  26 r 146 0 38
+b_arm  36 r 8 0 6
+b_fore 0 r 50 0 0
+b_fore 8 r 20 0 0
+b_fore 36 r 20 0 0
+
+# On one knee, leaning on the spear
+clip stun 60 loop
+spear  0 r 48 0 0
+hips   0 p 0 -3 0
+hips   30 p 0 -3.3 0
+hips   60 p 0 -3 0
+torso  0 r -32 0 4
+torso  30 r -37 0 -4
+torso  60 r -32 0 4
+head   0 r -24 0 8
+head   30 r -28 0 -8
+head   60 r -24 0 8
+r_arm  0 r 50 0 6
+l_arm  0 r 34 0 -6
+b_fore 0 r 14 0 0
+r_leg  0 r 74 0 6
+r_shin 0 r -80 0 0
+l_leg  0 r -6 0 -4
+l_shin 0 r -78 0 0
+
+# Hangs in the saddle while the beast lies down
+clip ride_stun 60 loop
+hips   0 p 0 -10.8 0
+torso  0 r -40 0 7
+torso  30 r -46 0 -7
+torso  60 r -40 0 7
+head   0 r -24 0 8
+head   30 r -28 0 -8
+head   60 r -24 0 8
+b_arm  0 r 36 0 10
+b_arm  30 r 44 0 12
+b_arm  60 r 36 0 10
+b_fore 0 r 8 0 0
+crossbow 0 r 0 0 0
+
+clip death 34 hold
+hips   0 r 0 0 0 p 0 0 0
+hips   8 r 10 0 3 p 0 -0.5 0
+hips   22 r 86 0 0 p 0 -8 7
+hips   25 r 81 0 0 p 0 -8 7
+hips   34 r 86 0 0 p 0 -8 7
+torso  0 r 10 12 0
+torso  22 r 4 0 0
+torso  34 r 4 0 0
+head   0 r 14 0 0
+head   22 r -6 20 0
+head   34 r -4 26 0
+b_arm  0 r 40 0 40
+b_arm  22 r 6 0 66
+b_arm  34 r 0 0 66
+b_fore 0 r 4 0 0
+spear  0 r 20 0 0
+spear  22 r -80 0 0
+spear  34 r -84 0 0
+b_leg  0 r 8 0 4
+b_leg  22 r 12 0 8
+b_leg  34 r 5 0 8
+b_shin 0 r -6 0 0
+cloak  0 r -10 0 0
+cloak  22 r 0 0 0

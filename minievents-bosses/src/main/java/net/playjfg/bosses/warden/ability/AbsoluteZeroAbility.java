@@ -69,6 +69,7 @@ public final class AbsoluteZeroAbility implements BossAbility {
         Mob boss = fight.boss();
         if (boss == null) return;
         enter(Phase.SEAL);
+        fight.animate("seal", 0);
         fight.freeze(true);
         fight.setInvulnerable(true);
         Location at = boss.getLocation();
@@ -248,6 +249,8 @@ public final class AbsoluteZeroAbility implements BossAbility {
         fight.setInvulnerable(false);
         fight.setDamageMultiplier(Math.max(0, settings.stunDamagePercent) / 100.0);
         fight.announce(settings.survived, TagResolver.empty());
+        fight.stopAnimation("seal");
+        fight.animate("stun", 0);
         enter(Phase.STUN);
     }
 
@@ -277,6 +280,8 @@ public final class AbsoluteZeroAbility implements BossAbility {
 
     /** Back to normal fighting, now enraged. */
     private void finish(@NotNull BossFight fight) {
+        fight.stopAnimation("seal");
+        fight.stopAnimation("stun");
         fight.setDamageMultiplier(1);
         fight.freeze(false);
         BossesConfig.Enrage enrage = settings.enrage;
@@ -304,6 +309,8 @@ public final class AbsoluteZeroAbility implements BossAbility {
     @Override
     public void cancel(@NotNull BossFight fight) {
         cleanUp(fight);
+        fight.stopAnimation("seal");
+        fight.stopAnimation("stun");
         fight.setDamageMultiplier(1);
         fight.setInvulnerable(false);
         fight.freeze(false);

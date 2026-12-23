@@ -11,6 +11,7 @@ import net.playjfg.bosses.titan.ability.MagneticPullAbility;
 import net.playjfg.bosses.titan.ability.ShatteredCoreAbility;
 import net.playjfg.bosses.titan.ability.TitaniumFx;
 import net.playjfg.bosses.titan.ability.TitaniumShellAbility;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -51,6 +52,16 @@ public final class TitanEvent extends BossFight {
     @Override
     protected void setUpBoss(@NotNull Mob mob) {
         if (mob instanceof IronGolem golem) golem.setPlayerCreated(false);
+    }
+
+    @Override
+    protected @NotNull String modelOf(@NotNull Mob mob) {
+        return "titan";
+    }
+
+    @Override
+    protected @NotNull Color modelGlow(@NotNull Mob mob) {
+        return Color.fromRGB(0x4FE3FF);
     }
 
     @Override

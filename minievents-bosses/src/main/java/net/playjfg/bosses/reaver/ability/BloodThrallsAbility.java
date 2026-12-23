@@ -5,6 +5,7 @@ import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.fx.Fx;
 import net.playjfg.bosses.reaver.PiglinGear;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -16,6 +17,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** Calls fast, weak zombified piglins that hunt nearby players. Their hits don't feed his Frenzy. */
 public final class BloodThrallsAbility implements BossAbility {
+
+    /** The color of the glowing parts of the Blood Reaver's and his thralls' 3D models. */
+    public static final Color GLOW = Color.fromRGB(0xD8261C);
 
     private final BossesConfig.BloodThralls settings;
     private final String nameTag;
@@ -40,6 +44,7 @@ public final class BloodThrallsAbility implements BossAbility {
         Mob boss = fight.boss();
         if (boss == null) return;
         int count = Math.min(Math.max(1, settings.count), Math.max(0, Math.max(1, settings.maxAlive) - fight.aliveMinions()));
+        fight.animate("summon", 0);
         Location center = boss.getLocation();
         center.getWorld().playSound(center, Sound.ENTITY_ZOMBIFIED_PIGLIN_ANGRY, 2f, 0.5f);
 
@@ -59,7 +64,7 @@ public final class BloodThrallsAbility implements BossAbility {
             });
             if (thrall == null) continue;
             PiglinGear.arm(thrall, settings.weapon);
-            fight.addMinion(thrall);
+            fight.addMinion(thrall, "blood_thrall", GLOW);
             at.getWorld().spawnParticle(Particle.DUST, at.clone().add(0, 1, 0), 25, 0.4, 0.8, 0.4, 0, Fx.BLOOD);
         }
     }

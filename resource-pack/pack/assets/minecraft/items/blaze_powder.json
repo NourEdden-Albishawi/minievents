@@ -1,0 +1,6 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "frost_ember"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/frost_ember"},
+"on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:item/blaze_powder"
+  }}}

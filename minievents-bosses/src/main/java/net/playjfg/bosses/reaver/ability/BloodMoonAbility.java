@@ -113,6 +113,7 @@ public final class BloodMoonAbility implements BossAbility {
         nextAttackAt = 10;
         frenzy.lock();
         frenzyChanged.run();
+        fight.animate("roar", 0);
         raiseMoon(fight, boss);
         Location at = boss.getLocation();
         at.getWorld().playSound(at, Sound.ENTITY_WITHER_SPAWN, 2f, 1.4f);
@@ -182,6 +183,7 @@ public final class BloodMoonAbility implements BossAbility {
         fight.holdTarget(true);
         fight.setDamageMultiplier(Math.max(0, settings.stunDamagePercent) / 100.0);
         fight.announce(settings.reached, TagResolver.empty());
+        fight.animate("stun", 0);
         downTicks = 0;
         Location middle = boss.getLocation().add(0, boss.getHeight() / 2, 0);
         middle.getWorld().playSound(middle, Sound.ENTITY_RAVAGER_STUNNED, 3f, 0.7f);
@@ -212,6 +214,7 @@ public final class BloodMoonAbility implements BossAbility {
     private void getUp(@NotNull BossFight fight) {
         downTicks = -1;
         pinned = false;
+        fight.stopAnimation("stun");
         fight.setDamageMultiplier(1);
         fight.freeze(false);
         fight.holdTarget(false);

@@ -1,0 +1,420 @@
+# The Blood Reaver: a hulking piglin butcher, half rotten, with two cleaving axes. See Rig.java for the format.
+stride 2.1
+
+bone hips   -      0 12 0
+bone torso  hips   0 13 0
+bone head   torso  0 24.5 -2
+bone r_arm  torso  9.5 23 0
+bone r_fore r_arm  10.8 15.5 0
+bone r_leg  hips   3.4 12 0
+bone r_shin r_leg  3.8 6.5 0
+bone r_axe  r_fore 11.2 8.6 0
+
+cube hips  leather -5.6 10 -3.8  11.2 5 7.6
+cube hips  gold    -6 13.6 -4.2  12 1.8 8.4
+cube hips  crimson -3.4 4.6 -4.6 6.8 9.4 1
+cube hips  gold    -1.4 13 -4.9  2.8 3 1
+
+cube torso flesh   -6 14.5 -4    12 6 8
+cube torso rot     -7.6 18.5 -4.6 15.2 7 9.2
+cube torso leather -4.4 14.6 -5.2 8.8 10 1.4
+cube torso crimson -3 15 -5.5    4 5 1
+cube torso glow    -1.6 21 -5.7  3.2 2.4 1
+cube torso leather -7.9 23.4 -4.9 5 2.4 9.8
+cube torso leather 2.9 23.4 -4.9 5 2.4 9.8
+cube torso bone    -1 19 4.2     2 6 1.4
+cube torso dark    -7.8 16 -4.8  15.6 1.2 9.6
+
+cube head  flesh   -4.6 24 -7    9.2 7.6 7.6
+cube head  bone    0.4 26.6 -7.4 4.6 5.4 7
+cube head  flesh   -2.4 24.6 -9  4.8 3.6 2.6
+cube head  dark    -1.6 25.8 -9.3 1.1 1.2 1
+cube head  dark    0.5 25.8 -9.3 1.1 1.2 1
+cube head  dark    -3.9 28 -7.4  2.5 1.8 1
+cube head  dark    1.4 28 -7.7   2.8 2 1
+cube head  glow    -3.4 28.3 -7.8 1.6 1.2 1
+cube head  glow    2 28.4 -8     1.6 1.2 1
+cube head  bone    -3.7 24 -9.2  1.2 3.4 1.2
+cube head  bone    2.5 24 -9.2   1.2 3.4 1.2
+cube head  flesh   -6.6 26 -4.4  2.2 5 3
+cube head  flesh   4.8 28 -4.4   1.8 3 3
+cube head  gold    -7 26.4 -3.4  1 1.6 1.4
+cube head  crimson -1 31.2 -6    2 2 6.4
+
+cube r_arm rot     7.6 16 -2.8   5.6 7.6 5.6
+cube r_arm leather 7 21.4 -3.6   7 4 7.2
+cube r_arm bone    9 25 -1.4     2.2 3 2.2
+cube r_arm bone    12.8 23.6 -1.2 3 2 2.2
+cube r_fore flesh  8.2 8.6 -2.8  5.8 7.4 5.6
+cube r_fore gold   7.9 13 -3.1   6.4 1.6 6.2
+cube r_fore leather 8 10 -3      6.2 2.4 6
+cube r_fore flesh  8.8 7 -2.4    4.6 2.4 4.8
+
+cube r_leg flesh   1 6 -2.8      5.2 7 5.6
+cube r_leg leather 0.8 8.4 -3.4  5.6 4 6.8
+cube r_shin rot    1.2 1.4 -2.4  4.8 5.4 4.8
+cube r_shin crimson 1 3.6 -2.7   5.2 1.4 5.4
+cube r_shin nether 0.9 0 -3.8    5.4 2 6.6
+
+cube r_axe wood    10.4 8 -14    1.6 1.6 18.5
+cube r_axe gold    10.1 7.7 3.8  2.2 2.2 1.4
+cube r_axe nether  10.2 2.6 -14  2 7.8 5.4
+cube r_axe nether  10.4 0.6 -15  1.6 2.4 7.4
+cube r_axe crimson 10.5 -0.6 -15.4 1.4 1.6 8.2
+cube r_axe nether  10.2 9.8 -12.6 2 2.4 3
+cube r_axe glow    10 5 -12.6    2.4 1.6 2.6
+
+clip idle 56 loop
+hips   0 p 0 0 0
+hips   28 p 0 -0.4 0
+hips   56 p 0 0 0
+torso  0 r -9 -4 0
+torso  28 r -12 -4 0
+torso  56 r -9 -4 0
+b_arm  0 r 8 0 6
+b_arm  28 r 12 0 8
+b_arm  56 r 8 0 6
+b_fore 0 r 26 0 0
+b_fore 56 r 26 0 0
+b_leg  0 r 2 0 3
+b_leg  56 r 2 0 3
+b_shin 0 r -2 0 0
+b_shin 56 r -2 0 0
+
+clip walk 28 loop
+hips   0 p 0 0 0
+hips   7 p 0 0.7 0
+hips   14 p 0 0 0
+hips   21 p 0 0.7 0
+hips   28 p 0 0 0
+torso  0 r -15 -9 0
+torso  14 r -15 9 0
+torso  28 r -15 -9 0
+r_leg  0 r 34 0 1
+r_leg  14 r -30 0 1
+r_leg  28 r 34 0 1
+l_leg  0 r -30 0 -1
+l_leg  14 r 34 0 -1
+l_leg  28 r -30 0 -1
+r_shin 0 r -8 0 0
+r_shin 12 r -12 0 0
+r_shin 20 r -46 0 0
+r_shin 28 r -8 0 0
+l_shin 0 r -26 0 0
+l_shin 6 r -46 0 0
+l_shin 14 r -8 0 0
+l_shin 26 r -12 0 0
+l_shin 28 r -26 0 0
+r_arm  0 r -20 0 7
+r_arm  14 r 30 0 7
+r_arm  28 r -20 0 7
+l_arm  0 r 30 0 -7
+l_arm  14 r -20 0 -7
+l_arm  28 r 30 0 -7
+b_fore 0 r 30 0 0
+b_fore 28 r 30 0 0
+
+# His normal hit. The damage lands as it starts, so it swings right away.
+clip attack 14 once
+r_axe 0 r 0 0 0
+r_axe 3 r -42 0 0
+r_axe 7 r -36 0 0
+r_axe 14 r 0 0 0
+torso  0 r 4 -22 0
+torso  3 r -24 26 0
+torso  14 r -9 0 0
+r_arm  0 r 150 0 8
+r_arm  3 r 62 0 -14
+r_arm  7 r 44 0 -10
+r_arm  14 r 8 0 6
+r_fore 0 r 40 0 0
+r_fore 3 r 4 0 0
+r_fore 14 r 26 0 0
+l_arm  0 r 26 0 -10
+l_arm  3 r -24 0 -24
+l_arm  14 r 8 0 -6
+
+# Climbs out of the ground
+clip spawn 24 once
+hips   0 p 0 -32 0
+hips   14 p 0 -3 0
+hips   24 p 0 0 0
+torso  0 r -10 0 0
+torso  14 r -28 0 0
+torso  24 r -9 0 0
+b_arm  0 r 165 0 10
+b_arm  10 r 90 0 14
+b_arm  24 r 8 0 6
+b_leg  0 r 2 0 3
+b_leg  14 r 40 0 6
+b_leg  24 r 2 0 3
+b_shin 0 r -2 0 0
+b_shin 14 r -60 0 0
+b_shin 24 r -2 0 0
+
+# Falls on his back
+clip death 34 hold
+hips   0 r 0 0 0 p 0 0 0
+hips   8 r 10 0 3 p 0 -0.5 0
+hips   22 r 86 0 0 p 0 -7 7
+hips   25 r 81 0 0 p 0 -7 7
+hips   34 r 86 0 0 p 0 -7 7
+torso  0 r 10 12 0
+torso  22 r 4 0 0
+torso  34 r 4 0 0
+head   0 r 14 0 0
+head   22 r -6 20 0
+head   34 r -4 26 0
+b_arm  0 r 40 0 40
+b_arm  22 r 10 0 66
+b_arm  34 r 0 0 66
+b_fore 0 r 10 0 0
+b_fore 34 r 4 0 0
+b_leg  0 r 8 0 4
+b_leg  22 r 14 0 8
+b_leg  34 r 5 0 8
+b_shin 0 r -10 0 0
+b_shin 34 r -5 0 0
+
+# Enraged
+clip roar 36 once
+torso  0 r -20 0 0
+torso  8 r 20 0 0
+torso  26 r 18 0 0
+torso  36 r -9 0 0
+head   0 r -14 0 0
+head   8 r 28 0 0
+head   13 r 26 10 0
+head   18 r 26 -10 0
+head   23 r 26 10 0
+head   36 r 0 0 0
+b_arm  0 r 24 0 4
+b_arm  8 r -24 0 58
+b_arm  26 r -20 0 54
+b_arm  36 r 8 0 6
+b_fore 0 r 50 0 0
+b_fore 8 r 40 0 0
+b_fore 36 r 26 0 0
+
+# On one knee, taking extra damage
+clip stun 60 loop
+b_axe 0 r 24 0 0
+b_axe 60 r 24 0 0
+hips   0 p 0 -3.2 0
+hips   30 p 0 -3.6 0
+hips   60 p 0 -3.2 0
+torso  0 r -32 0 4
+torso  30 r -37 0 -4
+torso  60 r -32 0 4
+head   0 r -26 0 8
+head   30 r -30 0 -8
+head   60 r -26 0 8
+b_arm  0 r 34 0 6
+b_arm  30 r 40 0 8
+b_arm  60 r 34 0 6
+b_fore 0 r 10 0 0
+b_fore 60 r 10 0 0
+r_leg  0 r 74 0 6
+r_leg  60 r 74 0 6
+r_shin 0 r -80 0 0
+r_shin 60 r -80 0 0
+l_leg  0 r -6 0 -4
+l_leg  60 r -6 0 -4
+l_shin 0 r -78 0 0
+l_shin 60 r -78 0 0
+
+# Leaping Slam: crouches, then flies with both axes overhead
+clip leap 26 hold 10
+b_axe 0 r 0 0 0
+b_axe 7 r 44 0 0
+b_axe 13 r 0 0 0
+b_axe 26 r 0 0 0
+hips   0 p 0 0 0
+hips   7 p 0 -1.6 0
+hips   10 p 0 1 0
+hips   26 p 0 1 0
+torso  0 r -9 0 0
+torso  7 r -44 0 0
+torso  13 r 14 0 0
+torso  26 r 10 0 0
+head   0 r 0 0 0
+head   7 r 30 0 0
+head   13 r -10 0 0
+head   26 r -14 0 0
+b_arm  0 r 8 0 6
+b_arm  7 r -40 0 16
+b_arm  13 r 168 0 6
+b_arm  26 r 176 0 6
+b_fore 0 r 26 0 0
+b_fore 13 r 50 0 0
+b_fore 26 r 50 0 0
+b_leg  0 r 2 0 3
+b_leg  7 r 56 0 8
+b_leg  13 r 34 0 6
+b_leg  26 r 48 0 6
+b_shin 0 r -2 0 0
+b_shin 7 r -84 0 0
+b_shin 13 r -70 0 0
+b_shin 26 r -80 0 0
+
+clip land 18 once
+hips   0 p 0 -1.6 0
+hips   9 p 0 -1.6 0
+hips   18 p 0 0 0
+torso  0 r -46 0 0
+torso  9 r -42 0 0
+torso  18 r -9 0 0
+head   0 r 24 0 0
+head   18 r 0 0 0
+b_arm  0 r 78 0 -4
+b_arm  9 r 74 0 -4
+b_arm  18 r 8 0 6
+b_fore 0 r 4 0 0
+b_fore 18 r 26 0 0
+b_leg  0 r 46 0 10
+b_leg  9 r 44 0 10
+b_leg  18 r 2 0 3
+b_shin 0 r -66 0 0
+b_shin 9 r -64 0 0
+b_shin 18 r -2 0 0
+
+# Whirlwind: arms out. The boss himself does the turning.
+clip whirl 16 loop
+hips   0 p 0 -0.8 0
+hips   8 p 0 0.6 0
+hips   16 p 0 -0.8 0
+torso  0 r -12 0 5
+torso  8 r -12 0 -5
+torso  16 r -12 0 5
+b_arm  0 r 0 0 86
+b_arm  8 r 0 0 80
+b_arm  16 r 0 0 86
+b_fore 0 r 4 0 0
+b_fore 16 r 4 0 0
+b_axe  0 r -82 0 0
+b_axe  16 r -82 0 0
+b_leg  0 r 6 0 12
+b_leg  8 r 14 0 12
+b_leg  16 r 6 0 12
+b_shin 0 r -18 0 0
+b_shin 16 r -18 0 0
+
+# Axe Throw: both axes are gone until they come back
+clip throw 14 hold
+b_axe  0 s 0
+b_axe  14 s 0
+torso  0 r 12 0 0
+torso  3 r -34 0 0
+torso  9 r -22 0 0
+torso  14 r -20 0 0
+b_arm  0 r 160 0 14
+b_arm  3 r 66 0 -8
+b_arm  9 r 40 0 14
+b_arm  14 r 38 0 16
+b_fore 0 r 50 0 0
+b_fore 3 r 0 0 0
+b_fore 14 r 40 0 0
+
+# Butcher's Combo: runs in crouched, chops with each hand in turn, then both at once
+clip dash 8 hold
+torso  0 r -9 0 0
+torso  5 r -36 0 0
+torso  8 r -36 0 0
+head   0 r 0 0 0
+head   5 r 28 0 0
+head   8 r 28 0 0
+b_arm  0 r 8 0 6
+b_arm  5 r -44 0 30
+b_arm  8 r -46 0 30
+b_fore 0 r 26 0 0
+b_fore 8 r 34 0 0
+
+clip combo_a 11 once
+r_axe 0 r 0 0 0
+r_axe 3 r -38 0 0
+r_axe 11 r -20 0 0
+torso  0 r -8 -32 0
+torso  3 r -28 34 0
+torso  11 r -24 30 0
+r_arm  0 r 140 0 26
+r_arm  3 r 58 0 -26
+r_arm  11 r 46 0 -24
+r_fore 0 r 40 0 0
+r_fore 3 r 4 0 0
+r_fore 11 r 16 0 0
+l_arm  0 r 0 0 -20
+l_arm  6 r -20 0 -30
+l_arm  11 r 60 0 -40
+
+clip combo_b 11 once
+l_axe 0 r 0 0 0
+l_axe 3 r -38 0 0
+l_axe 11 r -20 0 0
+torso  0 r -8 32 0
+torso  3 r -28 -34 0
+torso  11 r -24 -30 0
+l_arm  0 r 140 0 -26
+l_arm  3 r 58 0 26
+l_arm  11 r 46 0 24
+l_fore 0 r 40 0 0
+l_fore 3 r 4 0 0
+l_fore 11 r 16 0 0
+r_arm  0 r 0 0 20
+r_arm  6 r -20 0 30
+r_arm  11 r 60 0 40
+
+clip heavy 32 once 16
+b_axe 0 r 0 0 0
+b_axe 12 r 10 0 0
+b_axe 16 r -30 0 0
+b_axe 24 r -28 0 0
+b_axe 32 r 0 0 0
+hips   0 p 0 0 0
+hips   16 p 0 -1.4 0
+hips   24 p 0 -1.2 0
+hips   32 p 0 0 0
+torso  0 r -9 0 0
+torso  12 r 20 0 0
+torso  16 r -48 0 0
+torso  24 r -44 0 0
+torso  32 r -9 0 0
+head   0 r 0 0 0
+head   16 r 24 0 0
+head   32 r 0 0 0
+b_arm  0 r 8 0 6
+b_arm  12 r 186 0 4
+b_arm  16 r 80 0 -6
+b_arm  24 r 76 0 -6
+b_arm  32 r 8 0 6
+b_fore 0 r 26 0 0
+b_fore 12 r 50 0 0
+b_fore 16 r 2 0 0
+b_fore 32 r 26 0 0
+b_leg  0 r 2 0 3
+b_leg  16 r 42 0 8
+b_leg  24 r 40 0 8
+b_leg  32 r 2 0 3
+b_shin 0 r -2 0 0
+b_shin 16 r -62 0 0
+b_shin 24 r -60 0 0
+b_shin 32 r -2 0 0
+
+# Blood Thralls: bangs the axes together over his head
+clip summon 30 once
+torso  0 r -9 0 0
+torso  6 r 14 0 0
+torso  22 r 14 0 0
+torso  30 r -9 0 0
+head   0 r 0 0 0
+head   6 r 22 0 0
+head   22 r 22 0 0
+head   30 r 0 0 0
+b_arm  0 r 8 0 6
+b_arm  6 r 176 0 34
+b_arm  9 r 176 0 -4
+b_arm  13 r 176 0 34
+b_arm  16 r 176 0 -4
+b_arm  22 r 176 0 24
+b_arm  30 r 8 0 6
+b_fore 0 r 26 0 0
+b_fore 30 r 26 0 0

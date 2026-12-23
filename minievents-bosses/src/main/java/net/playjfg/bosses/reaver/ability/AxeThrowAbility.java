@@ -6,6 +6,7 @@ import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossGear;
 import net.playjfg.bosses.core.BossMoves;
 import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.item.BossItems;
 import net.playjfg.bosses.reaver.Frenzy;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -16,6 +17,7 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
@@ -99,6 +101,8 @@ public final class AxeThrowAbility implements BossAbility {
     private void throwAxe(@NotNull BossFight fight, @NotNull Mob boss, @NotNull Vector direction) {
         ItemStack look = BossGear.weapon(weapon);
         ItemStack item = look.isEmpty() ? ItemStack.of(Material.IRON_AXE) : look;
+        // Players with the resource pack see the axe from his model.
+        item.editPersistentDataContainer(tags -> tags.set(BossItems.ITEM_ID, PersistentDataType.STRING, "reaver_axe"));
         Location at = hand(boss);
         ItemDisplay display = fight.spawnTracked(at, ItemDisplay.class, d -> {
             d.setItemStack(item);

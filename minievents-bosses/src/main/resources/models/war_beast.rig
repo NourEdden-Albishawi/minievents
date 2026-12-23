@@ -1,0 +1,300 @@
+# The War Beast: a huge armored ravager with a saddle. The top of the saddle is at 36, where the game seats the rider.
+# See Rig.java for the format.
+stride 3.6
+
+bone body   -      0 22 0
+bone neck   body   0 25 -12
+bone head   neck   0 25 -17
+bone jaw    head   0 20 -19
+bone tail   body   0 28 12.5
+bone r_fleg body   6.6 20 -8
+bone r_fshin r_fleg 7 10 -8
+bone r_hleg body   6 19 8.5
+bone r_hshin r_hleg 6.2 9.5 9
+
+cube body  hide    -8 14.5 -13   16 17 14
+cube body  hide    -7 16 0       14 14 13
+cube body  fur     -8.6 22 -14.4 17.2 11 8
+cube body  fur     -6 13 -11     12 3 9
+cube body  iron    -7.6 26 6.4   15.2 5 7.2
+cube body  gold    -7.8 25.4 6.2 15.6 1.2 7.6
+cube body  leather -8.4 15 -3    16.8 16.4 3
+cube body  leather -8.2 22 -4.6  16.4 10 10.4
+cube body  green   -8.8 20 -3.6  17.6 9 8.4
+cube body  gold    -9 19.4 -3.8  18 1.2 8.8
+cube body  leather -5 31.4 -5    10 4.2 11
+cube body  leather -4.4 34 5     8.8 4 2
+cube body  leather -3 34 -5.6    6 3 1.8
+cube body  glow    -9.2 23 -0.8  18.4 2.8 2.8
+cube body  bone    -1 32.6 -13.6 2 4 2.4
+cube body  bone    -1 31.8 -9.6  2 3 2.2
+cube body  bone    -1 30.6 9     2 3.4 2.2
+
+cube neck  hide    -5 18.5 -19   10 11 8
+cube neck  fur     -5.6 22 -17.4 11.2 9.4 6
+
+cube head  hide    -6 18.6 -28   12 12.4 11
+cube head  hide    -2.6 18.4 -31 5 7 4
+cube head  iron    -6.5 27.4 -28.6 13 4.2 8.6
+cube head  iron    -1.6 25 -29.4 3.2 5 1.4
+cube head  gold    -6.7 26.8 -28.8 13.4 1 9
+cube head  dark    -5.4 23.4 -28.4 3 2.8 1
+cube head  dark    2.4 23.4 -28.4 3 2.8 1
+cube head  glow    -4.9 23.9 -28.8 2 1.8 1
+cube head  glow    2.9 23.9 -28.8 2 1.8 1
+cube head  bone    5.8 26 -25    4 3.4 3.6
+cube head  bone    8.6 26.6 -28  3 3 5.4
+cube head  bone    9 28.6 -31.4  2.4 5 3
+cube head  bone    -9.8 26 -25   4 3.4 3.6
+cube head  bone    -11.6 26.6 -28 3 3 5.4
+cube head  bone    -11.4 28.6 -31.4 2.4 5 3
+
+cube jaw   hide    -5 15 -27.6   10 4 10
+cube jaw   bone    -4.8 17.6 -28 1.6 4 1.6
+cube jaw   bone    3.2 17.6 -28  1.6 4 1.6
+cube jaw   bone    -2 18.4 -27.8 1.2 1.6 1.2
+cube jaw   bone    0.8 18.4 -27.8 1.2 1.6 1.2
+cube jaw   iron    -5.4 14.4 -25 10.8 2.4 4
+
+cube tail  hide    -1.2 19 12    2.4 9.4 2.4
+cube tail  fur     -1.8 15 11.4  3.6 5 3.6
+
+cube r_fleg hide   3.6 9 -11.4   6.6 13 7
+cube r_fleg iron   4.4 14 -12.2  6.6 7 8.4
+cube r_fleg bone   10.4 16.4 -9.2 2.2 2.2 2.2
+cube r_fshin hide  4.2 1.6 -10.8 5.6 9.4 5.6
+cube r_fshin leather 3.9 4 -11.1 6.2 2.6 6.2
+cube r_fshin dark  3.8 0 -12.4   6.4 2.6 7.4
+cube r_hleg hide   3 8.6 5       6 12.6 7.6
+cube r_hleg fur    3.6 14 4.6    6 6 8.6
+cube r_hshin hide  3.6 1.6 6.4   5.2 9 5.4
+cube r_hshin dark  3.2 0 4.8     6 2.6 7.2
+
+clip idle 60 loop
+body   0 p 0 0 0
+body   30 p 0 -0.4 0
+body   60 p 0 0 0
+neck   0 r -4 0 0
+neck   30 r -7 0 0
+neck   60 r -4 0 0
+jaw    0 r -4 0 0
+jaw    30 r -9 0 0
+jaw    60 r -4 0 0
+tail   0 r -10 0 8
+tail   30 r -10 0 -8
+tail   60 r -10 0 8
+
+# Diagonal legs move together
+clip walk 32 loop
+body   0 r 0 0 1.5 p 0 0 0
+body   8 r 0 0 0 p 0 0.7 0
+body   16 r 0 0 -1.5 p 0 0 0
+body   24 r 0 0 0 p 0 0.7 0
+body   32 r 0 0 1.5 p 0 0 0
+neck   0 r -8 0 0
+neck   8 r -12 0 0
+neck   16 r -8 0 0
+neck   24 r -12 0 0
+neck   32 r -8 0 0
+jaw    0 r -8 0 0
+r_fleg 0 r 28 0 0
+r_fleg 16 r -26 0 0
+r_fleg 32 r 28 0 0
+l_hleg 0 r 26 0 0
+l_hleg 16 r -26 0 0
+l_hleg 32 r 26 0 0
+l_fleg 0 r -26 0 0
+l_fleg 16 r 28 0 0
+l_fleg 32 r -26 0 0
+r_hleg 0 r -26 0 0
+r_hleg 16 r 26 0 0
+r_hleg 32 r -26 0 0
+r_fshin 0 r -6 0 0
+r_fshin 14 r -6 0 0
+r_fshin 24 r -48 0 0
+r_fshin 32 r -6 0 0
+l_hshin 0 r -6 0 0
+l_hshin 14 r -6 0 0
+l_hshin 24 r -40 0 0
+l_hshin 32 r -6 0 0
+l_fshin 0 r -20 0 0
+l_fshin 8 r -48 0 0
+l_fshin 16 r -6 0 0
+l_fshin 30 r -6 0 0
+l_fshin 32 r -20 0 0
+r_hshin 0 r -18 0 0
+r_hshin 8 r -40 0 0
+r_hshin 16 r -6 0 0
+r_hshin 30 r -6 0 0
+r_hshin 32 r -18 0 0
+tail   0 r -26 0 8
+tail   16 r -26 0 -8
+tail   32 r -26 0 8
+
+# Headbutt
+clip attack 14 once
+neck   0 r -34 -14 0
+neck   3 r 26 8 0
+neck   7 r 18 4 0
+neck   14 r -4 0 0
+head   0 r -12 0 0
+head   3 r 14 0 0
+head   14 r 0 0 0
+jaw    0 r -4 0 0
+jaw    3 r -30 0 0
+jaw    14 r -4 0 0
+
+clip spawn 34 once
+neck   0 r -40 0 0
+neck   12 r 24 0 0
+neck   26 r 20 0 0
+neck   34 r -4 0 0
+head   0 r -20 0 0
+head   12 r 10 0 0
+head   16 r 10 14 0
+head   20 r 10 -14 0
+head   26 r 10 0 0
+head   34 r 0 0 0
+jaw    0 r 0 0 0
+jaw    12 r -40 0 0
+jaw    26 r -38 0 0
+jaw    34 r -4 0 0
+
+# Trample and Rampage: scrapes the ground with lowered horns, then runs
+clip paw 20 loop
+body   0 r -3 0 0
+neck   0 r -30 0 0
+neck   10 r -34 0 0
+neck   20 r -30 0 0
+head   0 r -16 0 0
+jaw    0 r -6 0 0
+r_fleg 0 r 4 0 0
+r_fleg 5 r 44 0 0
+r_fleg 9 r 20 0 0
+r_fleg 15 r -30 0 0
+r_fleg 20 r 4 0 0
+r_fshin 0 r -4 0 0
+r_fshin 5 r -70 0 0
+r_fshin 9 r -10 0 0
+r_fshin 15 r -8 0 0
+r_fshin 20 r -4 0 0
+tail   0 r -40 0 0
+tail   10 r -56 0 0
+tail   20 r -40 0 0
+
+clip gallop 12 loop
+body   0 r -4 0 0 p 0 0.6 0
+body   6 r 3 0 0 p 0 1 0
+body   12 r -4 0 0 p 0 0.6 0
+neck   0 r -26 0 0
+neck   6 r -32 0 0
+neck   12 r -26 0 0
+head   0 r -12 0 0
+jaw    0 r -14 0 0
+b_fleg 0 r 48 0 0
+b_fleg 6 r -44 0 0
+b_fleg 12 r 48 0 0
+b_fshin 0 r -30 0 0
+b_fshin 3 r -4 0 0
+b_fshin 6 r -10 0 0
+b_fshin 9 r -76 0 0
+b_fshin 12 r -30 0 0
+b_hleg 0 r -44 0 0
+b_hleg 6 r 46 0 0
+b_hleg 12 r -44 0 0
+b_hshin 0 r -10 0 0
+b_hshin 3 r -66 0 0
+b_hshin 6 r -30 0 0
+b_hshin 9 r -4 0 0
+b_hshin 12 r -10 0 0
+tail   0 r -70 0 0
+tail   6 r -54 0 0
+tail   12 r -70 0 0
+
+# Roar: breathes in, then lets go
+clip bellow 34 once 14
+body   0 r 0 0 0
+body   10 r 3 0 0
+body   14 r -5 0 0
+body   26 r -5 0 0
+body   34 r 0 0 0
+neck   0 r -4 0 0
+neck   10 r 34 0 0
+neck   14 r -12 0 0
+neck   26 r -10 0 0
+neck   34 r -4 0 0
+head   0 r 0 0 0
+head   10 r 14 0 0
+head   14 r 14 0 0
+head   18 r 14 10 0
+head   22 r 14 -10 0
+head   26 r 14 0 0
+head   34 r 0 0 0
+jaw    0 r -4 0 0
+jaw    10 r -8 0 0
+jaw    14 r -46 0 0
+jaw    26 r -42 0 0
+jaw    34 r -4 0 0
+
+# Enraged, or rabid without its rider
+clip roar 36 once
+neck   0 r -10 0 0
+neck   8 r 30 0 0
+neck   26 r 28 0 0
+neck   36 r -4 0 0
+head   0 r 0 0 0
+head   8 r 12 0 0
+head   13 r 12 16 0
+head   18 r 12 -16 0
+head   23 r 12 16 0
+head   28 r 12 0 0
+head   36 r 0 0 0
+jaw    0 r -4 0 0
+jaw    8 r -44 0 0
+jaw    26 r -44 0 0
+jaw    36 r -4 0 0
+
+# Lies on its belly
+clip stun 60 loop
+body   0 p 0 -10 0
+body   30 p 0 -10.5 0
+body   60 p 0 -10 0
+neck   0 r -14 0 5
+neck   30 r -18 0 -5
+neck   60 r -14 0 5
+head   0 r 6 0 6
+head   30 r 4 0 -6
+head   60 r 6 0 6
+jaw    0 r -14 0 0
+jaw    30 r -20 0 0
+jaw    60 r -14 0 0
+b_fleg 0 r 70 0 14
+b_fshin 0 r 14 0 0
+b_hleg 0 r 66 0 22
+b_hshin 0 r 14 0 0
+tail   0 r 6 0 0
+
+# Falls on its side
+clip death 34 hold
+body   0 r 0 0 0 p 0 0 0
+body   8 r -3 0 8 p 0 0 0
+body   15 r -2 0 45 p 0 -1 0
+body   22 r 0 0 84 p 0 -13 0
+body   26 r 0 0 79 p 0 -13 0
+body   34 r 0 0 84 p 0 -13 0
+neck   0 r 26 0 0
+neck   22 r -4 0 0
+neck   34 r -8 0 0
+jaw    0 r -36 0 0
+jaw    34 r -16 0 0
+b_fleg 0 r 0 0 0
+b_fleg 8 r 30 0 0
+b_fleg 22 r 20 0 0
+b_fleg 34 r 14 0 0
+b_fshin 0 r 0 0 0
+b_fshin 8 r -50 0 0
+b_fshin 34 r -20 0 0
+b_hleg 0 r 0 0 0
+b_hleg 34 r -10 0 0
+b_hshin 0 r 0 0 0
+b_hshin 34 r -16 0 0

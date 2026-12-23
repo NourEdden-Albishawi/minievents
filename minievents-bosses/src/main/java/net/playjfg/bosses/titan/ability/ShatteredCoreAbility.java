@@ -109,6 +109,7 @@ public final class ShatteredCoreAbility implements BossAbility {
         fight.freeze(true);
         fight.setInvulnerable(true);
         boss.setGlowing(true);
+        fight.animate("break", Math.max(1, settings.breakTicks));
         boss.getWorld().playSound(center, Sound.ENTITY_WARDEN_ROAR, 3f, 0.5f);
         boss.getWorld().playSound(center, Sound.ENTITY_IRON_GOLEM_DAMAGE, 2f, 0.5f);
         cracks = new Orbit(fight, center, Material.IRON_BLOCK.createBlockData(), 8, 0.6f, 0.6f, 0.6f);
@@ -315,6 +316,7 @@ public final class ShatteredCoreAbility implements BossAbility {
 
     private void stunStart(@NotNull BossFight fight, @NotNull Mob boss) {
         stopRain(fight);
+        fight.animate("stun", 0);
         fight.setHidden(false);
         fight.setInvulnerable(false);
         fight.setDamageMultiplier(Math.max(0, settings.stunDamagePercent) / 100.0);
@@ -370,6 +372,8 @@ public final class ShatteredCoreAbility implements BossAbility {
 
     /** Back to normal fighting, now enraged. */
     private void finish(@NotNull BossFight fight) {
+        fight.stopAnimation("break");
+        fight.stopAnimation("stun");
         fight.setDamageMultiplier(1);
         fight.freeze(false);
         BossesConfig.Enrage enrage = settings.enrage;
@@ -379,6 +383,8 @@ public final class ShatteredCoreAbility implements BossAbility {
 
     @Override
     public void cancel(@NotNull BossFight fight) {
+        fight.stopAnimation("break");
+        fight.stopAnimation("stun");
         Orbit orbit = cracks;
         cracks = null;
         if (orbit != null) orbit.remove();
