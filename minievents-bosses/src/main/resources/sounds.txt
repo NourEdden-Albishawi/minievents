@@ -1,0 +1,164 @@
+# Every sound the bosses can make. They all have a line here, also when only the resource pack has a special one for them.
+#
+# <boss> <name> <sound>:<volume>:<pitch>[:<ticks later>] ...    what players without the resource pack hear
+#
+# With volume 1 a sound can be heard 16 blocks away, with 3 it's 48. In the resource pack they have the same names, see
+# resource-pack/sounds/recipes.txt. Servers can change all of them in the boss's own file, under "sounds".
+
+# ---- Titan
+titan spawn item.mace.smash_ground_heavy:3:0.5 entity.wither.break_block:2:0.5 block.deepslate.break:3:0.5:6 block.heavy_core.place:3:0.5:32
+titan step block.heavy_core.step:1.2:0.6 block.deepslate.step:1.5:0.5
+titan stir block.deepslate.step:0.8:0.5 block.gravel.fall:0.7:0.6
+titan hurt block.netherite_block.hit:1.5:0.7 block.heavy_core.hit:1.5:0.8 item.shield.block:0.7:0.6
+titan crit block.heavy_core.break:2:0.9 item.trident.hit:1.2:0.7 block.bell.use:0.5:1.6
+titan attack item.mace.smash_ground:2:0.6 entity.zombie.attack_iron_door:1:0.5
+titan roar entity.warden.roar:3:0.7 entity.iron_golem.death:1.5:0.5
+titan enrage block.respawn_anchor.charge:3:0.5 entity.lightning_bolt.impact:2:0.6:12 block.heavy_core.break:3:0.5:12
+titan blocked item.shield.block:1.5:0.7 block.netherite_block.hit:1.2:1.2
+titan death entity.wither.break_block:3:0.5 entity.iron_golem.death:3:0.5 item.mace.smash_ground:2:0.6:20 block.heavy_core.place:3:0.5:33 block.heavy_core.place:3:0.6:43 block.bell.use:1:0.5:47 item.mace.smash_ground_heavy:3:0.5:58 block.deepslate.break:2:0.5:80
+titan minion-spawn entity.copper_golem.spawn:1.5:0.6 block.gravel.break:1.5:0.6
+titan minion-attack block.copper.hit:1.2:0.8 entity.player.attack.knockback:1:0.8
+titan minion-hurt entity.copper_golem.hurt:1.2:0.7 block.copper_grate.hit:1:0.7
+titan minion-death entity.copper_golem.death:1.5:0.6 block.copper_bulb.break:1.5:0.6 block.iron_trapdoor.close:1:0.5:23
+titan fighter-slaves block.bell.use:3:0.5 block.bell.resonate:2:0.6 block.respawn_anchor.set_spawn:2:0.5
+titan earthquake entity.warden.sonic_charge:1.5:1.6 block.gravel.fall:2:0.5
+titan earthquake-hit item.mace.smash_ground_heavy:3:0.5 entity.lightning_bolt.impact:2:0.5 entity.wither.break_block:1.5:0.6
+titan titanium-shell item.armor.equip_netherite:3:0.6 block.conduit.activate:1.5:1.6 block.iron_door.close:2:0.5:10
+titan titanium-shell-hit block.bell.use:0.8:1.7 item.shield.block:1.5:1.2
+titan titanium-shell-burst entity.firework_rocket.blast:1.5:0.6 item.trident.throw:1.5:1.5 block.chain.break:1.5:1.4
+titan titanium-shell-end item.shield.break:2:0.6 block.conduit.deactivate:1.5:1.2
+titan magnetic-pull block.respawn_anchor.charge:2:1.6 entity.breeze.inhale:2:0.6 block.chain.fall:2:0.6
+titan magnetic-pull-hit item.mace.smash_ground:2:0.6 block.netherite_block.break:2:0.6 block.beacon.deactivate:1.5:1.6
+titan anchor-throw item.trident.riptide_3:1.5:0.6 block.chain.place:2:0.6 block.chain.fall:2:0.6:8
+titan anchor-throw-hit item.mace.smash_ground_heavy:2.5:0.6 block.heavy_core.place:3:0.5 block.chain.break:1.5:0.5
+titan anchor-throw-back item.trident.return:1.5:0.6 block.chain.step:2:0.8 block.chain.step:2:0.9:4 block.heavy_core.place:2:0.9:10
+titan iron-rain entity.lightning_bolt.thunder:2:0.8 block.bell.resonate:2:0.5
+titan iron-rain-hit block.heavy_core.place:2:0.6 block.netherite_block.fall:2:0.6 item.mace.smash_ground:1.2:0.8
+titan shattered-core entity.warden.sonic_charge:3:1 block.respawn_anchor.ambient:2:0.6
+titan shattered-core-crack block.netherite_block.break:2:0.8 block.amethyst_cluster.break:1.5:0.6
+titan shattered-core-burst entity.dragon_fireball.explode:3:0.6 entity.warden.sonic_boom:3:0.6 entity.wither.break_block:2:0.5
+titan shattered-core-fragment entity.wither.break_block:1.5:0.9 block.respawn_anchor.deplete:2:1.2 block.amethyst_block.break:1.5:0.6
+titan shattered-core-reform block.conduit.activate:2:0.7 block.heavy_core.place:2:0.7:4 block.heavy_core.place:2:0.8:8 block.end_portal_frame.fill:3:0.5:12
+titan spawner block.trial_spawner.place:2:0.7 block.vault.open_shutter:2:0.7 block.amethyst_block.chime:1.5:0.8
+titan ultimate-beaten block.respawn_anchor.deplete:3:0.5 entity.iron_golem.damage:2:0.5 item.mace.smash_ground:2:0.6:7
+titan ultimate-unbeaten item.mace.smash_ground_heavy:3:0.5 block.beacon.activate:3:0.5 block.bell.use:3:0.5
+
+# ---- Frost Warden
+frost_warden spawn block.decorated_pot.shatter:3:0.5 entity.breeze.wind_burst:2:0.6 entity.skeleton_horse.ambient:3:0.5:12
+frost_warden step block.powder_snow.step:1:0.6 block.calcite.step:1:0.6
+frost_warden stir block.amethyst_block.step:0.8:0.6 block.snow.fall:0.6:0.6
+frost_warden hurt block.calcite.break:1.5:1.2 entity.skeleton_horse.hurt:1.2:0.7 block.amethyst_block.hit:1:0.8
+frost_warden crit block.decorated_pot.shatter:1.5:1.2 item.trident.hit:1:0.9 entity.player.hurt_freeze:0.8:0.6
+frost_warden attack item.spear.attack:1.5:0.8 block.calcite.break:1:1.5
+frost_warden roar entity.ghast.scream:3:0.5 entity.vex.charge:2:0.5
+frost_warden enrage entity.breeze.wind_burst:3:0.5 block.decorated_pot.shatter:2:0.6 block.amethyst_block.resonate:3:0.5
+frost_warden blocked block.amethyst_block.hit:2:0.7 item.shield.block:1:1.4
+frost_warden death entity.skeleton_horse.death:3:0.6 item.trident.hit_ground:2:0.6:10 block.amethyst_block.resonate:3:0.5:20 block.decorated_pot.shatter:3:0.5:37 entity.wither.break_block:2:0.9:37 entity.breeze.wind_burst:2:0.5:37 block.amethyst_cluster.break:2:0.6:45
+frost_warden minion-spawn entity.stray.ambient:1.2:0.7 block.powder_snow.break:1.5:0.7
+frost_warden minion-attack item.spear.attack:0.8:1.2 entity.player.attack.knockback:0.8:1.1
+frost_warden minion-hurt entity.wither_skeleton.hurt:0.8:1.2 block.calcite.hit:1:1.1
+frost_warden minion-death entity.stray.death:1:0.8 block.bone_block.break:1.5:0.8:11 block.amethyst_cluster.break:0.8:0.8:11
+frost_warden glacier-spikes entity.illusioner.prepare_blindness:1.5:0.7 entity.breeze.charge:2:0.6
+frost_warden glacier-spikes-mark block.powder_snow.place:1.2:0.6 block.amethyst_block.step:1:0.6
+frost_warden glacier-spikes-hit block.pointed_dripstone.land:2:0.6 block.amethyst_cluster.break:2:0.5 block.calcite.break:2:0.6
+frost_warden ice-rush item.armor.equip_chain:1.5:0.7 entity.breeze.inhale:1.5:1.4
+frost_warden ice-rush-dash item.spear.lunge_3:2:0.7 entity.breeze.slide:2:0.7
+frost_warden ice-rush-slash item.spear.attack:2:0.9 entity.player.attack.crit:1:0.7 block.calcite.break:1:1.3
+frost_warden whiteout entity.breeze.whirl:2:0.5 entity.breeze.idle_air:2:0.6 block.powder_snow.break:2:0.5
+frost_warden whiteout-back entity.vex.charge:1.5:0.6 block.powder_snow.fall:2:0.6
+frost_warden whiteout-strike item.mace.smash_air:2:0.8 block.decorated_pot.shatter:1.5:0.8 entity.player.hurt_freeze:1:0.7
+frost_warden frozen-guard entity.illusioner.cast_spell:2:0.6 entity.skeleton_horse.ambient:2:0.5 block.powder_snow.break:2:0.5
+frost_warden ice-prison entity.breeze.inhale:2:0.8 block.amethyst_block.resonate:2:0.6
+frost_warden ice-prison-close block.amethyst_block.place:2:0.5 block.calcite.place:2:0.5 block.heavy_core.place:1.5:1
+frost_warden ice-prison-break block.decorated_pot.shatter:2:0.8 block.amethyst_cluster.break:2:0.8
+frost_warden frost-breath entity.warden.sniff:2:0.8 entity.horse.breathe:2:0.6
+frost_warden frost-breath-blow entity.breeze.whirl:1.5:0.9 block.powder_snow.fall:1.5:0.8
+frost_warden frostbite block.powder_snow.hit:1:0.9 block.amethyst_block.step:0.6:1.4
+frost_warden melt block.pointed_dripstone.drip_water:1:1 block.lava.extinguish:0.3:1.8
+frost_warden freeze block.amethyst_block.place:1.5:0.5 block.powder_snow.place:1.5:0.6 item.armor.equip_diamond:1.5:0.6
+frost_warden thaw block.decorated_pot.shatter:1:1.4 block.pointed_dripstone.drip_water:1:0.8
+frost_warden absolute-zero entity.warden.sonic_charge:3:1.1 entity.breeze.inhale:3:0.6 block.amethyst_block.resonate:3:0.5
+frost_warden absolute-zero-cold entity.lightning_bolt.impact:3:0.5 block.decorated_pot.shatter:3:0.5 entity.breeze.wind_burst:3:0.5
+frost_warden absolute-zero-wind entity.breeze.whirl:2:0.5 entity.breeze.idle_ground:2:0.5
+frost_warden absolute-zero-break block.decorated_pot.shatter:3:0.6 block.amethyst_cluster.break:3:0.5 entity.wither.break_block:2:0.8
+frost_warden brazier block.campfire.crackle:1.5:0.8
+frost_warden brazier-fuel entity.blaze.shoot:1:0.7 block.campfire.crackle:1.5:0.7
+frost_warden brazier-out entity.generic.extinguish_fire:1.5:0.7 block.candle.extinguish:1.5:0.5
+frost_warden ultimate-beaten block.beacon.deactivate:3:0.6 entity.skeleton_horse.hurt:2:0.5 item.trident.hit_ground:2:0.6:10
+frost_warden ultimate-unbeaten entity.elder_guardian.curse:1.5:0.5 block.decorated_pot.shatter:2:0.5 block.bell.use:3:0.5
+
+# ---- Blood Reaver
+blood_reaver spawn item.mace.smash_ground_heavy:3:0.6 block.mud.break:3:0.5 entity.zoglin.angry:3:0.5:10 entity.warden.heartbeat:3:0.7:20
+blood_reaver step block.mud.step:1.2:0.6 entity.hoglin.step:1:0.6
+blood_reaver stir block.wet_sponge.step:0.8:0.6 entity.slime.squish_small:0.6:0.5
+blood_reaver hurt entity.zoglin.hurt:1.2:0.6 block.slime_block.hit:1.5:0.6 item.axe.strip:0.8:0.8
+blood_reaver crit entity.zoglin.hurt:1.5:0.5 entity.zombie.attack_wooden_door:1:0.7 block.nether_wart.break:2:0.5
+blood_reaver attack item.axe.strip:2:0.6 entity.zombie.attack_wooden_door:1:0.6
+blood_reaver roar entity.zoglin.angry:3:0.5 entity.ravager.celebrate:2:0.5
+blood_reaver enrage entity.hoglin.angry:3:0.6 entity.warden.heartbeat:3:0.8 entity.warden.heartbeat:3:0.9:9 entity.warden.heartbeat:3:1:17 item.trident.hit_ground:2:0.5:14
+blood_reaver death entity.zoglin.death:3:0.5 block.heavy_core.place:2:0.8:13 block.heavy_core.place:2:0.7:21 entity.hoglin.death:2:0.5:22 item.mace.smash_ground_heavy:3:0.5:49 block.mud.break:3:0.5:49 entity.slime.squish:2:0.5:70
+blood_reaver minion-spawn entity.slime.squish:1.5:0.5 entity.husk.ambient:1:0.6
+blood_reaver minion-attack entity.slime.attack:1.2:0.7 entity.player.attack.knockback:0.7:0.8
+blood_reaver minion-hurt entity.slime.hurt:1:0.6 entity.husk.hurt:0.8:0.7
+blood_reaver minion-death entity.husk.death:1:0.6 entity.slime.death:1.5:0.5:12 block.bubble_column.bubble_pop:1.5:0.5:20
+blood_reaver leaping-slam entity.hoglin.angry:1.5:0.7 item.armor.equip_leather:2:0.6
+blood_reaver leaping-slam-jump entity.hoglin.attack:2:0.6 item.trident.riptide_2:1.2:0.6
+blood_reaver leaping-slam-hit item.mace.smash_ground_heavy:3:0.7 entity.wither.break_block:1.5:0.7 block.mud.break:2:0.5
+blood_reaver whirlwind entity.hoglin.angry:2:0.8 item.trident.riptide_3:1.5:0.8
+blood_reaver whirlwind-spin item.trident.throw:1.5:0.7 item.spear.attack:1:0.6
+blood_reaver butchers-combo-dash item.armor.equip_netherite:1.5:0.7 item.trident.riptide_1:1:0.6
+blood_reaver butchers-combo entity.hoglin.attack:2:0.7 entity.hoglin.attack:2:0.75:11 entity.hoglin.attack:2:0.6:22
+blood_reaver butchers-combo-swing item.axe.strip:2:0.6 entity.zombie.attack_wooden_door:0.8:0.8
+blood_reaver butchers-combo-heavy entity.zoglin.angry:2:0.7 block.piston.contract:1.5:0.5
+blood_reaver butchers-combo-hit block.heavy_core.break:3:0.5 entity.zombie.break_wooden_door:1.5:0.6 entity.wither.break_block:1.5:0.8
+blood_reaver axe-throw item.spear.use:2:0.6 entity.witch.throw:2:0.5 entity.hoglin.attack:1.5:0.8
+blood_reaver axe-throw-spin item.spear.attack:1:1.4
+blood_reaver axe-throw-catch item.armor.equip_netherite:1.5:0.8 item.trident.hit_ground:1:1.2
+blood_reaver blood-thralls entity.zoglin.ambient:3:0.5 entity.evoker.cast_spell:1.5:0.5 block.sculk_catalyst.bloom:3:0.5
+blood_reaver frenzy entity.warden.heartbeat:0.8:1.4
+blood_reaver frenzy-lost entity.hoglin.retreat:1.5:0.5 entity.horse.breathe:1.5:0.5
+blood_reaver frenzy-full entity.hoglin.converted_to_zombified:2:0.7 item.trident.hit_ground:2:0.7 entity.warden.heartbeat:3:1.2
+blood_reaver blood-moon block.bell.use:3:0.5 entity.wither.ambient:2:0.5 entity.warden.heartbeat:3:0.7:6 entity.warden.heartbeat:3:0.7:21 block.bell.use:3:0.5:26
+blood_reaver blood-moon-heart entity.warden.heartbeat:2:0.5 block.sculk.charge:1.5:0.5
+blood_reaver ultimate-beaten entity.wither.hurt:2:0.5 block.decorated_pot.shatter:2:0.5 item.mace.smash_ground:2:0.6:12
+blood_reaver ultimate-unbeaten block.bell.use:3:0.5 entity.generic.drink:3:0.5 entity.zoglin.angry:3:0.6:6 entity.zoglin.angry:3:0.5:14
+
+# ---- Beastmaster. "beast-..." is his War Beast, "rider-died" and "beast-died" the one who is left
+beastmaster spawn item.mace.smash_ground_heavy:3:0.6 entity.ravager.roar:3:0.7:10 item.goat_horn.sound.6:3:0.9:26
+beastmaster step entity.hoglin.step:1.2:0.5 block.grass.step:1:0.5
+beastmaster stir block.grass.fall:0.8:0.6 block.leaf_litter.step:1:0.7
+beastmaster hurt entity.vindicator.hurt:1.2:0.8 item.armor.equip_leather:1.5:0.7
+beastmaster crit entity.vindicator.hurt:1.5:0.7 entity.player.attack.strong:1:0.7 item.wolf_armor.crack:1.5:0.7
+beastmaster attack item.spear.attack:1.5:0.8 entity.player.attack.strong:1:0.8
+beastmaster roar entity.ravager.roar:3:0.7 entity.polar_bear.warning:3:0.5
+beastmaster enrage item.mace.smash_ground:2:0.6 entity.hoglin.converted_to_zombified:2:0.5 entity.polar_bear.warning:3:0.5:7
+beastmaster death entity.vindicator.death:2:0.7 item.trident.hit_ground:1.5:0.9:18 item.armor.equip_leather:2:0.5:28 entity.wolf.whine:2:0.6:32 item.mace.smash_ground:2:0.7:40
+beastmaster minion-spawn entity.wolf_angry.growl:1.5:0.8 block.grass.break:1.5:0.7
+beastmaster minion-attack entity.wolf_angry.ambient:1.2:0.9 entity.phantom.bite:1:0.9
+beastmaster minion-hurt entity.wolf_angry.hurt:1:0.8 entity.player.attack.weak:0.8:0.8
+beastmaster minion-death entity.wolf_angry.death:1.2:0.8 block.grass.fall:1.5:0.6:13
+beastmaster beast-hurt entity.polar_bear.hurt:1.5:0.5 block.packed_mud.break:1.5:0.6
+beastmaster beast-attack entity.goat.ram_impact:2:0.6 entity.polar_bear.warning:1.5:0.6
+beastmaster beast-death entity.polar_bear.death:3:0.5 entity.camel.death:2:0.5:6 item.mace.smash_ground_heavy:3:0.5:34 block.packed_mud.break:3:0.5:34 entity.horse.breathe:2:0.5:46
+beastmaster rider-died entity.wolf_big.whine:3:0.5 entity.polar_bear.warning:3:0.6
+beastmaster beast-died entity.pillager.death:3:0.5 entity.vindicator.hurt:2:0.5
+beastmaster trample entity.goat.prepare_ram:2:0.5 entity.polar_bear.warning:1.5:0.7
+beastmaster rampage entity.hoglin.angry:2:0.5 entity.camel.dash:2:0.5
+beastmaster charge entity.horse.breathe:2:0.5 block.grass.break:2:0.6 block.grass.break:2:0.5:8
+beastmaster charge-gallop entity.horse.gallop:2:0.6 entity.hoglin.step:2:0.5
+beastmaster charge-stop block.gravel.break:2:0.6 entity.horse.breathe:2:0.5:8
+beastmaster charge-hit entity.goat.ram_impact:2:0.6 entity.player.attack.knockback:1.5:0.6
+beastmaster roar-breath entity.warden.sniff:2:0.6 entity.horse.breathe:2:0.5
+beastmaster bolt-volley item.crossbow.loading_start:2:0.8 item.crossbow.loading_middle:2:0.8:4 item.crossbow.quick_charge_3:2:0.8:8
+beastmaster bolt-volley-shoot item.crossbow.shoot:2:1.2 item.crossbow.shoot:2:1.4:1 item.trident.throw:1:1.6
+beastmaster bolt-volley-hit entity.arrow.hit:1.5:0.8 block.wood.hit:1.2:0.9
+beastmaster wolf-pack item.goat_horn.sound.5:2:1.3 entity.wolf_big.growl:2:0.8:12
+beastmaster spear-rush item.spear.use:2:0.8 item.armor.equip_leather:1.5:0.8
+beastmaster spear-rush-lunge item.spear.lunge_3:2:0.9 block.grass.step:2:0.6
+beastmaster spear-rush-stab item.spear.hit:2:0.8 item.spear.attack:1.5:0.9
+beastmaster stampede event.raid.horn:3:0.7 entity.horse.gallop:3:0.5:8 entity.horse.gallop:3:0.5:14 entity.horse.gallop:3:0.5:20
+beastmaster stampede-line item.goat_horn.sound.0:2:0.8 entity.horse.angry:2:0.5
+beastmaster stampede-run entity.horse.gallop:3:0.5 entity.hoglin.step:3:0.5
+beastmaster stampede-golden block.note_block.bell:3:1 block.amethyst_block.chime:3:1 entity.goat.ram_impact:2:0.8
+beastmaster ultimate-beaten entity.polar_bear.death:2:0.6 block.note_block.chime:2:0.7 item.mace.smash_ground:2:0.6:9
+beastmaster ultimate-unbeaten event.raid.horn:3:0.6 entity.ravager.celebrate:3:0.5 entity.horse.gallop:3:0.5

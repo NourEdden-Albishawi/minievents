@@ -3,6 +3,7 @@ package net.playjfg.bosses.beastmaster;
 import com.destroystokyo.paper.entity.ai.GoalType;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.playjfg.bosses.beastmaster.ability.BeastFx;
 import net.playjfg.bosses.beastmaster.ability.BoltVolleyAbility;
 import net.playjfg.bosses.beastmaster.ability.RampageAbility;
 import net.playjfg.bosses.beastmaster.ability.RoarAbility;
@@ -11,18 +12,17 @@ import net.playjfg.bosses.beastmaster.ability.StampedeAbility;
 import net.playjfg.bosses.beastmaster.ability.TrampleAbility;
 import net.playjfg.bosses.beastmaster.ability.WolfPackAbility;
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.core.Arena;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossGear;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.BossMoves;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.reward.BossRewardService;
 import org.bukkit.Color;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
@@ -33,11 +33,13 @@ import org.bukkit.entity.Raider;
 import org.bukkit.entity.Ravager;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The Beastmaster fight: a pillager riding a giant ravager, each with its own health.
@@ -175,11 +177,17 @@ public final class BeastmasterEvent extends BossFight {
                 && Bukkit.isOwnedByCurrentRegion(target)) {
             rider.lookAt(target);
         }
-        if (rabid && ticks % 4 == 0) {
-            Location head = beast.getLocation().add(0, beast.getHeight() * 0.8, 0);
-            beast.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, head, 1, beast.getWidth() * 0.4, 0.3, beast.getWidth() * 0.4, 0);
-        }
+        if (rabid && ticks % 5 == 0) steam(beast);
         timedMelee(beast, Math.max(1, config.beast.attackIntervalTicks));
+    }
+
+    /** Its rage boils over. */
+    private void steam(@NotNull Ravager beast) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double wide = beast.getWidth() * 0.5, high = beast.getHeight();
+        Location from = beast.getLocation().add(random.nextDouble(-wide, wide), high * random.nextDouble(0.5, 0.9), random.nextDouble(-wide, wide));
+        fx().fly(from, from.clone().add(random.nextDouble(-0.4, 0.4), random.nextDouble(1, 2), random.nextDouble(-0.4, 0.4)), 14, 0.28f,
+                random.nextInt(3) == 0 ? BeastFx.PALE_DUST : BeastFx.RAGE);
     }
 
     private void tickOnFoot(@NotNull Mob rider, long ticks) {
@@ -226,15 +234,20 @@ public final class BeastmasterEvent extends BossFight {
         rabid = survivor instanceof Ravager;
         animate(survivor, "roar", 0);
         if (rabid) setModelGlow(Color.fromRGB(0xFF5A1E));
+        Location at = survivor.getLocation();
         if (rabid) {
             boost(survivor, Attribute.ATTACK_DAMAGE, bonus.beastDamagePercent);
-            survivor.getWorld().playSound(survivor.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 2f, 0.6f);
+            sound(survivor, "rider-died");
+            BeastFx.blast(this, at, 9, BeastFx.RAGE);
+            ground().cracks(at, 7, 8, 60, BeastFx.DIRT, BeastFx.RAGE);
         } else {
             hold(survivor, config.body.footWeapon);
             survivor.setAggressive(true); // raises the spear
             setAttribute(survivor, Attribute.MOVEMENT_SPEED, speedOf(survivor));
             boost(survivor, Attribute.MOVEMENT_SPEED, bonus.riderSpeedPercent);
-            survivor.getWorld().playSound(survivor.getLocation(), Sound.ENTITY_PILLAGER_CELEBRATE, 2f, 0.7f);
+            sound(survivor, "beast-died");
+            fx().ring(at, 0.8, 6, 9, 0.4f, BeastFx.GREEN);
+            fx().sparks(at.clone().add(0, 1.5, 0), 12, 3, BeastFx.GREEN, BeastFx.GLINT);
         }
         announce(rabid ? bonus.riderDiedMessage : bonus.beastDiedMessage, Placeholder.parsed("beast", config.beast.name));
     }
@@ -249,17 +262,60 @@ public final class BeastmasterEvent extends BossFight {
         }
     }
 
-    // ---- Effects ----
+    // ---- What they look like ----
+
+    @Override
+    protected @NotNull Arena createArena() {
+        return new BeastArena(this);
+    }
+
+    /** The beast jumps into the arena with him on its back. */
+    @Override
+    protected void showArrival(@NotNull Mob mob) {
+        Location at = mob.getLocation();
+        fx().beam(at, 40, 1.8f, 24, BeastFx.GREEN, BeastFx.GLINT);
+        BeastFx.blast(this, at, 10, BeastFx.AMBER);
+        ground().cracks(at, 7, 8, 60, BeastFx.DIRT, BeastFx.AMBER);
+        ground().spikes(at, 3, 7, 8, 2, 40, BeastFx.BONE);
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] chips(@NotNull Mob mob) {
+        return mob instanceof Ravager ? new Look[]{BeastFx.MUD, BeastFx.BONE, BeastFx.ROOTS} : new Look[]{BeastFx.WOOD, BeastFx.MUD};
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] minionChips() {
+        return new Look[]{BeastFx.MUD, BeastFx.BONE};
+    }
+
+    @Override
+    protected void showHit(@NotNull Mob mob, @NotNull Player player) {
+        Location at = player.getLocation();
+        if (mob instanceof Ravager) {
+            fx().burst(at.clone().add(0, 0.3, 0), 6, 1.8, Look.ground(at), BeastFx.DIRT);
+            ground().shake(at, 2, 0.4, 9);
+        } else {
+            Vector way = BossMoves.toward(mob, at);
+            fx().slash(mob.getLocation().add(0, mob.getHeight() * 0.5, 0), way, Math.max(2, way.length()), 0.2, false, BeastFx.GLINT);
+        }
+        fx().sparks(at.clone().add(0, 1, 0), 6, 1.5, BeastFx.GLINT, BeastFx.AMBER);
+    }
 
     @Override
     protected void onDeathEffect(@NotNull Mob mob) {
         boolean beast = mob instanceof Ravager;
-        mob.getWorld().playSound(mob.getLocation(), beast ? Sound.ENTITY_RAVAGER_DEATH : Sound.ENTITY_PILLAGER_DEATH, 2f, 0.6f);
+        Location at = mob.getLocation(), middle = at.clone().add(0, mob.getHeight() * 0.5, 0);
+        fx().beam(at, 40, beast ? 2 : 1.2f, 28, beast ? BeastFx.AMBER : BeastFx.GREEN, BeastFx.GLINT);
+        fx().flash(middle, (float) mob.getHeight(), BeastFx.GLINT);
+        if (beast) {
+            BeastFx.blast(this, at, 11, BeastFx.AMBER);
+            ground().spikes(at, 1.5, 5, 10, 2.2, 50, BeastFx.BONE);
+        } else {
+            fx().ring(at, 0.8, 8, 10, 0.4f, BeastFx.GREEN);
+        }
         if (!config.visuals.deathShatter) return;
-        Location middle = mob.getLocation().add(0, mob.getHeight() * 0.5, 0);
-        Material first = beast ? Material.COARSE_DIRT : Material.DARK_OAK_PLANKS;
-        Material second = beast ? Material.BONE_BLOCK : Material.EMERALD_BLOCK;
-        DisplayFx.debris(this, middle, first.createBlockData(), 14, 3.5);
-        DisplayFx.debris(this, middle, second.createBlockData(), 10, 4.5);
+        if (beast) fx().burst(middle, 24, 5, BeastFx.MUD, BeastFx.BONE, BeastFx.DIRT);
+        else fx().burst(middle, 16, 3.5, BeastFx.WOOD, BeastFx.EMERALD);
     }
 }

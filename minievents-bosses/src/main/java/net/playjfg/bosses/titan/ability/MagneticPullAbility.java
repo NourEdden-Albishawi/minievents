@@ -3,18 +3,19 @@ package net.playjfg.bosses.titan.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.Fx;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Look;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * The boss magnetizes and drags nearby players toward it (harder for iron and netherite armor),
@@ -25,6 +26,8 @@ public final class MagneticPullAbility implements BossAbility {
     private final BossesConfig.MagneticPull settings;
 
     private final double radius;
+    /** How hard each player is pulled. Their armor is only looked at once per cast. */
+    private final Map<UUID, Double> strengths = new HashMap<>();
 
     public MagneticPullAbility(@NotNull BossesConfig.MagneticPull settings) {
         this(settings, settings.radius);
@@ -50,9 +53,11 @@ public final class MagneticPullAbility implements BossAbility {
     public void start(@NotNull BossFight fight) {
         Mob boss = fight.boss();
         if (boss == null) return;
+        strengths.clear();
         fight.freeze(true);
         fight.animate("pull", Math.max(1, settings.windupTicks));
-        boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 2f, 0.5f);
+        // They hang in the air until he slams.
+        fight.ground().rocks(boss.getLocation(), 3, Math.min(9, radius), 9, 2.6, settings.windupTicks + settings.pullTicks - 12);
     }
 
     @Override
@@ -62,15 +67,19 @@ public final class MagneticPullAbility implements BossAbility {
 
         int windup = Math.max(1, settings.windupTicks);
         int pullEnd = windup + Math.max(1, settings.pullTicks);
-        Location core = boss.getLocation().add(0, boss.getHeight() * 0.5, 0);
-
         if (ticks <= pullEnd) {
             boolean pulling = ticks > windup;
-            for (Player player : fight.fighters(radius)) {
-                if (ticks % 2 == 0) Fx.line(player.getLocation().add(0, 1, 0), core, 0.6, Fx.MAGNET);
-                if (pulling) pull(player, boss.getLocation());
+            Location at = boss.getLocation();
+            if (ticks % 8 == 1) fight.fx().ring(at, Math.min(10, radius), 1, 9, 0.22f, TitaniumFx.ENERGY);
+            if (pulling) {
+                for (Player player : fight.fighters(radius)) pull(player, at);
             }
-            if (pulling && ticks % 4 == 0) boss.getWorld().playSound(core, Sound.BLOCK_CHAIN_PLACE, 1.5f, 0.6f);
+            // Everything made of iron flies to him, from where they stand.
+            if (ticks % (pulling ? 2 : 4) == 0) {
+                Location core = at.clone().add(0, boss.getHeight() * 0.5, 0);
+                Look iron = Look.item(new ItemStack(ticks % 3 == 0 ? Material.IRON_INGOT : Material.IRON_NUGGET));
+                for (Player player : fight.targets(radius)) fight.fx().fly(player.getLocation().add(0, 1, 0), core, 7, 0.4f, iron);
+            }
             return false;
         }
 
@@ -92,7 +101,8 @@ public final class MagneticPullAbility implements BossAbility {
         double distance = toward.length();
         if (distance < 2.5) return;
 
-        double strength = settings.strength * (1 + heavyArmorPieces(player) * settings.armorBonusPercent / 100.0);
+        double strength = strengths.computeIfAbsent(player.getUniqueId(),
+                id -> settings.strength * (1 + heavyArmorPieces(player) * settings.armorBonusPercent / 100.0));
         Vector velocity = toward.setY(0).normalize().multiply(strength);
         velocity.setY(Math.max(player.getVelocity().getY(), 0.08)); // a little lift so they don't snag on blocks
         player.setVelocity(velocity);
@@ -111,11 +121,11 @@ public final class MagneticPullAbility implements BossAbility {
 
     private void slam(@NotNull BossFight fight, @NotNull Mob boss) {
         Location at = boss.getLocation();
-        at.getWorld().playSound(at, Sound.ENTITY_IRON_GOLEM_ATTACK, 2f, 0.5f);
-        at.getWorld().playSound(at, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.7f);
-        at.getWorld().spawnParticle(Particle.EXPLOSION, at, 2, 0.8, 0.2, 0.8, 0);
-        at.getWorld().spawnParticle(Particle.BLOCK, at, 40, 2, 0.2, 2, at.clone().subtract(0, 1, 0).getBlock().getBlockData());
-        DisplayFx.debris(fight, at, Material.IRON_BLOCK.createBlockData(), 10, 2.5);
+        fight.sound("magnetic-pull-hit", at);
+        fight.fx().flash(at.clone().add(0, 0.5, 0), 2, TitaniumFx.LIGHT, TitaniumFx.ENERGY);
+        fight.fx().burst(at.clone().add(0, 0.4, 0), 14, 3.5, 2.5, Look.ground(at), TitaniumFx.IRON);
+        fight.ground().wave(at, 1.5, settings.slamRadius + 1.5, 0.9, 0.9, 40);
+        fight.ground().cracks(at, 6, settings.slamRadius, 30, TitaniumFx.CRACK, TitaniumFx.ENERGY);
 
         for (Player player : fight.fighters(settings.slamRadius)) {
             fight.hurt(player, settings.slamDamage);

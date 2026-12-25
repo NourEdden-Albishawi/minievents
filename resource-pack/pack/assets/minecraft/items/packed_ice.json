@@ -1,0 +1,6 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"bosses:menu_icon": "frost_warden"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/menu/frost_warden"},
+"on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:block/packed_ice"
+  }}}

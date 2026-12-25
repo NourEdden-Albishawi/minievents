@@ -5,8 +5,6 @@ import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.warden.Frostbite;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -59,7 +57,7 @@ public final class IceRushAbility implements BossAbility {
         fight.holdTarget(true); // no normal hits in between
         fight.animate("rush", 0);
         boss.getPathfinder().stopPathfinding();
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_BREEZE_CHARGE, 2f, 0.7f);
+        fight.fx().ring(boss.getLocation(), 5, 0.8, Math.max(3, settings.windupTicks), 0.35f, IceFx.LIGHT);
     }
 
     @Override
@@ -82,7 +80,8 @@ public final class IceRushAbility implements BossAbility {
             case WINDUP -> {
                 if (phaseTicks >= settings.windupTicks) {
                     enter(Phase.DASH);
-                    boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_BREEZE_JUMP, 2f, 0.6f);
+                    fight.sound("ice-rush-dash", boss.getLocation());
+                    fight.fx().puff(boss.getLocation().add(0, 0.4, 0), 8, 1.8, 0.7f, IceFx.SNOW, IceFx.ICE);
                 }
             }
             case DASH -> {
@@ -93,7 +92,10 @@ public final class IceRushAbility implements BossAbility {
                     // Never faster than the space left, so it doesn't overshoot.
                     double speed = Math.min(Math.clamp(settings.dashSpeed, 0.1, 3), distance - 1.5);
                     boss.setVelocity(toward.multiply(speed).setY(boss.getVelocity().getY()));
-                    boss.getWorld().spawnParticle(Particle.SNOWFLAKE, boss.getLocation().add(0, 1, 0), 12, 0.6, 1, 0.6, 0.05);
+                    // He slides on a trail of ice.
+                    fight.ground().cover(boss.getLocation(), 1.2, 26, 4, IceFx.PACKED, IceFx.BLUE, IceFx.ICE);
+                    fight.fx().puff(boss.getLocation().add(0, 0.6, 0), 2, 0.9, 0.5f, IceFx.SNOW);
+                    if (phaseTicks % 3 == 0) fight.ground().spikes(boss.getLocation(), 1, 2, 2, 1, 12, IceFx.PACKED, IceFx.BLUE);
                 }
             }
             case SLASH -> {
@@ -124,8 +126,15 @@ public final class IceRushAbility implements BossAbility {
         Vector facing = at.getDirection().setY(0);
         boss.swingMainHand();
         fight.animate(slashesDone % 2 == 1 ? "slash_a" : "slash_b", 0);
-        at.getWorld().playSound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.5f, last ? 0.5f : 0.8f);
-        at.getWorld().spawnParticle(Particle.SWEEP_ATTACK, at.clone().add(facing.clone().multiply(2)).add(0, 1.5, 0), 3, 0.6, 0.3, 0.6, 0);
+        Location chest = at.clone().add(0, boss.getHeight() * 0.45, 0);
+        boolean turned = slashesDone % 2 == 0;
+        fight.sound("ice-rush-slash", at, last ? 0.8 : 1);
+        fight.fx().slash(chest, facing, settings.reach * 0.75, last ? 0.9 : 0.3, turned, last ? IceFx.WHITE : IceFx.GLASS);
+        if (last) {
+            Location end = at.clone().add(facing.clone().normalize().multiply(settings.reach * 0.6));
+            fight.ground().spikes(end, 0, 2, 6, 1.8, 14, IceFx.PACKED, IceFx.BLUE);
+            fight.fx().burst(end.add(0, 0.5, 0), 6, 2, IceFx.PACKED, IceFx.ICE);
+        }
         for (Player player : fight.fighters(settings.reach)) {
             Vector to = player.getLocation().toVector().subtract(at.toVector()).setY(0);
             if (to.lengthSquared() > 1 && to.dot(facing) < 0) continue; // behind it

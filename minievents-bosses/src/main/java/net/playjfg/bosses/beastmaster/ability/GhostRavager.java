@@ -2,24 +2,24 @@ package net.playjfg.bosses.beastmaster.ability;
 
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossMoves;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Pose;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Ravager;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** One ravager of a stampede. It runs down its lane and vanishes. Only a golden one can be hit, and one hit is enough. */
 final class GhostRavager {
@@ -27,6 +27,7 @@ final class GhostRavager {
     /** Ticks without getting anywhere before it vanishes. */
     private static final int STUCK_TICKS = 4;
 
+    private final BossFight fight;
     private final Ravager mob;
     private final @Nullable BlockDisplay marker;
     private final Lane lane;
@@ -35,7 +36,8 @@ final class GhostRavager {
     private int stuck;
     private double reached;
 
-    private GhostRavager(@NotNull Ravager mob, @Nullable BlockDisplay marker, @NotNull Lane lane, boolean golden) {
+    private GhostRavager(@NotNull BossFight fight, @NotNull Ravager mob, @Nullable BlockDisplay marker, @NotNull Lane lane, boolean golden) {
+        this.fight = fight;
         this.mob = mob;
         this.marker = marker;
         this.lane = lane;
@@ -67,10 +69,11 @@ final class GhostRavager {
             d.setBlock(Material.GOLD_BLOCK.createBlockData());
             d.setGlowing(true);
             d.setGlowColorOverride(Color.fromRGB(0xFFC933));
-            d.setTransformation(DisplayFx.cube(0, 0, 0, (float) size, 0));
+            d.setTransformation(Pose.standing(0, 0, 0, (float) size, (float) size, (float) size, new Quaternionf()));
         });
         if (marker != null) mob.addPassenger(marker);
-        return new GhostRavager(mob, marker, lane, golden);
+        fight.ground().cracks(at, 4, 2.4, 30, BeastFx.DIRT, golden ? BeastFx.AMBER : BeastFx.SPIRIT);
+        return new GhostRavager(fight, mob, marker, lane, golden);
     }
 
     /** A player hit this golden one. */
@@ -80,7 +83,7 @@ final class GhostRavager {
 
     /** Waits at the start of its lane. */
     void idle() {
-        smoke(2);
+        mist(1);
     }
 
     /** @return true once it's at the end of its lane or can't go on */
@@ -94,7 +97,8 @@ final class GhostRavager {
         if (left <= 0.3 || stuck >= STUCK_TICKS || runTicks > lane.length() / speed + 20) return true;
         BossMoves.face(mob, lane.direction());
         mob.setVelocity(lane.direction().multiply(Math.min(speed, left)).setY(mob.getVelocity().getY()));
-        smoke(3);
+        if (runTicks % (fight.isCrowded() ? 4 : 2) == 0) mist(1);
+        if (runTicks % 4 == 1) fight.ground().shake(mob.getLocation(), 1.6, 0.4, 2);
         return false;
     }
 
@@ -108,7 +112,7 @@ final class GhostRavager {
             if (Math.abs(player.getY() - at.getY()) > 3 || !hit.add(player.getUniqueId())) continue;
             fight.hurt(player, damage);
             if (knockback > 0) player.setVelocity(lane.direction().multiply(knockback).setY(0.4));
-            at.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ATTACK, 1.5f, 1.2f);
+            fight.sound("charge-hit", player.getLocation(), 1.15);
         }
     }
 
@@ -120,14 +124,24 @@ final class GhostRavager {
     void vanish(@NotNull BossFight fight) {
         if (marker != null) fight.removeLater(marker, 0);
         if (wasStruck()) return;
-        if (Bukkit.isOwnedByCurrentRegion(mob)) smoke(20);
+        if (Bukkit.isOwnedByCurrentRegion(mob)) {
+            Location middle = mob.getLocation().add(0, mob.getHeight() / 2, 0);
+            fight.fx().puff(middle, 7, mob.getWidth() * 0.8, 0.9f, look(), BeastFx.PALE_DUST);
+        }
         fight.removeLater(mob, 0);
     }
 
-    private void smoke(int count) {
-        double spread = mob.getWidth() / 3;
-        Location middle = mob.getLocation().add(0, mob.getHeight() / 2, 0);
-        if (golden) middle.getWorld().spawnParticle(Particle.WAX_ON, middle, count, spread, spread, spread, 0);
-        else middle.getWorld().spawnParticle(Particle.SOUL, middle, count, spread, spread, spread, 0.01);
+    private @NotNull Look look() {
+        return golden ? BeastFx.GOLD : BeastFx.SPIRIT;
+    }
+
+    /** Pieces of its spirit rise from it and stay behind. */
+    private void mist(int count) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double wide = mob.getWidth() / 2, high = mob.getHeight();
+        for (int i = 0; i < count; i++) {
+            Location from = mob.getLocation().add(random.nextDouble(-wide, wide), high * random.nextDouble(0.3, 1), random.nextDouble(-wide, wide));
+            fight.fx().fly(from, from.clone().add(0, random.nextDouble(0.6, 1.5), 0), 11, (float) random.nextDouble(0.25, 0.5), look());
+        }
     }
 }

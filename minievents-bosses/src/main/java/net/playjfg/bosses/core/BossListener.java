@@ -24,6 +24,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -52,7 +53,7 @@ public final class BossListener implements Listener {
             fight.handleDamage(event);
             return;
         }
-        if (!(entity instanceof LivingEntity living)) return;
+        if (!(entity instanceof LivingEntity living) || entity instanceof Player || entity.getPersistentDataContainer().isEmpty()) return;
 
         if (has(entity, BossFight.OBJECT_TAG)) {
             // Breakable objects only take damage from players.
@@ -77,7 +78,7 @@ public final class BossListener implements Listener {
         }
         refreshNameLater(living);
         BossFight owner = fightBehind(entity);
-        if (owner != null) owner.showMinionHurt(entity);
+        if (owner != null) owner.showMinionHurt(living);
     }
 
     /**
@@ -86,7 +87,7 @@ public final class BossListener implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLethalHit(EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof LivingEntity living) || !isBossEntity(living)) return;
+        if (!(event.getEntity() instanceof LivingEntity living) || living instanceof Player || !isBossEntity(living)) return;
         if (event.getFinalDamage() < living.getHealth()) return;
         living.customName(null);
         living.setCustomNameVisible(false);
@@ -108,7 +109,7 @@ public final class BossListener implements Listener {
         Entity damager = event.getDamager();
         BossFight fight = registry.fightOf(damager);
         if (fight != null) {
-            fight.handleHit(player);
+            fight.handleHit(player, damager);
         } else if (has(damager, BossFight.MINION_TAG)) {
             fight = fightBehind(damager);
             if (fight != null) {
@@ -181,7 +182,8 @@ public final class BossListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onHeal(EntityRegainHealthEvent event) {
-        if (event.getEntity() instanceof LivingEntity living && has(living, BossFight.MINION_TAG)) refreshNameLater(living);
+        // Almost always a player.
+        if (event.getEntity() instanceof LivingEntity living && !(living instanceof Player) && has(living, BossFight.MINION_TAG)) refreshNameLater(living);
     }
 
     /** Covers lava, fire blocks, sunlight, Fire Aspect and Flame arrows: no flames on bosses or minions at all. */
@@ -199,10 +201,13 @@ public final class BossListener implements Listener {
         event.getDrops().clear();
         event.setDroppedExp(0);
 
-        // Minions drop crafting items, but only to players.
-        if (!has(entity, BossFight.MINION_TAG) || entity.getKiller() == null) return;
+        if (!has(entity, BossFight.MINION_TAG)) return;
         BossModule module = registry.moduleOf(entity);
-        if (module != null) event.getDrops().addAll(module.minionDrops());
+        if (module == null) return;
+        BossFight owner = module.activeFight();
+        if (owner != null) owner.showMinionDeath(entity);
+        // Minions drop crafting items, but only to players.
+        if (entity.getKiller() != null) event.getDrops().addAll(module.minionDrops());
     }
 
     private @Nullable BossFight fightBehind(@NotNull Entity entity) {
@@ -230,12 +235,15 @@ public final class BossListener implements Listener {
         }, null);
     }
 
+    /** These run for every mob on the server, and almost none of them has any tags at all. */
     private static boolean isBossEntity(@NotNull Entity entity) {
-        return has(entity, BossFight.BOSS_TAG) || has(entity, BossFight.SPAWNED_TAG);
+        PersistentDataContainer tags = entity.getPersistentDataContainer();
+        return !tags.isEmpty() && (tags.has(BossFight.BOSS_TAG) || tags.has(BossFight.SPAWNED_TAG));
     }
 
     private static boolean has(@NotNull Entity entity, @NotNull NamespacedKey tag) {
-        return entity.getPersistentDataContainer().has(tag);
+        PersistentDataContainer tags = entity.getPersistentDataContainer();
+        return !tags.isEmpty() && tags.has(tag);
     }
 
     private static @Nullable Player playerBehind(@NotNull Entity damager) {

@@ -1,4 +1,4 @@
-name: KOTH
+name: MinieventsKoTH
 version: '${version}'
 main: net.playjfg.koth.KothPlugin
 api-version: '26.2'

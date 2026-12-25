@@ -17,6 +17,7 @@ cube hips  gold   -7.5 18 -4.5  15 2 9
 cube torso dark   -7 19 -4   14 6 8
 cube torso plate  -12 24 -7  24 12 13
 cube torso plate  -11 28 -9  22 8 3
+cube torso glow   -11 28 -9.06  22 8 3  circuit:n
 cube torso plate  -5 21 -6   10 4 3
 cube torso dark   -5 26 -9.6  10 9 2
 cube torso glow   -3 28 -10.4  6 5 2
@@ -41,6 +42,7 @@ cube head  bone   -10.5 48 -3.4  2 3 2
 
 cube r_arm dark   14 20 -3   6 11 6
 cube r_arm plate  11.5 29 -6.5  12 9 13
+cube r_arm glow   11.5 29 -6.5  12.06 9 13  runes:e
 cube r_arm gold   11 28 -7   13 2 14
 cube r_arm plate  13 37.5 -4.5  9 2.5 9
 cube r_arm bone   15.5 40 -1.5  3 4 3
@@ -63,6 +65,7 @@ cube r_shin dark  1 0 -7     9 3 12
 cube r_shin plate 1.5 0.5 -8  8 3 3
 
 cube anchor dark  -1.5 14 10  3 26 3
+cube anchor glow  -1.5 15 10  3 18 3.06  runes:s
 cube anchor gold  -8 34 10.5  16 2.5 2
 cube anchor dark  -3 40 10.5  6 2 2
 cube anchor dark  -3 42 10.5  2 3 2
@@ -129,79 +132,241 @@ l_fore 0 r 34 0 0
 l_fore 16 r 12 0 0
 l_fore 32 r 34 0 0
 
-# His normal hit. The damage lands as it starts, so it swings right away.
-clip attack 14 once
-torso  0 r -4 -22 0
-torso  3 r -20 26 0
-torso  14 r -6 4 0
-r_arm  0 r 150 0 10
-r_arm  3 r 52 0 -14
-r_arm  7 r 38 0 -10
-r_arm  14 r 8 0 6
-r_fore 0 r 40 0 0
-r_fore 3 r 8 0 0
-r_fore 14 r 16 0 0
-l_arm  0 r -10 0 -20
-l_arm  3 r -34 0 -26
-l_arm  14 r 6 0 -8
-
-# Both fists into the ground
-clip slam 40 once 20
-hips   0 p 0 0 0
-hips   16 p 0 1.5 0
-hips   20 p 0 -1.5 0
-hips   30 p 0 -1 0
-hips   40 p 0 0 0
-torso  0 r -4 0 0
-torso  15 r 20 0 0
-torso  20 r -58 0 0
-torso  30 r -50 0 0
-torso  40 r -4 0 0
-head   0 r 0 0 0
-head   15 r 14 0 0
-head   20 r 26 0 0
-head   40 r 0 0 0
-b_arm  0 r 8 0 8
-b_arm  15 r 188 0 6
-b_arm  20 r 98 0 -4
-b_arm  30 r 92 0 -2
-b_arm  40 r 6 0 8
-b_fore 0 r 14 0 0
-b_fore 15 r 48 0 0
-b_fore 20 r 6 0 0
-b_fore 40 r 14 0 0
-b_leg  0 r 3 0 3
-b_leg  16 r -4 0 4
-b_leg  20 r 52 0 10
-b_leg  30 r 46 0 10
-b_leg  40 r 3 0 3
-b_shin 0 r -3 0 0
-b_shin 20 r -78 0 0
-b_shin 30 r -70 0 0
-b_shin 40 r -3 0 0
-
-# Right after the pull: a quick double punch down
-clip pound 18 once
-hips   0 p 0 0 0
-hips   3 p 0 -0.8 0
+# His normal hits, taken in turns. The damage lands as they start, so there's hardly any wind-up.
+# A fist like a hammer, with his whole weight behind it
+clip attack 18 once
+hips   0 p 0 0.6 1
+hips   2 p 0 0.6 1
+hips   4 p 0 -1.6 -4
+hips   9 p 0 -1.4 -4
 hips   18 p 0 0 0
-torso  0 r 10 0 0
-torso  3 r -44 0 0
-torso  8 r -38 0 0
+torso  0 r 12 -26 0
+torso  2 r 12 -26 0
+torso  4 r -34 22 0
+torso  7 r -40 27 0
+torso  10 r -36 24 0
 torso  18 r -4 0 0
-b_arm  0 r 130 0 4
-b_arm  3 r 84 0 -8
-b_arm  8 r 76 0 -6
-b_arm  18 r 6 0 8
-b_fore 0 r 30 0 0
-b_fore 3 r 8 0 0
-b_fore 18 r 14 0 0
-b_leg  0 r 3 0 3
-b_leg  3 r 40 0 8
-b_leg  18 r 3 0 3
+head   0 r 6 14 0
+head   2 r 6 14 0
+head   4 r 24 -16 0
+head   10 r 22 -14 0
+head   18 r 0 0 0
+r_arm  0 r 172 0 16
+r_arm  2 r 172 0 16
+r_arm  4 r 74 0 -10
+r_arm  7 r 58 0 -14
+r_arm  10 r 60 0 -12
+r_arm  18 r 6 0 8
+r_fore 0 r 66 0 0
+r_fore 2 r 66 0 0
+r_fore 4 r 4 0 0
+r_fore 18 r 14 0 0
+l_arm  0 r 34 0 -14
+l_arm  2 r 34 0 -14
+l_arm  4 r -40 0 -32
+l_arm  10 r -36 0 -30
+l_arm  18 r 6 0 -8
+l_leg  0 r 4 0 -3
+l_leg  2 r 20 0 -3
+l_leg  4 r 36 0 -4
+l_leg  10 r 34 0 -4
+l_leg  18 r 3 0 -3
+l_shin 0 r -6 0 0
+l_shin 2 r -40 0 0
+l_shin 4 r -36 0 0
+l_shin 10 r -34 0 0
+l_shin 18 r -3 0 0
+r_leg  0 r 3 0 3
+r_leg  4 r -14 0 5
+r_leg  10 r -14 0 5
+r_leg  18 r 3 0 3
+r_shin 0 r -3 0 0
+r_shin 4 r -4 0 0
+r_shin 18 r -3 0 0
+
+# The other arm sweeps everything in front of him away
+clip attack_b 18 once
+hips   0 r 0 14 0 p 0 0 1
+hips   2 r 0 14 0 p 0 0 1
+hips   4 r 0 -12 0 p 0 -0.6 -3
+hips   10 r 0 -14 0 p 0 -0.6 -3
+hips   18 r 0 0 0 p 0 0 0
+torso  0 r -2 40 0
+torso  2 r -2 40 0
+torso  4 r -18 -30 0
+torso  7 r -18 -46 0
+torso  10 r -16 -42 0
+torso  18 r -4 0 0
+head   0 r 4 -40 0
+head   2 r 4 -40 0
+head   4 r 8 30 0
+head   7 r 8 44 0
+head   18 r 0 0 0
+l_arm  0 r 46 0 -88
+l_arm  2 r 46 0 -88
+l_arm  4 r 82 0 -26
+l_arm  7 r 76 0 18
+l_arm  10 r 70 0 16
+l_arm  18 r 6 0 -8
+l_fore 0 r 44 0 0
+l_fore 2 r 44 0 0
+l_fore 4 r 6 0 0
+l_fore 7 r 26 0 0
+l_fore 18 r 14 0 0
+r_arm  0 r 26 0 20
+r_arm  2 r 26 0 20
+r_arm  4 r -30 0 36
+r_arm  10 r -28 0 34
+r_arm  18 r 6 0 8
+r_fore 0 r 40 0 0
+r_fore 4 r 30 0 0
+r_fore 18 r 14 0 0
+
+# Lifts a foot and stamps on you
+clip attack_c 19 once
+hips   0 r 0 0 -6 p -1.6 0 1
+hips   2 r 0 0 -6 p -1.6 0 1
+hips   4 r 0 0 2 p 0 -1.6 -3
+hips   10 r 0 0 0 p 0 -1.4 -3
+hips   19 r 0 0 0 p 0 0 0
+torso  0 r 16 0 8
+torso  2 r 16 0 8
+torso  4 r -32 0 -2
+torso  7 r -36 0 0
+torso  10 r -30 0 0
+torso  19 r -4 0 0
+head   0 r -4 0 0
+head   2 r -4 0 0
+head   4 r 24 0 0
+head   10 r 22 0 0
+head   19 r 0 0 0
+r_leg  0 r 104 0 6
+r_leg  2 r 104 0 6
+r_leg  4 r 32 0 5
+r_leg  10 r 30 0 5
+r_leg  19 r 3 0 3
+r_shin 0 r -74 0 0
+r_shin 2 r -74 0 0
+r_shin 4 r -32 0 0
+r_shin 10 r -30 0 0
+r_shin 19 r -3 0 0
+l_leg  0 r 0 0 0
+l_leg  4 r -6 0 -4
+l_leg  10 r -6 0 -4
+l_leg  19 r 3 0 -3
+l_shin 0 r -3 0 0
+l_shin 4 r -16 0 0
+l_shin 10 r -14 0 0
+l_shin 19 r -3 0 0
+b_arm  0 r -14 0 56
+b_arm  2 r -14 0 56
+b_arm  4 r 34 0 40
+b_arm  10 r 24 0 34
+b_arm  19 r 6 0 8
+b_fore 0 r 56 0 0
+b_fore 2 r 56 0 0
+b_fore 4 r 14 0 0
+b_fore 19 r 14 0 0
+
+# Earthquake: both fists far over his head, then down on one knee with them
+clip slam 42 once 20
+hips   0 p 0 0 0
+hips   6 p 0 -1.4 0
+hips   14 p 0 1 1
+hips   17 p 0 1.2 1.4
+hips   20 p 0 -2.4 -3
+hips   30 p 0 -2.2 -3
+hips   42 p 0 0 0
+torso  0 r -4 0 0
+torso  6 r -26 0 0
+torso  14 r 22 0 0
+torso  17 r 27 0 0
+torso  20 r -58 0 0
+torso  22 r -64 0 0
+torso  30 r -54 0 0
+torso  42 r -4 0 0
+head   0 r 0 0 0
+head   6 r 10 0 0
+head   14 r 20 0 0
+head   17 r 22 0 0
+head   20 r 30 0 0
+head   30 r 34 0 0
+head   42 r 0 0 0
+b_arm  0 r 8 0 8
+b_arm  6 r -44 0 24
+b_arm  14 r 182 0 10
+b_arm  17 r 196 0 2
+b_arm  20 r 100 0 -8
+b_arm  30 r 94 0 -6
+b_arm  42 r 6 0 8
+b_fore 0 r 14 0 0
+b_fore 6 r 40 0 0
+b_fore 14 r 30 0 0
+b_fore 17 r 58 0 0
+b_fore 20 r 4 0 0
+b_fore 42 r 14 0 0
+r_leg  0 r 3 0 3
+r_leg  6 r 26 0 5
+r_leg  14 r -4 0 4
+r_leg  17 r -6 0 4
+r_leg  20 r 74 0 9
+r_leg  30 r 70 0 9
+r_leg  42 r 3 0 3
+r_shin 0 r -3 0 0
+r_shin 6 r -44 0 0
+r_shin 14 r 0 0 0
+r_shin 20 r -78 0 0
+r_shin 30 r -74 0 0
+r_shin 42 r -3 0 0
+l_leg  0 r 3 0 -3
+l_leg  6 r 26 0 -5
+l_leg  14 r -4 0 -4
+l_leg  17 r -6 0 -4
+l_leg  20 r 4 0 -6
+l_leg  30 r 4 0 -6
+l_leg  42 r 3 0 -3
+l_shin 0 r -3 0 0
+l_shin 6 r -44 0 0
+l_shin 14 r 0 0 0
+l_shin 20 r -70 0 0
+l_shin 30 r -68 0 0
+l_shin 42 r -3 0 0
+
+# Right after the pull: claps both fists together on everyone he pulled in
+clip pound 19 once
+hips   0 p 0 0.4 1
+hips   2 p 0 0.4 1
+hips   4 p 0 -1.2 -3
+hips   10 p 0 -1 -3
+hips   19 p 0 0 0
+torso  0 r 18 0 0
+torso  2 r 18 0 0
+torso  4 r -30 0 0
+torso  7 r -36 0 0
+torso  10 r -30 0 0
+torso  19 r -4 0 0
+head   0 r 4 0 0
+head   4 r 22 0 0
+head   10 r 20 0 0
+head   19 r 0 0 0
+b_arm  0 r 54 0 84
+b_arm  2 r 54 0 84
+b_arm  4 r 84 0 -16
+b_arm  6 r 80 0 -8
+b_arm  10 r 74 0 -12
+b_arm  19 r 6 0 8
+b_fore 0 r 24 0 0
+b_fore 2 r 24 0 0
+b_fore 4 r 10 0 0
+b_fore 19 r 14 0 0
+b_leg  0 r 3 0 5
+b_leg  4 r 22 0 9
+b_leg  10 r 20 0 9
+b_leg  19 r 3 0 3
 b_shin 0 r -3 0 0
-b_shin 3 r -58 0 0
-b_shin 18 r -3 0 0
+b_shin 4 r -40 0 0
+b_shin 10 r -36 0 0
+b_shin 19 r -3 0 0
 
 # Calls the slaves with a raised fist
 clip summon 34 once
@@ -264,24 +429,40 @@ b_leg  0 r 3 0 3
 b_leg  14 r 6 0 12
 b_leg  34 r 6 0 12
 
-# Anchor Throw: it leaves his back, and he holds the chain until it returns
-clip throw 24 hold
+# Anchor Throw: swings it up from far behind him. It leaves his back, and he holds the chain until it returns
+clip throw 26 hold
 anchor 0 s 0
-anchor 24 s 0
-torso  0 r 8 -38 0
-torso  4 r -24 34 0
-torso  14 r -8 16 0
-torso  24 r -8 12 0
-r_arm  0 r 170 0 20
-r_arm  4 r 84 0 -6
-r_arm  14 r 72 0 0
-r_arm  24 r 72 0 0
-r_fore 0 r 50 0 0
-r_fore 4 r 0 0 0
-r_fore 24 r 12 0 0
-l_arm  0 r 50 0 -10
-l_arm  4 r -30 0 -30
-l_arm  24 r -8 0 -20
+anchor 26 s 0
+hips   0 r 0 -14 0 p 0 -1 2
+hips   2 r 0 -14 0 p 0 -1 2
+hips   5 r 0 12 0 p 0 0.8 -3
+hips   26 r 0 6 0 p 0 0 0
+torso  0 r -30 -30 0
+torso  2 r -30 -30 0
+torso  5 r 20 24 0
+torso  8 r 24 28 0
+torso  16 r -8 12 0
+torso  26 r -8 10 0
+head   0 r 30 26 0
+head   2 r 30 26 0
+head   5 r 18 -20 0
+head   16 r 8 -12 0
+head   26 r 6 -10 0
+r_arm  0 r -58 0 18
+r_arm  2 r -58 0 18
+r_arm  5 r 146 0 6
+r_arm  8 r 168 0 8
+r_arm  16 r 84 0 0
+r_arm  26 r 74 0 0
+r_fore 0 r 8 0 0
+r_fore 5 r 4 0 0
+r_fore 16 r 24 0 0
+r_fore 26 r 14 0 0
+l_arm  0 r 60 0 -16
+l_arm  2 r 60 0 -16
+l_arm  5 r -34 0 -36
+l_arm  16 r -12 0 -24
+l_arm  26 r -8 0 -20
 
 # Shattered Core: shakes until he breaks apart
 clip break 40 hold 40
@@ -387,40 +568,110 @@ b_shin 14 r -98 0 0
 b_shin 32 r -3 0 0
 b_shin 40 r -3 0 0
 
-# Falls to his knees, then onto his face
-clip death 50 hold
+# His power fails. He drops to his knees, both arms break off, the head rolls away, and at last the rest falls on its face.
+clip death 66 hold
 hips   0 r 0 0 0 p 0 0 0
-hips   10 r 6 0 4 p 0 -1 2
-hips   20 r -4 0 0 p 0 -1 0
-hips   28 r -8 0 0 p 0 -1 0
-hips   38 r -82 0 0 p 0 -5 -6
-hips   50 r -82 0 0 p 0 -5.5 -6
+hips   5 r 6 0 3 p 0 0 2
+hips   12 r 3 0 -4 p 0 0.4 4
+hips   20 r 0 0 0 p 0 -3 3
+hips   23 r 0 0 0 p 0 -2 3
+hips   26 r 0 0 0 p 0 -3 3
+hips   66 r 0 0 0 p 0 -3 3
+r_leg  0 r 3 0 3
+r_leg  5 r -6 0 4
+r_leg  12 r 20 0 4
+r_leg  20 r 12 0 7
+r_leg  66 r 12 0 7
+l_leg  0 r 3 0 -3
+l_leg  5 r 14 0 -4
+l_leg  12 r -4 0 -4
+l_leg  20 r 12 0 -7
+l_leg  66 r 12 0 -7
+r_shin 0 r -3 0 0
+r_shin 5 r -6 0 0
+r_shin 12 r -30 0 0
+r_shin 20 r -92 0 0
+r_shin 66 r -92 0 0
+l_shin 0 r -3 0 0
+l_shin 5 r -24 0 0
+l_shin 12 r -6 0 0
+l_shin 20 r -92 0 0
+l_shin 66 r -92 0 0
 torso  0 r -4 0 0
-torso  10 r 16 10 0
-torso  20 r -26 0 0
-torso  28 r -20 0 0
-torso  38 r -4 0 0
-torso  50 r -4 0 0
+torso  5 r 20 10 0
+torso  12 r 10 -12 4
+torso  20 r -30 0 0
+torso  23 r -20 0 0
+torso  27 r -26 0 -4
+torso  36 r -24 0 5
+torso  44 r -28 0 0
+torso  48 r -28 0 0 p 0 0 0
+torso 54 r -58 0 3 p 0 -4 -7
+torso 58 r -88 2 4 p 1 -6.9 -12
+torso 61 r -83 2 3 p 1 -6 -12.5
+torso 64 r -88 2 4 p 1 -6.9 -13
+torso 66 r -88 2 4 p 1 -6.9 -13
 head   0 r 0 0 0
-head   10 r 20 -10 0
-head   20 r -30 0 0
-head   28 r -10 0 0
-head   38 r 10 20 0
-head   50 r 6 26 0
-b_arm  0 r 6 0 8
-b_arm  10 r -20 0 40
-b_arm  20 r 20 0 10
-b_arm  38 r 162 0 30
-b_arm  50 r 162 0 34
-b_fore 0 r 14 0 0
-b_fore 50 r 14 0 0
-b_leg  0 r 3 0 3
-b_leg  20 r 6 0 6
-b_leg  28 r 8 0 6
-b_leg  38 r 0 0 6
-b_leg  50 r 0 0 6
-b_shin 0 r -3 0 0
-b_shin 20 r -86 0 0
-b_shin 28 r -84 0 0
-b_shin 38 r -6 0 0
-b_shin 50 r -4 0 0
+head   5 r 30 -14 0
+head   12 r 24 18 0
+head   20 r -34 0 0
+head   23 r -20 0 6
+head   30 r -30 0 -8
+head   38 r -36 0 6 p 0 0 0
+head 40 r -32 1.6 3.1 p 0.9 3 -6.1
+head 44 r -68 0 14 p 1 -2.1 -18.5
+head 47 r -92.8 92.6 -67.4 p 2 -8.3 -25.2
+head 50 r -142.7 12 7.6 p 4.3 3.1 -22.1
+head 54 r -174.5 8.3 11.1 p 7.4 9.2 -15
+head 58 r -174.1 1.3 6 p 9.1 12.1 -0.9
+head 61 r -179.1 1.6 5.1 p 8.5 11.2 -4.3
+head 64 r -174.1 1.3 6 p 9 11.1 -0.9
+head 66 r -174.1 1.3 6 p 9 11.1 -0.9
+r_arm  0 r 6 0 8
+r_arm  5 r -24 0 50
+r_arm  12 r 30 0 34
+r_arm  20 r 26 0 10
+r_arm  23 r 14 0 18
+r_arm  26 r 22 0 10 p 0 0 0
+r_arm 29 r 25.7 1.4 17.2 p 1.5 -4.3 -2.4
+r_arm 33 r 30.5 -1.6 58.9 p 8 -14.3 -6.3
+r_arm 35 r 28.3 2 80.5 p 8.3 -23.4 -9.9
+r_arm 37 r 28.4 2 86.4 p 8.1 -25.8 -11
+r_arm 44 r 31.9 4.7 92.2 p 9 -23.1 -11.6
+r_arm 48 r 31.9 4.7 92.2 p 9 -23.1 -11.6
+r_arm 50 r 39.7 4.5 92 p 8.9 -22 -10.7
+r_arm 52 r 54.2 3.7 91.5 p 8.7 -21 -8.6
+r_arm 54 r 62 2.9 90.8 p 8.7 -21.1 -7.5
+r_arm 56 r 77 -1.9 87.2 p 8 -21.4 -6.6
+r_arm 58 r 92.8 45 135 p 7.2 -22.5 -6.4
+r_arm 61 r 86.8 -18.5 71.3 p 7.3 -23.3 -6.6
+r_arm 64 r 92.8 45 135 p 7.1 -23.5 -6.3
+r_arm 66 r 92.8 45 135 p 7.1 -23.5 -6.3
+r_fore 0 r 14 0 0
+r_fore 5 r 40 0 0
+r_fore 20 r 10 0 0
+r_fore 37 r 0 0 6
+r_fore 66 r 0 0 6
+l_arm  0 r 6 0 -8
+l_arm  5 r -20 0 -56
+l_arm  12 r -10 0 -20
+l_arm  20 r 30 0 -10
+l_arm  36 r 26 0 -12 p 0 0 0
+l_arm 39 r 35.2 -2.4 -24.2 p -2.5 -4.5 -1.5
+l_arm 43 r 37.3 -12.6 -70.1 p -8 -14.9 -3.9
+l_arm 45 r 33 -16.7 -93.8 p -9 -22.5 -7.9
+l_arm 47 r 33 -16.7 -99.8 p -9 -24.4 -9
+l_arm 48 r 33 -16.7 -99.8 p -9 -24.4 -9
+l_arm 50 r 40.2 -19.1 -103.7 p -9.1 -23 -8.2
+l_arm 52 r 53 -26.8 -113.8 p -9.3 -21.5 -6.6
+l_arm 54 r 59.3 -34.1 -122.1 p -9.4 -21.2 -5.9
+l_arm 56 r 68.7 -60.1 -149.4 p -10.1 -20.7 -5.8
+l_arm 58 r 69.7 -101.8 -192.5 p -10.8 -20.7 -6.2
+l_arm 61 r 71.1 -87.7 -177.9 p -10.8 -22.2 -6.3
+l_arm 64 r 69.7 -101.8 -192.5 p -10.9 -21.7 -6.2
+l_arm 66 r 69.7 -101.8 -192.5 p -10.9 -21.7 -6.2
+l_fore 0 r 14 0 0
+l_fore 5 r 30 0 0
+l_fore 20 r 16 0 0
+l_fore 47 r 10 0 -4
+l_fore 66 r 10 0 -4

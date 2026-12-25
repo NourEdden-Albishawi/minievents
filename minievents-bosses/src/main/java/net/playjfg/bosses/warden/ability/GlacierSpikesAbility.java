@@ -3,10 +3,9 @@ package net.playjfg.bosses.warden.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Ground;
 import net.playjfg.bosses.warden.Frostbite;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -40,11 +39,17 @@ public final class GlacierSpikesAbility implements BossAbility {
     @Override
     public void start(@NotNull BossFight fight) {
         spots.clear();
-        for (Player player : fight.fighters(settings.range)) {
-            Location spot = IceFx.ground(player.getLocation(), 1, 6);
+        double radius = Math.max(0.5, settings.radius);
+        int warning = Math.max(1, settings.warningTicks);
+        for (Player player : fight.targets(settings.range)) {
+            Location spot = Ground.at(player.getLocation(), 1, 6);
             if (spot == null) continue;
             spots.add(spot);
-            spot.getWorld().playSound(spot, Sound.BLOCK_POWDER_SNOW_BREAK, 1.5f, 0.5f);
+            // The inner ring closes in on the eruption, and the ground freezes already.
+            fight.marks().circle(spot, radius, warning, IceFx.MARK);
+            fight.marks().closing(spot, radius, warning, IceFx.MARK);
+            fight.ground().cover(spot, radius, warning + 20, 9, IceFx.SNOW, IceFx.PACKED);
+            fight.sound("glacier-spikes-mark", spot);
         }
         if (!spots.isEmpty()) fight.animate("spikes", settings.warningTicks);
     }
@@ -55,20 +60,15 @@ public final class GlacierSpikesAbility implements BossAbility {
         double radius = Math.max(0.5, settings.radius);
 
         if (ticks < settings.warningTicks) {
-            if (ticks % 3 == 1) {
-                // The inner ring closes in on the eruption.
-                double left = 1 - (double) ticks / settings.warningTicks;
-                for (Location spot : spots) {
-                    IceFx.circle(spot, radius);
-                    if (left > 0.1) IceFx.circle(spot, radius * left);
-                }
+            if (ticks % 6 == 3) {
+                for (Location spot : spots) fight.ground().shake(spot, radius * 0.8, 0.12, 3);
             }
             return false;
         }
 
         for (Location spot : spots) erupt(fight, spot, radius);
         for (Player player : fight.fighters(settings.range + radius + 16)) {
-            if (spots.stream().noneMatch(spot -> inside(player, spot, radius))) continue;
+            if (!isInside(player, radius)) continue;
             fight.hurt(player, settings.damage);
             frostbite.add(player, settings.stacks);
             if (settings.knockup > 0) player.setVelocity(player.getVelocity().setY(settings.knockup));
@@ -76,23 +76,26 @@ public final class GlacierSpikesAbility implements BossAbility {
         return true;
     }
 
-    private static boolean inside(@NotNull Player player, @NotNull Location spot, double radius) {
-        if (!player.getWorld().equals(spot.getWorld())) return false;
-        double dx = player.getX() - spot.getX(), dz = player.getZ() - spot.getZ(), dy = player.getY() - spot.getY();
-        return dx * dx + dz * dz <= radius * radius && dy > -1.5 && dy < 2.5;
+    /** One of the circles is enough. */
+    private boolean isInside(@NotNull Player player, double radius) {
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        for (Location spot : spots) {
+            double dx = x - spot.getX(), dz = z - spot.getZ(), dy = y - spot.getY();
+            if (dx * dx + dz * dz <= radius * radius && dy > -1.5 && dy < 2.5) return player.getWorld().equals(spot.getWorld());
+        }
+        return false;
     }
 
     private static void erupt(@NotNull BossFight fight, @NotNull Location spot, double radius) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        IceFx.spike(fight, spot, 3.2f, 0.8f);
+        fight.sound("glacier-spikes-hit", spot);
+        IceFx.crystal(fight, spot, 3.6, 0.9, 14);
         for (int i = 0; i < 6; i++) {
             double angle = Math.PI * 2 / 6 * i + random.nextDouble(-0.3, 0.3);
             double distance = radius * random.nextDouble(0.45, 0.9);
-            IceFx.spike(fight, spot.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance),
-                    (float) random.nextDouble(1.2, 2.4), 0.5f);
+            IceFx.crystal(fight, spot.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance), random.nextDouble(1.2, 2.4), 0.55, 11);
         }
-        spot.getWorld().spawnParticle(Particle.SNOWFLAKE, spot.clone().add(0, 1, 0), 30, radius / 2, 0.8, radius / 2, 0.08);
-        spot.getWorld().playSound(spot, Sound.BLOCK_GLASS_BREAK, 1.5f, 0.6f);
-        spot.getWorld().playSound(spot, Sound.ENTITY_PLAYER_HURT_FREEZE, 1.2f, 0.6f);
+        IceFx.shatter(fight, spot.clone().add(0, 0.8, 0), 8, radius);
+        fight.fx().puff(spot.clone().add(0, 0.5, 0), 5, radius * 0.6, 0.5f, IceFx.SNOW);
     }
 }

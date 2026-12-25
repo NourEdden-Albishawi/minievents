@@ -1,8 +1,10 @@
 package net.playjfg.bosses.titan;
 
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.core.Arena;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.reward.BossRewardService;
 import net.playjfg.bosses.titan.ability.AnchorThrowAbility;
 import net.playjfg.bosses.titan.ability.EarthquakeAbility;
@@ -13,9 +15,6 @@ import net.playjfg.bosses.titan.ability.TitaniumFx;
 import net.playjfg.bosses.titan.ability.TitaniumShellAbility;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.Mob;
@@ -91,23 +90,57 @@ public final class TitanEvent extends BossFight {
     protected double modifyDamage(@NotNull Entity damager, @NotNull Player attacker, double damage) {
         if (!shellActive) return damage;
         Mob golem = boss();
-        if (golem != null) {
-            golem.getWorld().playSound(golem.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 1.6f);
-            golem.getWorld().spawnParticle(Particle.BLOCK, golem.getLocation().add(0, golem.getHeight() / 2, 0),
-                    20, 0.6, 0.8, 0.6, Material.IRON_BLOCK.createBlockData());
+        if (golem != null && isNews("shell")) {
+            sound("titanium-shell-hit", golem.getLocation());
+            fx().sparks(golem.getLocation().add(0, golem.getHeight() / 2, 0), 7, 2.4, TitaniumFx.IRON, TitaniumFx.ENERGY);
         }
         if (damager instanceof Projectile) return -1; // arrows bounce off the shell
 
         double reflected = damage * shellReflect;
         if (reflected > 0 && golem != null) {
-            attacker.getScheduler().run(plugin(), t -> attacker.damage(reflected, golem), null);
+            // As a hit of the shell. A plain one would count as his punch, with the swing, the sound and everything.
+            attacker.getScheduler().run(plugin(), t -> hurt(attacker, reflected), null);
         }
         return damage * shellTaken;
     }
 
     @Override
     protected void onBlockedHit(@NotNull Mob mob) {
-        mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.6f, 2f);
+        sound("blocked", mob.getLocation());
+    }
+
+    // ---- What he looks like ----
+
+    @Override
+    protected @NotNull Arena createArena() {
+        return new TitanArena(this);
+    }
+
+    /** He lands like a meteor. */
+    @Override
+    protected void showArrival(@NotNull Mob mob) {
+        Location at = mob.getLocation();
+        fx().beam(at, 45, 1.8f, 24, TitaniumFx.GLASS, TitaniumFx.LIGHT);
+        fx().burst(at.clone().add(0, 0.5, 0), 16, 4.5, 3, Look.ground(at), TitaniumFx.IRON);
+        ground().cracks(at, 8, 7, 60, TitaniumFx.CRACK, TitaniumFx.ENERGY);
+        ground().wave(at, 1.5, 9, 0.8, 1, 70);
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] chips(@NotNull Mob mob) {
+        return new Look[]{TitaniumFx.IRON, TitaniumFx.PLATE, TitaniumFx.BARS};
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] minionChips() {
+        return new Look[]{TitaniumFx.IRON, TitaniumFx.PLATE};
+    }
+
+    @Override
+    protected void showHit(@NotNull Mob mob, @NotNull Player player) {
+        Location at = player.getLocation();
+        fx().sparks(at.clone().add(0, 1, 0), 8, 1.9, TitaniumFx.IRON, TitaniumFx.ENERGY);
+        ground().shake(at, 2, 0.4, 9);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package net.playjfg.bosses.core;
 
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.reward.BossRewardService;
 import net.playjfg.minievents.api.MiniEventsAPI;
 import net.playjfg.minievents.api.event.EndReason;
 import net.playjfg.minievents.api.event.EventContext;
@@ -17,8 +18,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -39,7 +38,7 @@ public abstract class BossModule implements EventModule {
     }
 
     private final BossRegistry registry;
-    private final Map<UUID, BossFight> fightsByBoss = new ConcurrentHashMap<>();
+
     private volatile boolean enabled;
 
     protected BossModule(@NotNull BossRegistry registry) {
@@ -76,6 +75,50 @@ public abstract class BossModule implements EventModule {
         return registry.seesModels(player);
     }
 
+    /** True if this player hears the bosses' own sounds. */
+    boolean hasPack(@NotNull Player player) {
+        return registry.hasPack(player);
+    }
+
+    /** What counts as a hit. The same for all bosses. */
+    @NotNull BossesConfig.Hitboxes hitboxes() {
+        return registry.settings().hitboxes;
+    }
+
+    /** How much it may cost. The same for all bosses. */
+    @NotNull BossesConfig.Performance performance() {
+        return registry.settings().performance;
+    }
+
+    /** It's over. Called by the fight, before it forgets who did how much damage. */
+    void fightEnded(boolean killed, boolean escaped, @NotNull List<BossRewardService.Ranked> ranked) {
+        registry.log().ended(id(), killed, escaped, ranked);
+    }
+
+    // ---- For menus and placeholders ----
+
+    /** Turned on in /minievent modules. */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public boolean hasSpawns() {
+        Map<String, BossesConfig.SpawnPoint> spawns = settings().spawns();
+        return spawns != null && !spawns.isEmpty();
+    }
+
+    /** With its mount, if it has one. */
+    public double maxHealth() {
+        BossesConfig.Mount mount = settings().mount();
+        return Math.max(1, settings().boss().health) + (mount == null ? 0 : Math.max(1, mount.health));
+    }
+
+    /** Seconds until its next scheduled run, or -1 if it has none. */
+    public long secondsUntilNext() {
+        if (!enabled || !settings().schedule().enabled || !hasSpawns()) return -1;
+        return MiniEventsAPI.getScheduleManager().getTimeUntilNext(id()).toSeconds();
+    }
+
     // ---- On and off ----
 
     @Override
@@ -106,16 +149,17 @@ public abstract class BossModule implements EventModule {
     // ---- Running fights ----
 
     void track(@NotNull Entity entity, @NotNull BossFight fight) {
-        fightsByBoss.put(entity.getUniqueId(), fight);
+        registry.fightsByMob.put(entity.getUniqueId(), fight);
     }
 
     void untrack(@NotNull Entity entity) {
-        fightsByBoss.remove(entity.getUniqueId());
+        registry.fightsByMob.remove(entity.getUniqueId());
     }
 
     /** The fight this entity is the boss of, or null. */
     public @Nullable BossFight fightOf(@NotNull Entity entity) {
-        return fightsByBoss.get(entity.getUniqueId());
+        BossFight fight = registry.fightOf(entity);
+        return fight != null && fight.getTypeId().equals(id()) ? fight : null;
     }
 
     /** This boss's rising or running fight, or null. */

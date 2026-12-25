@@ -5,13 +5,11 @@ import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossMoves;
-import net.playjfg.bosses.core.fx.DisplayFx;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Orbit;
 import net.playjfg.bosses.reaver.Frenzy;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -32,6 +30,8 @@ public final class LeapingSlamAbility implements BossAbility {
     private @Nullable UUID victim;
     private @Nullable Location from;
     private @Nullable Location landing;
+    /** Follows the player until he jumps, then shows where he comes down. */
+    private @Nullable Orbit circle;
 
     public LeapingSlamAbility(@NotNull BossesConfig.LeapingSlam settings, @NotNull Frenzy frenzy) {
         this.settings = settings;
@@ -70,7 +70,8 @@ public final class LeapingSlamAbility implements BossAbility {
         fight.holdTarget(true);
         fight.animate("leap", Math.max(1, settings.windupTicks));
         fight.announce(settings.message, Placeholder.unparsed("player", farthest.getName()));
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 1.5f);
+        fight.roar();
+        circle = Orbit.circle(fight.fx(), landing, settings.radius, BloodFx.MARK);
     }
 
     private @NotNull List<Player> targets(@NotNull BossFight fight) {
@@ -84,7 +85,7 @@ public final class LeapingSlamAbility implements BossAbility {
     }
 
     private void aimAt(@NotNull Player player) {
-        Location ground = Fx.ground(player.getLocation(), 1, 6);
+        Location ground = Ground.at(player.getLocation(), 1, 6);
         landing = ground == null ? player.getLocation() : ground;
     }
 
@@ -94,7 +95,8 @@ public final class LeapingSlamAbility implements BossAbility {
         if (boss == null || landing == null) return end(fight);
 
         int windup = Math.max(0, settings.windupTicks), flight = Math.max(4, settings.flightTicks);
-        if (ticks % 2 == 0) Fx.circle(landing, settings.radius, Fx.BLOOD);
+        Orbit ring = circle;
+        if (ring != null && ticks % 2 == 0) ring.update(landing, ticks * 0.06, settings.radius, 0.1, 2);
 
         if (ticks <= windup) {
             boss.getPathfinder().stopPathfinding();
@@ -107,8 +109,12 @@ public final class LeapingSlamAbility implements BossAbility {
         int air = ticks - windup;
         if (from == null) {
             from = boss.getLocation();
-            boss.getWorld().playSound(from, Sound.ENTITY_BREEZE_JUMP, 2f, 0.5f);
+            fight.sound("leaping-slam-jump", from);
+            fight.fx().burst(from.clone().add(0, 0.2, 0), 8, 2, Look.ground(from), BloodFx.DARK);
+            fight.ground().shake(from, 2.5, 0.4, 12);
+            fight.marks().closing(landing, settings.radius, flight, BloodFx.MARK);
         }
+        if (air % 2 == 0) fight.fx().fly(boss.getLocation().add(0, 1, 0), boss.getLocation(), 8, 0.45f, air % 4 == 0 ? BloodFx.BLOOD : BloodFx.DARK);
         if (air <= flight) {
             // Steers towards the next point of the arc from wherever he is now, so he ends up on the circle.
             double t = (double) air / flight;
@@ -130,11 +136,12 @@ public final class LeapingSlamAbility implements BossAbility {
         boss.setVelocity(new Vector());
         boss.swingMainHand();
         fight.animate("land", 0);
-        at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.8f);
-        at.getWorld().playSound(at, Sound.ITEM_MACE_SMASH_GROUND, 2f, 0.7f);
-        at.getWorld().spawnParticle(Particle.EXPLOSION, at, 2, 0.6, 0.2, 0.6, 0);
-        Material ground = at.clone().subtract(0, 0.5, 0).getBlock().getType();
-        DisplayFx.debris(fight, at, (ground.isSolid() ? ground : Material.NETHER_WART_BLOCK).createBlockData(), 12, settings.radius);
+        fight.sound("leaping-slam-hit", at);
+        fight.fx().flash(at.clone().add(0, 0.5, 0), 2.2f, BloodFx.GLASS, BloodFx.GLOW);
+        fight.fx().burst(at.clone().add(0, 0.3, 0), 14, settings.radius, Look.ground(at), BloodFx.DARK);
+        fight.ground().wave(at, 1.2, settings.radius + 2, 0.9, 1, 60);
+        BloodFx.veins(fight, at, 7, settings.radius + 1, 36);
+        BloodFx.spikes(fight, at, 1.5, settings.radius, 8, 1.7);
 
         for (Player player : fight.fighters(settings.radius + 4)) {
             Vector to = BossMoves.toward(boss, player.getLocation());
@@ -144,7 +151,10 @@ public final class LeapingSlamAbility implements BossAbility {
         }
     }
 
-    private static boolean end(@NotNull BossFight fight) {
+    private boolean end(@NotNull BossFight fight) {
+        Orbit ring = circle;
+        circle = null;
+        if (ring != null) ring.remove();
         fight.holdTarget(false);
         fight.stopAnimation("leap");
         return true;

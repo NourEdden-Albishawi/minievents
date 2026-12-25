@@ -4,11 +4,11 @@ import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossMoves;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Pose;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
@@ -55,8 +55,6 @@ public final class BoltVolleyAbility implements BossAbility {
         Player target = BossMoves.random(fight.fighters(settings.range));
         victim = target == null ? null : target.getUniqueId();
         fight.animate(fight.rider(), "volley", Math.max(1, settings.windupTicks));
-        Mob beast = fight.boss();
-        if (beast != null) beast.getWorld().playSound(beast.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 2f, 0.8f);
     }
 
     @Override
@@ -64,8 +62,9 @@ public final class BoltVolleyAbility implements BossAbility {
         int windup = Math.max(1, settings.windupTicks);
         if (ticks < windup) return false;
         if (ticks == windup) fire(fight);
+        List<Player> near = fight.fighters(settings.range + 16);
         bolts.removeIf(bolt -> {
-            if (bolt.display.isValid() && !fly(fight, bolt)) return false;
+            if (bolt.display.isValid() && !fly(fight, bolt, near)) return false;
             fight.removeLater(bolt.display, 0);
             return true;
         });
@@ -86,7 +85,8 @@ public final class BoltVolleyAbility implements BossAbility {
         if (aim.lengthSquared() < 0.01) return;
         aim.normalize();
         rider.swingMainHand();
-        from.getWorld().playSound(from, Sound.ITEM_CROSSBOW_SHOOT, 2f, 0.8f);
+        fight.sound("bolt-volley-shoot", from);
+        fight.fx().flash(from.clone().add(aim.clone().multiply(1.2)), 0.9f, BeastFx.GLINT, BeastFx.AMBER);
 
         int count = Math.clamp(settings.bolts, 1, 30);
         double spread = Math.toRadians(Math.clamp(settings.spreadDegrees, 0, 360));
@@ -104,28 +104,36 @@ public final class BoltVolleyAbility implements BossAbility {
     }
 
     /** @return true once it hit something or flew far enough */
-    private boolean fly(@NotNull BossFight fight, @NotNull Bolt bolt) {
-        double speed = Math.clamp(settings.speed, 0.2, 5);
-        List<Player> near = fight.fighters(settings.range + 16);
+    private boolean fly(@NotNull BossFight fight, @NotNull Bolt bolt, @NotNull List<Player> near) {
+        double speed = Math.clamp(settings.speed, 0.2, 5), hitRadius = Math.max(0, settings.hitRadius);
         // In small steps, so a fast bolt can't skip past a player or a wall.
         for (double moved = 0; moved < speed; moved += STEP) {
             bolt.at.add(bolt.direction.clone().multiply(Math.min(STEP, speed - moved)));
             bolt.flown += STEP;
             if (bolt.flown > settings.range + 8 || !Bukkit.isOwnedByCurrentRegion(bolt.at)) return true;
             for (Player player : near) {
-                if (!player.getBoundingBox().expand(Math.max(0, settings.hitRadius)).contains(bolt.at.toVector())) continue;
+                // Most of them are nowhere near it.
+                double reach = hitRadius + player.getWidth();
+                if (Math.abs(player.getX() - bolt.at.getX()) > reach || Math.abs(player.getZ() - bolt.at.getZ()) > reach) continue;
+                if (!BossFight.canFight(player) || !player.getBoundingBox().expand(hitRadius).contains(bolt.at.toVector())) continue;
                 fight.hurt(player, settings.damage);
-                bolt.at.getWorld().playSound(bolt.at, Sound.ITEM_CROSSBOW_HIT, 1f, 1f);
+                fight.sound("bolt-volley-hit", bolt.at);
+                fight.fx().sparks(bolt.at, 5, 1.1, BeastFx.GLINT, BeastFx.AMBER);
                 return true;
             }
             Block block = bolt.at.getBlock();
             if (block.isSolid() && block.getBoundingBox().contains(bolt.at.toVector())) {
-                bolt.at.getWorld().spawnParticle(Particle.CRIT, bolt.at, 5, 0.1, 0.1, 0.1, 0.1);
+                fight.sound("bolt-volley-hit", bolt.at);
+                fight.fx().burst(bolt.at, 2, 0.8, 0.6, Look.of(block.getBlockData()), BeastFx.WOOD);
                 return true;
             }
         }
         bolt.display.teleportAsync(bolt.at); // Folia doesn't allow plain teleport
-        bolt.at.getWorld().spawnParticle(Particle.CRIT, bolt.at, 1, 0, 0, 0, 0);
+        // It draws a thin line through the air.
+        Vector3f way = bolt.direction.toVector3f(), tail = new Vector3f(way).mul((float) -speed);
+        fight.fx().piece(bolt.at, BeastFx.GLINT, Pose.bar(tail, new Vector3f(), 0.07f, 0.07f))
+                .to(6, Pose.bar(tail, new Vector3f(), 0.005f, 0.005f))
+                .gone();
         return false;
     }
 

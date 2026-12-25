@@ -4,33 +4,44 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.minievents.api.message.MessageService;
+import io.papermc.paper.datacomponent.DataComponentType;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.DyedItemColor;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
-import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.DyeColor;
 import org.bukkit.Registry;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.BannerMeta;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.EquippableComponent;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -57,15 +68,15 @@ public final class BossItems {
     // ---- Building ----
 
     public @NotNull ItemStack create(@NotNull BossItemType type) {
-        if (type.isTrophy()) return createTrophy(type, "-", 1, "0");
+        return current(type).clone();
+    }
+
+    private @NotNull ItemStack make(@NotNull BossItemType type) {
         BossesConfig.Items items = config.get().titan.items;
         if (type == BossItemType.TITANIUM_PLATING) {
             return build(type, TagResolver.resolver(
                     Placeholder.unparsed("reduction", trim(items.plating.damageReductionPercent)),
                     Placeholder.unparsed("reflect", trim(items.plating.reflectPercent))));
-        }
-        if (type == BossItemType.TITAN_SUMMONING_CORE) {
-            return build(type, Placeholder.unparsed("distance", trim(items.summoning.maxDistance)));
         }
         BossesConfig.WardenItems warden = config.get().frostWarden.items;
         if (type == BossItemType.FROST_LANTERN) {
@@ -73,9 +84,7 @@ public final class BossItems {
             lantern.editMeta(meta -> meta.setMaxStackSize(1));
             return lantern;
         }
-        if (type == BossItemType.COOLANT_CELL) {
-            return build(type, Placeholder.unparsed("bonus", trim(warden.coolant.bonusPercent)));
-        }
+
         if (type == BossItemType.REAVERS_WHETSTONE) {
             return build(type, Placeholder.unparsed("bonus", trim(config.get().bloodReaver.items.whetstone.bonusPercent)));
         }
@@ -85,8 +94,9 @@ public final class BossItems {
             return single;
         }
         if (type.isGeneratorPart()) {
-            ItemStack part = build(type, Placeholder.unparsed("rate", String.valueOf(type.generatorRate(items.generator))));
+            ItemStack part = build(type, Placeholder.unparsed("rate", String.valueOf(type.generatorRate(config.get().reactor))));
             if (type == BossItemType.TITAN_STAND) part.editMeta(meta -> meta.setMaxStackSize(1));
+            else dress(part, type);
             return part;
         }
         if (type == BossItemType.TITANIUM_BANNER_HAT) {
@@ -102,6 +112,31 @@ public final class BossItems {
             return hat;
         }
         return build(type, TagResolver.empty());
+    }
+
+    /**
+     * How a piece of armor looks when it's worn. Everyone sees the trim. The dye is a mark for the resource pack: iron
+     * can't be dyed, so nothing shows without it, but the pack gives dyed iron armor its own texture.
+     */
+    @SuppressWarnings("UnstableApiUsage")
+    private void dress(@NotNull ItemStack piece, @NotNull BossItemType type) {
+        ArmorTrim trim = armorTrim(type.trim(config.get()));
+        piece.editMeta(meta -> {
+            if (meta instanceof ArmorMeta armor && !armor.hasTrim()) armor.setTrim(trim); // players can put on their own
+            meta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM, ItemFlag.HIDE_DYE);
+        });
+        if (piece.getType().name().startsWith("IRON_")) piece.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.WHITE));
+    }
+
+    private @Nullable ArmorTrim armorTrim(@NotNull String entry) {
+        if (entry.isBlank()) return null;
+        String[] parts = entry.trim().toLowerCase(Locale.ROOT).split(":");
+        NamespacedKey pattern = NamespacedKey.fromString(parts[0]), material = parts.length == 2 ? NamespacedKey.fromString(parts[1]) : null;
+        TrimPattern foundPattern = pattern == null ? null : RegistryAccess.registryAccess().getRegistry(RegistryKey.TRIM_PATTERN).get(pattern);
+        TrimMaterial foundMaterial = material == null ? null : RegistryAccess.registryAccess().getRegistry(RegistryKey.TRIM_MATERIAL).get(material);
+        if (foundPattern != null && foundMaterial != null) return new ArmorTrim(foundMaterial, foundPattern);
+        plugin.getLogger().warning("Unknown armor trim '" + entry + "' in custom-items.yml. It has to be pattern:material, like flow:diamond");
+        return null;
     }
 
     /** Reads "pattern:color" entries. Bad entries are skipped. */
@@ -120,35 +155,12 @@ public final class BossItems {
                 color = null;
             }
             if (pattern == null || color == null) {
-                plugin.getLogger().warning("Unknown banner pattern entry '" + entry + "' in items.banner-patterns of bosses/titan.yml");
+                plugin.getLogger().warning("Unknown banner pattern entry '" + entry + "' in titan.banner-patterns of custom-items.yml");
                 continue;
             }
             patterns.add(new Pattern(color, pattern));
         }
         return patterns;
-    }
-
-    /** A trophy head stamped with the player, their place, damage and today's date. */
-    public @NotNull ItemStack createTrophy(@NotNull BossItemType type, @NotNull String playerName, int place, @NotNull String damage) {
-        BossesConfig all = config.get();
-        String dateFormat = switch (type) {
-            case WARDEN_TROPHY -> all.frostWarden.items.trophyDateFormat;
-            case REAVER_TROPHY -> all.bloodReaver.items.trophyDateFormat;
-            case BEASTMASTER_TROPHY -> all.beastmaster.items.trophyDateFormat;
-            default -> all.titan.items.trophyDateFormat;
-        };
-        ItemStack trophy = build(type, TagResolver.resolver(
-                Placeholder.unparsed("player", playerName),
-                Placeholder.unparsed("place", String.valueOf(place)),
-                Placeholder.unparsed("damage", damage),
-                Placeholder.unparsed("date", today(dateFormat))));
-        trophy.editMeta(meta -> {
-            meta.setMaxStackSize(1);
-            // Only online players, so this never blocks on a profile lookup.
-            Player owner = Bukkit.getPlayerExact(playerName);
-            if (owner != null && meta instanceof SkullMeta skull) skull.setPlayerProfile(owner.getPlayerProfile());
-        });
-        return trophy;
     }
 
     private @NotNull ItemStack build(@NotNull BossItemType type, @NotNull TagResolver resolver) {
@@ -188,6 +200,67 @@ public final class BossItems {
         return typeOf(stack) == type;
     }
 
+    // ---- Items from before an update ----
+
+    /** Names these had before they were renamed. A name that a player gave one stays. */
+    private static final Set<String> OLD_NAMES = Set.of("Titan Stand", "Titan Reactor", "Titan Helmet", "Titan Leggings", "Titan Boots",
+            "Titan Summoning Core", "Boss Summoning Core");
+
+    /** What every item looks like now, for the settings they were made from. */
+    private record Current(@NotNull BossesConfig config, @NotNull Map<BossItemType, ItemStack> items) {}
+
+    private volatile @Nullable Current current;
+
+    private @NotNull ItemStack current(@NotNull BossItemType type) {
+        BossesConfig now = config.get();
+        Current known = current;
+        if (known == null || known.config != now) current = known = new Current(now, new ConcurrentHashMap<>());
+        return known.items.computeIfAbsent(type, this::make);
+    }
+
+    /**
+     * Gives an item made by an older version, or with older settings, today's description and look. Otherwise it
+     * wouldn't stack with new ones or work in recipes. Enchantments, damage and Titanium Plating stay.
+     *
+     * @return true if it changed
+     */
+    public boolean refresh(@Nullable ItemStack stack) {
+        BossItemType type = typeOf(stack);
+        if (type == null) return false;
+        ItemStack wanted = current(type);
+        if (wanted.isSimilar(stack)) return false; // the usual case, on every closed inventory
+        List<Component> lore = wanted.lore() == null ? new ArrayList<>() : new ArrayList<>(wanted.lore());
+        List<Component> had = stack.lore() == null ? List.of() : stack.lore();
+        if (isPlated(stack) && !had.isEmpty()) lore.add(had.getLast());
+        boolean look = type.isArmor() && (missing(stack, wanted, DataComponentTypes.TRIM) || missing(stack, wanted, DataComponentTypes.DYED_COLOR));
+        Component name = stack.getItemMeta().displayName();
+        boolean rename = name != null && OLD_NAMES.contains(PlainTextComponentSerializer.plainText().serialize(name));
+        boolean retag = !type.id().equals(stack.getPersistentDataContainer().get(ITEM_ID, PersistentDataType.STRING));
+        NamespacedKey model = model(wanted);
+        boolean remodel = !Objects.equals(model, model(stack));
+        if (!look && !rename && !retag && !remodel && lore.equals(had)) return false;
+
+        stack.editMeta(meta -> {
+            meta.lore(lore);
+            if (remodel) meta.setItemModel(model);
+            if (rename) meta.displayName(wanted.getItemMeta().displayName());
+            if (retag) meta.getPersistentDataContainer().set(ITEM_ID, PersistentDataType.STRING, type.id());
+        });
+        if (look) dress(stack, type);
+        return true;
+    }
+
+    /** The model it was given, null if it just looks like its material. */
+    private static @Nullable NamespacedKey model(@NotNull ItemStack stack) {
+        ItemMeta meta = stack.getItemMeta();
+        return meta.hasItemModel() ? meta.getItemModel() : null;
+    }
+
+    @SuppressWarnings("UnstableApiUsage")
+    private static boolean missing(@NotNull ItemStack stack, @NotNull ItemStack wanted, @NotNull DataComponentType part) {
+        return wanted.hasData(part) && !stack.hasData(part);
+    }
+
     // ---- Titanium Plating ----
 
     public static boolean isPlated(@Nullable ItemStack stack) {
@@ -224,34 +297,29 @@ public final class BossItems {
 
     /** Gives copies on the player's own thread. What doesn't fit drops at their feet. */
     public void give(@NotNull Player player, @NotNull ItemStack item, int amount) {
-        player.getScheduler().run(plugin, task -> {
-            int perStack = Math.max(1, item.getMaxStackSize());
-            int left = amount;
-            while (left > 0) {
-                ItemStack part = item.asQuantity(Math.min(perStack, left));
-                left -= part.getAmount();
-                for (ItemStack overflow : player.getInventory().addItem(part).values()) {
-                    player.getWorld().dropItemNaturally(player.getLocation(), overflow);
-                }
+        player.getScheduler().run(plugin, task -> giveNow(player, item, amount), null);
+    }
+
+    /** Like {@link #give}, but right now. Only on the player's own thread. */
+    public static void giveNow(@NotNull Player player, @NotNull ItemStack item, int amount) {
+        int perStack = Math.max(1, item.getMaxStackSize());
+        int left = amount;
+        while (left > 0) {
+            ItemStack part = item.asQuantity(Math.min(perStack, left));
+            left -= part.getAmount();
+            for (ItemStack overflow : player.getInventory().addItem(part).values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), overflow);
             }
-        }, null);
+        }
     }
 
     // ---- Text ----
 
-    private static @NotNull Component line(@NotNull String miniMessage, @NotNull TagResolver resolver) {
+    static @NotNull Component line(@NotNull String miniMessage, @NotNull TagResolver resolver) {
         return MessageService.parse(miniMessage, resolver).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
     private static @NotNull String trim(double value) {
         return value == Math.floor(value) ? String.valueOf((long) value) : String.valueOf(value);
-    }
-
-    private static @NotNull String today(@NotNull String pattern) {
-        try {
-            return LocalDate.now().format(DateTimeFormatter.ofPattern(pattern));
-        } catch (IllegalArgumentException ex) {
-            return LocalDate.now().toString();
-        }
     }
 }

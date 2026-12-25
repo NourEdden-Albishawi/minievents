@@ -17,6 +17,7 @@ cube hips  dark   -2.5 9.5 -4.3 5 8 1.5
 
 cube torso dark   -5 18 -3.5    10 5 7
 cube torso iron   -8 22 -5      16 10 9
+cube torso glow   -8 22 -5.06   16 8 9.12  cracks:ns
 cube torso rust   -8.5 30 -5.5  17 2 10
 cube torso dark   -3 24.5 -5.8  6 5 1.5
 cube torso glow   -2 25.5 -6.2  4 3 1.5
@@ -54,11 +55,11 @@ cube r_shin dark  1 0 -5        6 2.5 8.5
 
 cube cleaver dark 10.7 12.4 -6  1.7 1.7 9
 cube cleaver rust 10 11.6 -7.6  3 3.4 1.8
-cube cleaver iron 10.9 10 -24   1.3 6.5 17
+cube cleaver iron 10.9 10 -24   1.3 6.5 17  axe
 cube cleaver plate 10.7 9 -23   1.7 1.5 16
 cube cleaver iron 10.9 11.5 -24.8  1.3 5 1
 
-cube shield rust  -16.6 9 -7    1.6 16 14
+cube shield rust  -16.6 9 -7    1.6 16 14  shield
 cube shield iron  -17.6 11 -5   1.4 12 10
 cube shield glow  -18.2 15 -2   1.4 4 4
 
@@ -119,21 +120,115 @@ l_arm  28 r 34 0 -8
 l_fore 0 r 46 0 0
 l_fore 28 r 46 0 0
 
-# A cleaver chop. The damage lands as it starts, so it swings right away.
-clip attack 14 once
-torso  0 r 2 -20 0
-torso  3 r -24 24 0
-torso  14 r -8 0 0
-r_arm  0 r 150 0 8
-r_arm  3 r 62 0 -12
-r_arm  7 r 46 0 -10
-r_arm  14 r 12 0 6
-r_fore 0 r 40 0 0
-r_fore 3 r 4 0 0
-r_fore 14 r 26 0 0
-l_arm  0 r 30 0 -10
-l_arm  3 r -14 0 -24
-l_arm  14 r 16 0 -6
+# Its hits, taken in turns. The damage lands as they start.
+# Hacks down with the cleaver, stepping in
+clip attack 15 once
+hips    0 r 0 -10 0 p 0 0.3 1.6
+hips    2 r 0 -10 0 p 0 0.3 1.6
+hips    4 r 0 14 0 p 0 -1.6 -4.4
+hips    9 r 0 14 0 p 0 -1.4 -4.4
+hips    15 r 0 0 0 p 0 0 0
+torso   0 r 14 -28 0
+torso   2 r 14 -28 0
+torso   4 r -28 26 -4
+torso   6 r -35 32 -6
+torso   9 r -32 30 -5
+torso   15 r -6 -6 0
+head    0 r 0 24 0
+head    2 r 0 24 0
+head    4 r 20 -24 0
+head    9 r 22 -28 0
+head    15 r 0 0 0
+r_arm   0 r 174 0 24
+r_arm   2 r 174 0 24
+r_arm   4 r 74 0 -16
+r_arm   6 r 52 0 -24
+r_arm   9 r 52 0 -22
+r_arm   15 r 10 0 6
+r_fore  0 r 54 0 0
+r_fore  2 r 54 0 0
+r_fore  4 r 4 0 0
+r_fore  15 r 26 0 0
+cleaver 0 r 16 0 0
+cleaver 2 r 16 0 0
+cleaver 4 r -50 0 0
+cleaver 9 r -48 0 0
+cleaver 15 r 0 0 0
+l_arm   0 r 66 0 -8
+l_arm   2 r 66 0 -8
+l_arm   4 r -30 0 -40
+l_arm   9 r -26 0 -38
+l_arm   15 r 16 0 -6
+l_fore  0 r 56 0 0
+l_fore  15 r 40 0 0
+l_leg   0 r 10 0 -3
+l_leg   2 r 30 0 -3
+l_leg   4 r 42 0 -4
+l_leg   9 r 40 0 -4
+l_leg   15 r 2 0 -3
+l_shin  0 r -20 0 0
+l_shin  2 r -54 0 0
+l_shin  4 r -44 0 0
+l_shin  9 r -42 0 0
+l_shin  15 r -2 0 0
+r_leg   0 r 2 0 3
+r_leg   4 r -24 0 5
+r_leg   9 r -24 0 5
+r_leg   15 r 2 0 3
+r_shin  0 r -2 0 0
+r_shin  4 r -6 0 0
+r_shin  15 r -2 0 0
+
+# Throws its whole weight into the shield
+clip attack_b 15 once
+hips    0 r 0 12 0 p 0 -1 2.4
+hips    2 r 0 12 0 p 0 -1 2.4
+hips    4 r 0 -14 0 p 0 -1.8 -6.4
+hips    8 r 0 -14 0 p 0 -1.6 -6
+hips    15 r 0 0 0 p 0 0 0
+torso   0 r -16 34 0
+torso   2 r -16 34 0
+torso   4 r -26 -30 0
+torso   6 r -24 -36 0
+torso   8 r -22 -32 0
+torso   15 r -6 -6 0
+head    0 r 14 -40 0
+head    2 r 14 -40 0
+head    4 r 18 38 0
+head    8 r 16 40 0
+head    15 r 0 0 0
+l_arm   0 r 40 -44 -6
+l_arm   2 r 40 -44 -6
+l_arm   4 r 92 -40 -6
+l_arm   8 r 88 -40 -6
+l_arm   15 r 16 0 -6
+l_fore  0 r 96 0 0
+l_fore  2 r 96 0 0
+l_fore  4 r 46 0 0
+l_fore  8 r 50 0 0
+l_fore  15 r 40 0 0
+r_arm   0 r 20 0 16
+r_arm   2 r 20 0 16
+r_arm   4 r -46 0 34
+r_arm   8 r -40 0 32
+r_arm   15 r 10 0 6
+r_leg   0 r 10 0 3
+r_leg   2 r 34 0 3
+r_leg   4 r 48 0 4
+r_leg   8 r 46 0 4
+r_leg   15 r 2 0 3
+r_shin  0 r -20 0 0
+r_shin  2 r -54 0 0
+r_shin  4 r -50 0 0
+r_shin  8 r -48 0 0
+r_shin  15 r -2 0 0
+l_leg   0 r 2 0 -3
+l_leg   4 r -30 0 -5
+l_leg   8 r -30 0 -5
+l_leg   15 r 2 0 -3
+l_shin  0 r -2 0 0
+l_shin  4 r -6 0 0
+l_shin  15 r -2 0 0
 
 # Climbs out of the ground
 clip spawn 24 once
@@ -153,29 +248,83 @@ b_shin 0 r -2 0 0
 b_shin 14 r -60 0 0
 b_shin 24 r -2 0 0
 
-# Falls on his back
-clip death 26 hold
-hips   0 r 0 0 0 p 0 0 0
-hips   7 r 10 0 3 p 0 -0.5 0
-hips   18 r 84 0 0 p 0 -10 8
-hips   21 r 80 0 0 p 0 -9.5 8
-hips   26 r 84 0 0 p 0 -10 8
-torso  0 r 10 12 0
-torso  18 r 4 0 0
-torso  26 r 4 0 0
-head   0 r 14 0 0
-head   18 r -6 20 0
-head   26 r -4 24 0
-r_arm  0 r 40 0 40
-r_arm  18 r 10 0 70
-r_arm  26 r 0 0 70
-l_arm  0 r 40 0 -40
-l_arm  18 r 10 0 -64
-l_arm  26 r 0 0 -64
-b_fore 0 r 10 0 0
-b_fore 26 r 4 0 0
-b_leg  0 r 8 0 4
-b_leg  18 r 14 0 8
-b_leg  26 r 6 0 8
-b_shin 0 r -10 0 0
-b_shin 26 r -6 0 0
+# Something in there blows. Its arms flail, the head pops off, and what's left topples over backwards.
+clip death 40 hold
+hips    0 r 0 0 0 p 0 0 0
+hips    3 r 4 14 0 p 0 -0.4 1
+hips    6 r -4 -16 4 p 0.6 -0.4 0
+hips    9 r 4 14 -4 p -0.6 -0.4 1
+hips    12 r 0 0 0 p 0 -0.8 0
+hips    14 r -6 0 0 p 0 -0.8 0
+hips 23 r 90 4 0 p 0 -8.7 17
+hips 25 r 84 4 0 p 0 -9.4 17
+hips 27 r 90 4 0 p 0 -8.7 17
+hips 40 r 90 4 0 p 0 -8.7 17
+torso   0 r -6 -6 0
+torso   3 r 18 20 0
+torso   6 r -20 -24 6
+torso   9 r 14 20 -6
+torso   12 r -14 0 0
+torso   14 r 12 0 0
+torso   23 r 0 0 0
+torso   40 r 0 0 0
+head    0 r 0 0 0
+head    3 r 20 -30 10
+head    6 r 0 34 -14
+head    9 r 20 -34 14
+head    12 r 0 0 0 p 0 0 0
+head 16 r 44.9 20.3 8.6 p 1 17.3 -9.2
+head 19 r 37.4 -90.6 -69.4 p 5.2 5.5 -37.4
+head 24 r -5 -230.1 -10.3 p 13.2 -20.1 2.2
+head 27 r 5.9 -280.1 -5 p 16 -15.9 -1.5
+head 30 r 6 -330.5 -10.4 p 18.7 -12.7 2.1
+head 34 r -0.6 -361.9 -16 p 20.5 -9.5 3.5
+head 40 r -0.6 -361.9 -16 p 20.5 -9.5 3.5
+r_arm   0 r 10 0 6
+r_arm   3 r 120 0 50
+r_arm   6 r -30 0 80
+r_arm   9 r 130 0 20
+r_arm   12 r 20 0 30
+r_arm   23 r 6 0 58
+r_arm   25 r 20 0 60
+r_arm   27 r 4 0 60
+r_arm   40 r 4 0 60
+r_fore  0 r 26 0 0
+r_fore  3 r 70 0 0
+r_fore  6 r 10 0 0
+r_fore  9 r 80 0 0
+r_fore  12 r 20 0 0
+r_fore  23 r 4 0 0
+r_fore  40 r 4 0 0
+cleaver 0 r 0 0 0
+cleaver 23 r -50 0 0
+cleaver 25 r -74 0 0
+cleaver 27 r -86 0 0
+cleaver 40 r -86 0 0
+l_arm   0 r 16 0 -6
+l_arm   3 r -20 0 -70
+l_arm   6 r 110 0 -30
+l_arm   9 r 0 0 -80
+l_arm   12 r 20 0 -30
+l_arm   23 r 6 0 -52
+l_arm   25 r 18 0 -54
+l_arm   27 r 4 0 -54
+l_arm   40 r 4 0 -54
+l_fore  0 r 40 0 0
+l_fore  3 r 20 0 0
+l_fore  6 r 80 0 0
+l_fore  9 r 20 0 0
+l_fore  23 r 4 0 0
+l_fore  40 r 4 0 0
+b_leg   0 r 2 0 3
+b_leg   12 r 2 0 4
+b_leg   18 r 26 0 5
+b_leg   23 r 34 0 6
+b_leg   27 r 0 0 7
+b_leg   40 r 0 0 7
+b_shin  0 r -2 0 0
+b_shin  12 r -6 0 0
+b_shin  18 r -10 0 0
+b_shin  23 r -14 0 0
+b_shin  27 r 0 0 0
+b_shin  40 r 0 0 0

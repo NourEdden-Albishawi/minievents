@@ -3,11 +3,15 @@ package net.playjfg.bosses.reaver;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.core.Arena;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossGear;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.BossMoves;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.reaver.ability.AxeThrowAbility;
+import net.playjfg.bosses.reaver.ability.BloodFx;
 import net.playjfg.bosses.reaver.ability.BloodMoonAbility;
 import net.playjfg.bosses.reaver.ability.BloodThrallsAbility;
 import net.playjfg.bosses.reaver.ability.ButchersComboAbility;
@@ -16,10 +20,7 @@ import net.playjfg.bosses.reaver.ability.WhirlwindAbility;
 import net.playjfg.bosses.reward.BossRewardService;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
@@ -36,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** The Blood Reaver fight. Each hit he lands makes him faster and stronger, until he misses for a while. */
 public final class ReaverEvent extends BossFight {
@@ -155,9 +157,9 @@ public final class ReaverEvent extends BossFight {
         if (frenzy.expire(ticks)) {
             applyFrenzy(mob);
             updateAxes(mob);
-            mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_ZOMBIFIED_PIGLIN_DEATH, 1.5f, 0.6f);
+            sound("frenzy-lost", mob.getLocation());
         }
-        if (config.body.axeParticles && !axesThrown && ticks % 3 == 0 && frenzy.stacks() > 0) axeParticles(mob);
+        if (config.body.drippingAxes && !axesThrown && frenzy.stacks() > 0 && ticks % (9 - Math.round(6 * frenzy.level())) == 0) drip(mob);
         timedMelee(mob, frenzy.attackInterval());
     }
 
@@ -176,11 +178,16 @@ public final class ReaverEvent extends BossFight {
         Mob mob = boss();
         if (mob == null || !frenzy.landed(now)) return;
         applyFrenzy(mob);
+        Location at = mob.getLocation();
         // The pitch climbs with the stacks, so players hear how close he is.
-        mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_ZOMBIFIED_PIGLIN_ANGRY, 1f, (float) (0.6 + 0.8 * frenzy.level()));
+        sound("frenzy", at, 0.8 + 0.6 * frenzy.level());
         if (frenzy.isFull()) {
             updateAxes(mob);
-            mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 1.3f);
+            sound("frenzy-full", at);
+            roar();
+            fx().ring(at, 1, 7, 9, 0.5f, BloodFx.GLOW);
+            fx().sparks(at.clone().add(0, mob.getHeight() / 2, 0), 14, 3.5, BloodFx.GLOW, BloodFx.THICK);
+            BloodFx.veins(this, at, 7, 6, 40);
             announce(config.frenzy.fullMessage, TagResolver.empty());
         }
     }
@@ -219,30 +226,68 @@ public final class ReaverEvent extends BossFight {
         if (amount != 0) instance.addTransientModifier(new AttributeModifier(key, amount, operation));
     }
 
-    /** Dark and thin at first, bright and thick at full Frenzy. */
-    private void axeParticles(@NotNull Mob mob) {
-        double level = frenzy.level();
-        Particle.DustOptions dust = new Particle.DustOptions(
-                Color.fromRGB((int) (110 + 145 * level), (int) (20 * level), (int) (20 * level)), (float) (0.8 + 0.8 * level));
+    /** Blood drips off his axes. More of it, and it shines, at full Frenzy. */
+    private void drip(@NotNull Mob mob) {
         Location at = mob.getLocation();
         double yaw = Math.toRadians(at.getYaw());
         Vector side = new Vector(Math.cos(yaw), 0, Math.sin(yaw)).multiply(mob.getWidth() * 0.65);
         Vector front = new Vector(-Math.sin(yaw), 0, Math.cos(yaw)).multiply(mob.getWidth() * 0.5);
-        Location middle = at.add(front).add(0, mob.getHeight() * 0.45, 0);
-        int count = 1 + (int) Math.round(4 * level);
-        for (int hand = -1; hand <= 1; hand += 2) {
-            mob.getWorld().spawnParticle(Particle.DUST, middle.clone().add(side.clone().multiply(hand)), count, 0.2, 0.35, 0.2, 0, dust);
-        }
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Location axe = at.add(front).add(side.multiply(random.nextBoolean() ? 1 : -1)).add(0, mob.getHeight() * 0.4, 0);
+        Location ground = Ground.at(axe, 0, 4);
+        if (ground == null) return;
+        Look look = frenzy.isFull() ? BloodFx.GLOW : BloodFx.BLOOD;
+        fx().fly(axe, ground, 7, (float) (0.12 + 0.1 * frenzy.level()), look);
+        if (random.nextInt(3) == 0) ground().plate(ground, (float) random.nextDouble(0.2, 0.5), 30, BloodFx.BLOOD);
     }
 
-    // ---- Effects ----
+    // ---- What he looks like ----
+
+    @Override
+    protected @NotNull Arena createArena() {
+        return new ReaverArena(this, frenzy);
+    }
+
+    /** He rises out of a pool of blood. */
+    @Override
+    protected void showArrival(@NotNull Mob mob) {
+        Location at = mob.getLocation();
+        fx().beam(at, 40, 1.8f, 24, BloodFx.GLASS, BloodFx.GLOW);
+        ground().cover(at, 6, 80, 60, BloodFx.BLOOD, BloodFx.BLOOD, BloodFx.DARK);
+        BloodFx.veins(this, at, 8, 9, 60);
+        BloodFx.spikes(this, at, 2, 6, 12, 2.4);
+        BloodFx.splash(this, at.clone().add(0, 1, 0), 18, 4.5);
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] chips(@NotNull Mob mob) {
+        return new Look[]{BloodFx.BLOOD, BloodFx.DARK, BloodFx.THICK};
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] minionChips() {
+        return new Look[]{BloodFx.BLOOD, BloodFx.DARK};
+    }
+
+    /** On top of what the axe does, blood splashes where someone was hit. */
+    @Override
+    protected void showHit(@NotNull Mob mob, @NotNull Player player) {
+        Location at = player.getLocation();
+        Vector way = BossMoves.toward(mob, at);
+        fx().slash(mob.getLocation().add(0, mob.getHeight() * 0.45, 0), way, Math.max(2, way.length()), ThreadLocalRandom.current().nextDouble(-0.6, 0.6),
+                ThreadLocalRandom.current().nextBoolean(), BloodFx.GLASS);
+        fx().burst(at.clone().add(0, 1, 0), 5, 1.6, BloodFx.BLOOD, BloodFx.DARK);
+    }
 
     @Override
     protected void onDeathEffect(@NotNull Mob mob) {
-        mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_ZOMBIFIED_PIGLIN_DEATH, 2f, 0.5f);
-        if (!config.visuals.deathShatter) return;
-        Location middle = mob.getLocation().add(0, mob.getHeight() * 0.5, 0);
-        DisplayFx.debris(this, middle, Material.REDSTONE_BLOCK.createBlockData(), 16, 3.5);
-        DisplayFx.debris(this, middle, Material.NETHER_WART_BLOCK.createBlockData(), 12, 4.5);
+        Location at = mob.getLocation(), middle = at.clone().add(0, mob.getHeight() * 0.5, 0);
+        fx().flash(middle, (float) mob.getHeight(), BloodFx.GLASS, BloodFx.GLOW);
+        fx().beam(at, 45, 2, 28, BloodFx.GLASS, BloodFx.GLOW);
+        fx().ring(at, 1, 13, 12, 0.6f, BloodFx.GLOW);
+        BloodFx.veins(this, at, 8, 10, 60);
+        ground().cover(at, 7, 90, 60, BloodFx.BLOOD, BloodFx.BLOOD, BloodFx.DARK);
+        ground().rain(at, 9, 24, 30, 0.08f, 0.8f, 8, BloodFx.BLOOD, BloodFx.THICK);
+        if (config.visuals.deathShatter) fx().burst(middle, 28, 5, BloodFx.THICK, BloodFx.DARK, BloodFx.BLOOD);
     }
 }

@@ -1,16 +1,9 @@
 package net.playjfg.bosses.item;
 
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
-import net.playjfg.bosses.titan.TitanModule;
 import net.playjfg.minievents.api.message.MessageService;
-import org.bukkit.Location;
 import org.bukkit.Sound;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -27,7 +20,6 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -40,14 +32,11 @@ public final class BossItemListener implements Listener {
     private final Plugin plugin;
     private final Supplier<BossesConfig> config;
     private final BossItems items;
-    private final TitanModule module;
 
-    public BossItemListener(@NotNull Plugin plugin, @NotNull Supplier<BossesConfig> config, @NotNull BossItems items,
-                            @NotNull TitanModule module) {
+    public BossItemListener(@NotNull Plugin plugin, @NotNull Supplier<BossesConfig> config, @NotNull BossItems items) {
         this.plugin = plugin;
         this.config = config;
         this.items = items;
-        this.module = module;
     }
 
     // ---- Applying ----
@@ -87,57 +76,7 @@ public final class BossItemListener implements Listener {
     public void onPlace(@NotNull BlockPlaceEvent event) {
         if (BossItems.typeOf(event.getItemInHand()) == null) return;
         event.setCancelled(true);
-        MessageService.send(event.getPlayer(), config.get().titan.messages.cannotPlace);
-    }
-
-    // ---- Titan Summoning Core ----
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onUseCore(@NotNull PlayerInteractEvent event) {
-        Action action = event.getAction();
-        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
-        EquipmentSlot hand = event.getHand();
-        if (hand == null) return;
-        Player player = event.getPlayer();
-        ItemStack held = player.getInventory().getItem(hand);
-        if (!BossItems.is(held, BossItemType.TITAN_SUMMONING_CORE)) return;
-        event.setCancelled(true);
-
-        BossesConfig.Titan titan = config.get().titan;
-        BossesConfig.Summoning summoning = titan.items.summoning;
-        String distance = String.valueOf((int) summoning.maxDistance);
-        String spawn = nearestSpawn(titan, player.getLocation(), summoning.maxDistance);
-        if (spawn == null) {
-            MessageService.send(player, summoning.tooFar, Placeholder.unparsed("distance", distance));
-            return;
-        }
-        switch (module.startNow(spawn)) {
-            case STARTED -> {
-                held.setAmount(held.getAmount() - 1);
-                player.getInventory().setItem(hand, held.getAmount() > 0 ? held : null);
-                MessageService.broadcast(summoning.summoned, TagResolver.resolver(
-                        Placeholder.unparsed("player", player.getName()),
-                        Placeholder.unparsed("spawn", spawn)));
-            }
-            case ALREADY_RUNNING -> MessageService.send(player, summoning.alreadyRunning);
-            default -> MessageService.send(player, summoning.unavailable);
-        }
-    }
-
-    private static @Nullable String nearestSpawn(@NotNull BossesConfig.Titan titan, @NotNull Location at, double maxDistance) {
-        String best = null;
-        double bestDistance = maxDistance * maxDistance;
-        for (Map.Entry<String, BossesConfig.SpawnPoint> entry : titan.spawns.entrySet()) {
-            BossesConfig.SpawnPoint point = entry.getValue();
-            if (!at.getWorld().getName().equals(point.world)) continue;
-            double dx = at.getX() - point.x, dy = at.getY() - point.y, dz = at.getZ() - point.z;
-            double distance = dx * dx + dy * dy + dz * dz;
-            if (distance <= bestDistance) {
-                bestDistance = distance;
-                best = entry.getKey();
-            }
-        }
-        return best;
+        MessageService.send(event.getPlayer(), config.get().customItems.cannotPlace);
     }
 
     // ---- The effect (PvE only) ----
@@ -145,10 +84,9 @@ public final class BossItemListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHurt(@NotNull EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
-        if (!BossItems.isPlated(victim.getInventory().getChestplate())) return;
-
         LivingEntity attacker = attacker(event.getDamager());
         if (attacker == null || attacker instanceof Player) return; // never in PvP
+        if (!BossItems.isPlated(victim.getInventory().getChestplate())) return;
 
         BossesConfig.Plating plating = config.get().titan.items.plating;
         double reduction = Math.clamp(plating.damageReductionPercent, 0.0, 100.0) / 100.0;

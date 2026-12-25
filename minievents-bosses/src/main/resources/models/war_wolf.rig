@@ -11,19 +11,19 @@ bone r_hleg body   2.2 9.5 5
 bone r_hshin r_hleg 2.2 5 5
 
 cube body  fur     -3 7.6 -1     6 5.6 8
-cube body  hide    -4 7 -7       8 7.4 7
+cube body  greyfur -4 7 -7       8 7.4 7
 cube body  fur     -3.4 13.6 -6.6 6.8 1.6 5.4
 cube body  fur     -1 14.4 -5    2 1.6 9
 cube body  iron    -4.4 8 -5.4   8.8 5.6 2.2
 cube body  glow    -4.6 10 -5    9.2 1.4 1.4
 cube body  bone    4 11 -5.2     1.4 1.4 1.6
 cube body  bone    -5.4 11 -5.2  1.4 1.4 1.6
-cube head  hide    -3.2 10.4 -11.6 6.4 6 6
+cube head  greyfur -3.2 10.4 -11.6 6.4 6 6
 cube head  fur     -3.6 11 -8.4  7.2 6 3.4
 cube head  fur     -1.6 10.8 -15.6 3.2 2.8 4.4
 cube head  dark    -0.9 12.6 -16 1.8 1.4 1
-cube head  hide    -3 16 -9.4    2 2.8 1.4
-cube head  hide    1 16 -9.4     2 2.8 1.4
+cube head  greyfur -3 16 -9.4    2 2.8 1.4
+cube head  greyfur 1 16 -9.4     2 2.8 1.4
 cube head  dark    -2.7 13 -12   1.8 1.4 1
 cube head  dark    0.9 13 -12    1.8 1.4 1
 cube head  glow    -2.5 13.2 -12.3 1.3 1 1
@@ -34,8 +34,8 @@ cube jaw   fur     -1.4 9.6 -14.8 2.8 1.2 6
 cube jaw   bone    -1.2 10.6 -14.4 0.6 1 0.6
 cube jaw   bone    0.6 10.6 -14.4 0.6 1 0.6
 cube tail  fur     -1.1 6 6      2.2 6.6 2.2
-cube tail  hide    -1.5 3.4 5.7  3 3.8 2.8
-cube r_fleg hide   1.2 4.6 -5.8  2.6 6 2.8
+cube tail  greyfur -1.5 3.4 5.7  3 3.8 2.8
+cube r_fleg greyfur 1.2 4.6 -5.8  2.6 6 2.8
 cube r_fshin fur   1.4 0.8 -5.4  2 4.6 2
 cube r_fshin dark  1.2 0 -6.2    2.4 1.2 3
 cube r_hleg fur    1 4.4 3.4     2.6 6.2 3.4
@@ -84,21 +84,103 @@ tail   0 r -62 0 0
 tail   8 r -48 0 0
 tail   16 r -62 0 0
 
-# Snaps at you
-clip attack 12 once
-body   0 r 8 0 0 p 0 0.6 0
-body   3 r 12 0 0 p 0 1.4 -4
-body   12 r 0 0 0 p 0 0 0
-head   0 r 16 0 0
-head   3 r -8 0 0
-head   6 r -8 18 0
-head   12 r 0 0 0
-jaw    0 r -50 0 0
-jaw    3 r -4 0 0
-jaw    12 r -6 0 0
-b_fleg 0 r 20 0 0
-b_fleg 3 r 50 0 0
-b_fleg 12 r 0 0 0
+# Its hits, taken in turns. The damage lands as they start.
+# Snaps at your legs and tears at them
+clip attack 14 once
+body    0 r 3 0 0 p 0 -0.8 2.6
+body    2 r 3 0 0 p 0 -0.8 2.6
+body    4 r -9 0 0 p 0 -1 -5
+body    6 r -8 4 0 p 0 -1 -4.4
+body    8 r -8 -4 0 p 0 -1 -4
+body    10 r -5 0 0 p 0 -0.6 -3
+body    14 r 0 0 0 p 0 0 0
+head    0 r 14 0 0
+head    2 r 14 0 0
+head    4 r -14 0 0
+head    5 r -12 20 16
+head    7 r -14 -22 -18
+head    9 r -12 18 14
+head    11 r -8 -6 -6
+head    14 r 0 0 0
+jaw     0 r -46 0 0
+jaw     2 r -46 0 0
+jaw     4 r 0 0 0
+jaw     10 r -2 0 0
+jaw     14 r -6 0 0
+b_fleg  0 r 20 0 0
+b_fleg  2 r 20 0 0
+b_fleg  4 r -4 0 3
+b_fleg  10 r -4 0 3
+b_fleg  14 r 0 0 0
+b_fshin 0 r -30 0 0
+b_fshin 2 r -30 0 0
+b_fshin 4 r -14 0 0
+b_fshin 14 r 0 0 0
+b_hleg  0 r 6 0 0
+b_hleg  2 r 6 0 0
+b_hleg  4 r -36 0 0
+b_hleg  10 r -28 0 0
+b_hleg  14 r 0 0 0
+b_hshin 0 r -30 0 0
+b_hshin 2 r -30 0 0
+b_hshin 4 r -8 0 0
+b_hshin 14 r 0 0 0
+tail    0 r -30 0 10
+tail    4 r -64 0 -20
+tail    8 r -60 0 20
+tail    14 r -24 0 10
+
+# Jumps up at you with both paws
+clip attack_b 15 once
+body    0 r -12 0 0 p 0 -2.6 2
+body    2 r -12 0 0 p 0 -2.6 2
+body    4 r 34 0 0 p 0 5 -5
+body    7 r 24 0 0 p 0 5.6 -6
+body    10 r -14 0 0 p 0 -1.6 -4
+body    15 r 0 0 0 p 0 0 0
+head    0 r 14 0 0
+head    2 r 14 0 0
+head    4 r -18 0 0
+head    7 r -26 0 0
+head    10 r 8 0 0
+head    15 r 0 0 0
+jaw     0 r -20 0 0
+jaw     2 r -20 0 0
+jaw     4 r -50 0 0
+jaw     6 r 0 0 0
+jaw     15 r -6 0 0
+r_fleg  0 r 30 0 0
+r_fleg  2 r 30 0 0
+r_fleg  4 r 86 0 14
+r_fleg  6 r 34 0 -6
+r_fleg  10 r 40 0 4
+r_fleg  15 r 0 0 0
+l_fleg  0 r 30 0 0
+l_fleg  2 r 30 0 0
+l_fleg  4 r 60 0 -14
+l_fleg  7 r 76 0 6
+l_fleg  10 r 34 0 -4
+l_fleg  15 r 0 0 0
+b_fshin 0 r -46 0 0
+b_fshin 2 r -46 0 0
+b_fshin 4 r -10 0 0
+b_fshin 10 r -40 0 0
+b_fshin 15 r 0 0 0
+b_hleg  0 r 40 0 0
+b_hleg  2 r 40 0 0
+b_hleg  4 r -56 0 0
+b_hleg  7 r -40 0 0
+b_hleg  10 r 34 0 0
+b_hleg  15 r 0 0 0
+b_hshin 0 r -56 0 0
+b_hshin 2 r -56 0 0
+b_hshin 4 r -4 0 0
+b_hshin 10 r -40 0 0
+b_hshin 15 r 0 0 0
+tail    0 r -10 0 0
+tail    4 r -80 0 0
+tail    10 r 10 0 0
+tail    15 r -24 0 10
 
 # Answers the whistle with a howl
 clip spawn 26 once
@@ -123,20 +205,64 @@ jaw    6 r -26 0 0
 jaw    20 r -30 0 0
 jaw    26 r -6 0 0
 
-clip death 24 hold
-body   0 r 0 0 0 p 0 0 0
-body   8 r 0 0 45 p 0 0 0
-body   14 r 0 0 86 p 0 -6 0
-body   17 r 0 0 80 p 0 -6 0
-body   24 r 0 0 86 p 0 -6 0
-head   0 r 20 0 0
-head   14 r -6 0 0
-head   24 r -10 0 0
-jaw    0 r -40 0 0
-jaw    24 r -14 0 0
-b_fleg 0 r 0 0 0
-b_fleg 14 r 24 0 0
-b_fleg 24 r 14 0 0
-b_hleg 0 r 0 0 0
-b_hleg 14 r -20 0 0
-b_hleg 24 r -12 0 0
+# Trips over its own legs, goes head over heels, and slides to a stop on its side
+clip death 36 hold
+body    0 r 0 0 0 p 0 0 0
+body    4 r -26 0 0 p 0 -3 -3
+body 13 r -360 6 90 p 0 -4.6 -18
+body 17 r -360 16 90 p 0 -4.6 -23
+body 36 r -360 16 90 p 0 -4.6 -23
+head    0 r 0 0 0
+head    4 r 30 0 0
+head    8 r -30 0 0
+head    13 r 10 -20 0
+head    17 r 4 16 0
+head    36 r 4 16 0
+jaw     0 r -6 0 0
+jaw     4 r -40 0 0
+jaw     13 r -30 0 0
+jaw     24 r -14 0 0
+jaw     36 r -14 0 0
+r_fleg  0 r 0 0 0
+r_fleg  4 r -60 0 0
+r_fleg  9 r 60 0 0
+r_fleg  13 r -20 0 0
+r_fleg  17 r 20 0 0
+r_fleg  21 r -6 0 0
+r_fleg  25 r 14 0 0
+r_fleg  29 r 4 0 0
+r_fleg  36 r 4 0 0
+l_fleg  0 r 0 0 0
+l_fleg  4 r -44 0 0
+l_fleg  9 r 40 0 0
+l_fleg  13 r 10 0 0
+l_fleg  36 r 10 0 0
+b_fshin 0 r 0 0 0
+b_fshin 4 r -70 0 0
+b_fshin 9 r -40 0 0
+b_fshin 14 r -10 0 0
+b_fshin 36 r -10 0 0
+r_hleg  0 r 0 0 0
+r_hleg  4 r -30 0 0
+r_hleg  9 r 50 0 0
+r_hleg  14 r -40 0 0
+r_hleg  18 r 10 0 0
+r_hleg  22 r -24 0 0
+r_hleg  27 r -10 0 0
+r_hleg  36 r -10 0 0
+l_hleg  0 r 0 0 0
+l_hleg  4 r -20 0 0
+l_hleg  9 r 40 0 0
+l_hleg  14 r -14 0 0
+l_hleg  36 r -14 0 0
+b_hshin 0 r 0 0 0
+b_hshin 4 r -10 0 0
+b_hshin 9 r -40 0 0
+b_hshin 14 r -10 0 0
+b_hshin 36 r -10 0 0
+tail    0 r -24 0 10
+tail    4 r -70 0 0
+tail    13 r 20 0 0
+tail    18 r -30 0 0
+tail    24 r -10 0 0
+tail    36 r -10 0 0

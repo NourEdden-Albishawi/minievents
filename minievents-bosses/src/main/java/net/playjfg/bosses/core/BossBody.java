@@ -8,8 +8,6 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 /**
  * One mob of a boss fight, with its own health and boss bar. Most bosses are a single body;
  * a boss with a mount is two, and is only beaten when both are down.
@@ -20,7 +18,6 @@ final class BossBody {
     final double maxHealth;
     final double scale;
     final double attackDamage;
-    final @NotNull List<String> hitSounds;
     final @NotNull BossHud hud;
 
     volatile @Nullable Mob mob;
@@ -38,7 +35,7 @@ final class BossBody {
     volatile boolean nameOutdated;
 
     BossBody(@NotNull Plugin plugin, @NotNull BossSettings config, @NotNull BossBar.Color color, @NotNull String name, double maxHealth,
-             double scale, double attackDamage, double speed, @NotNull List<String> hitSounds) {
+             double scale, double attackDamage, double speed) {
         this.name = name;
         this.maxHealth = Math.max(1, maxHealth);
         this.health = this.maxHealth;
@@ -46,7 +43,6 @@ final class BossBody {
         this.attackDamage = attackDamage;
         this.baseSpeed = speed;
         this.speed = speed;
-        this.hitSounds = hitSounds;
         this.hud = new BossHud(plugin, config, color);
     }
 

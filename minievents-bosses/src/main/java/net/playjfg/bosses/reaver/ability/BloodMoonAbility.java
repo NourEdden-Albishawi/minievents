@@ -7,24 +7,23 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.DisplayFx;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Orbit;
+import net.playjfg.bosses.core.fx.Piece;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.bosses.reaver.Frenzy;
 import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.HashSet;
 import java.util.List;
@@ -54,7 +53,11 @@ public final class BloodMoonAbility implements BossAbility {
     private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.PURPLE, BossBar.Overlay.PROGRESS);
     private final Set<UUID> viewers = ConcurrentHashMap.newKeySet();
 
-    private @Nullable BlockDisplay moon;
+    private @Nullable Piece moon;
+    /** Splinters that circle the moon. */
+    private @Nullable Orbit halo;
+    private @Nullable Orbit stars;
+    private @Nullable Location sky;
     private @Nullable BossAbility attack;
     private @Nullable BossAbility lastAttack;
     private int attackTicks;
@@ -115,9 +118,12 @@ public final class BloodMoonAbility implements BossAbility {
         frenzyChanged.run();
         fight.animate("roar", 0);
         raiseMoon(fight, boss);
+        fight.roar();
         Location at = boss.getLocation();
-        at.getWorld().playSound(at, Sound.ENTITY_WITHER_SPAWN, 2f, 1.4f);
-        at.getWorld().playSound(at, Sound.ENTITY_RAVAGER_ROAR, 3f, 0.6f);
+        fight.fx().beam(at, (float) Math.max(1, settings.moonHeight), 1.4f, 40, BloodFx.GLASS, BloodFx.GLOW);
+        fight.fx().ring(at, 1, 15, 16, 0.7f, BloodFx.GLOW);
+        fight.ground().cover(at, 9, 150, 70, BloodFx.BLOOD, BloodFx.DARK, BloodFx.BLOOD);
+        BloodFx.spikes(fight, at, 3, 9, 14, 2.6);
     }
 
     @Override
@@ -139,9 +145,9 @@ public final class BloodMoonAbility implements BossAbility {
             return true;
         }
         if (ticks % 5 == 1) updateBar(fight, (left + 19) / 20);
-        if (ticks % 5 == 0) redSky(fight);
-        if (ticks % MOON_TICKS == 0) turnMoon(ticks);
-        if (ticks % 40 == 0) boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 3f, 0.8f);
+        if (ticks % 5 == 0) turnMoon(ticks);
+        if (ticks % 16 == 0) fight.ground().rain(boss.getLocation(), 13, 12, 16, 0.07f, 0.9f, 8, BloodFx.BLOOD, BloodFx.THICK);
+        if (ticks % 40 == 0) heartbeat(fight, boss.getLocation());
         tickAttack(fight, ticks);
         return false;
     }
@@ -165,6 +171,7 @@ public final class BloodMoonAbility implements BossAbility {
         attack = next;
         lastAttack = next;
         attackTicks = 0;
+        fight.sound(next.sound());
         next.start(fight);
     }
 
@@ -183,11 +190,12 @@ public final class BloodMoonAbility implements BossAbility {
         fight.holdTarget(true);
         fight.setDamageMultiplier(Math.max(0, settings.stunDamagePercent) / 100.0);
         fight.announce(settings.reached, TagResolver.empty());
+        fight.sound("ultimate-beaten");
         fight.animate("stun", 0);
         downTicks = 0;
         Location middle = boss.getLocation().add(0, boss.getHeight() / 2, 0);
-        middle.getWorld().playSound(middle, Sound.ENTITY_RAVAGER_STUNNED, 3f, 0.7f);
-        DisplayFx.debris(fight, middle, Material.REDSTONE_BLOCK.createBlockData(), 14, 3.5);
+        BloodFx.splash(fight, middle, 20, 4.5);
+        stars = new Orbit(fight.fx(), boss.getLocation(), Look.item(new ItemStack(Material.NETHER_STAR)), 4, 0.6f, 0.6f, 0.6f);
     }
 
     private boolean tickDown(@NotNull BossFight fight, @NotNull Mob boss) {
@@ -198,12 +206,9 @@ public final class BloodMoonAbility implements BossAbility {
             fight.freeze(true);
             boss.setRotation(boss.getLocation().getYaw(), 60); // hangs his head
         }
-        if (downTicks % 4 == 0) {
-            Location head = boss.getLocation().add(0, boss.getHeight() + 0.3, 0);
-            for (int i = 0; i < 3; i++) {
-                double angle = downTicks * 0.3 + Math.PI * 2 / 3 * i;
-                head.getWorld().spawnParticle(Particle.DUST, head.clone().add(Math.cos(angle), 0, Math.sin(angle)), 1, 0, 0, 0, 0, Fx.BLOOD);
-            }
+        Orbit dizzy = stars;
+        if (dizzy != null && downTicks % 2 == 0) {
+            dizzy.update(boss.getLocation(), downTicks * 0.17, boss.getWidth() * 0.9, boss.getHeight() + 0.4 + 0.15 * Math.sin(downTicks * 0.2), 2);
         }
         if (downTicks < Math.max(1, settings.stunSeconds) * 20) return false;
         getUp(fight);
@@ -214,6 +219,9 @@ public final class BloodMoonAbility implements BossAbility {
     private void getUp(@NotNull BossFight fight) {
         downTicks = -1;
         pinned = false;
+        Orbit dizzy = stars;
+        stars = null;
+        if (dizzy != null) dizzy.remove();
         fight.stopAnimation("stun");
         fight.setDamageMultiplier(1);
         fight.freeze(false);
@@ -226,7 +234,11 @@ public final class BloodMoonAbility implements BossAbility {
         fight.heal(fight.maxHealth() * Math.max(0, settings.healPercent) / 100.0);
         double heal = settings.healPercent;
         fight.announce(settings.failed, Placeholder.unparsed("heal", heal == Math.floor(heal) ? String.valueOf((long) heal) : String.valueOf(heal)));
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 2f, 0.6f);
+        fight.sound("ultimate-unbeaten");
+        Location at = boss.getLocation();
+        fight.fx().ring(at, 1, 17, 14, 0.8f, BloodFx.GLOW);
+        BloodFx.veins(fight, at, 9, 12, 60);
+        BloodFx.spikes(fight, at, 2, 11, 22, 2.8);
         enrage(fight);
     }
 
@@ -242,9 +254,17 @@ public final class BloodMoonAbility implements BossAbility {
         counting = false;
         stopAttack(fight);
         hideBar();
-        BlockDisplay display = moon;
+        Location middle = sky;
+        Orbit ring = halo;
+        Piece ball = moon;
+        sky = null;
+        halo = null;
         moon = null;
-        if (display != null) fight.removeLater(display, 0);
+        if (ring != null) ring.remove();
+        if (ball != null) ball.remove();
+        if (middle != null && !fight.isOver() && Bukkit.isOwnedByCurrentRegion(middle)) {
+            fight.fx().burst(middle, 16, settings.moonSize * 1.6, BloodFx.THICK, BloodFx.DARK); // it falls apart
+        }
     }
 
     @Override
@@ -284,41 +304,47 @@ public final class BloodMoonAbility implements BossAbility {
         if (player != null) player.hideBossBar(bar);
     }
 
-    private void redSky(@NotNull BossFight fight) {
-        for (Player player : fight.fighters(settings.range)) {
-            Location around = player.getLocation().add(0, 3, 0);
-            player.spawnParticle(Particle.CRIMSON_SPORE, around, 30, 6, 3, 6, 0);
-            player.spawnParticle(Particle.DUST, around, 8, 6, 3, 6, 0, Fx.BLOOD);
-        }
+    /** The whole arena beats with his heart. */
+    private static void heartbeat(@NotNull BossFight fight, @NotNull Location at) {
+        fight.sound("blood-moon-heart", at);
+        fight.fx().ring(at, 1, 12, 14, 0.4f, BloodFx.GLOW);
+        BloodFx.veins(fight, at, 6, 10, 22);
+        fight.ground().shake(at, 9, 0.35, 20);
     }
 
     private void raiseMoon(@NotNull BossFight fight, @NotNull Mob boss) {
         Material block = Material.matchMaterial(settings.moonBlock);
-        if (!fight.settings().visuals().enabled || block == null || !block.isBlock() || block.isAir()) return;
-        Location sky = boss.getLocation().add(0, Math.max(1, settings.moonHeight), 0);
-        sky.setYaw(0);
-        sky.setPitch(0);
-        BlockDisplay display = fight.spawnTracked(sky, BlockDisplay.class, d -> {
-            d.setBlock(block.createBlockData());
-            d.setBrightness(new Display.Brightness(15, 15));
-            d.setViewRange(3);
-            d.setTransformation(moonAt(0, 0.01f));
-        });
-        moon = display;
+        if (block == null || !block.isBlock() || block.isAir()) return;
+        Location middle = boss.getLocation().add(0, Math.max(1, settings.moonHeight), 0);
+        middle.setYaw(0);
+        middle.setPitch(0);
+        sky = middle;
+        Piece ball = fight.fx().lasting(middle, Look.bright(block), moonAt(0, 0.01f));
+        moon = ball;
+        Display display = ball.display();
         if (display == null) return;
-        float size = (float) Math.max(0.1, settings.moonSize);
-        display.getScheduler().runDelayed(fight.plugin(), t -> DisplayFx.animate(display, MOON_TICKS - 2, moonAt(0, size)), null, 1L);
+        display.setViewRange(3);
+        ball.to(MOON_TICKS - 2, moonAt(0, moonSize()));
+        halo = new Orbit(fight.fx(), middle, BloodFx.GLASS, 10, moonSize() * 0.35f, moonSize() * 0.12f, moonSize() * 0.12f);
+        halo.setUp(splinters -> splinters.forEach(splinter -> splinter.setViewRange(3)));
     }
 
     private void turnMoon(int ticks) {
-        BlockDisplay display = moon;
-        if (display != null) DisplayFx.animate(display, MOON_TICKS, moonAt(ticks * 0.015f, (float) Math.max(0.1, settings.moonSize)));
+        Orbit ring = halo;
+        Location middle = sky;
+        if (ring != null && middle != null) ring.update(middle, ticks * 0.03, moonSize() * 1.3, 0.3 * Math.sin(ticks * 0.05), 5);
+        Display display = moon == null ? null : moon.display();
+        // It beats along with his heart.
+        float beat = ticks % 40 == 0 ? 1.12f : 1;
+        if (display != null && ticks >= MOON_TICKS) Piece.animate(display, 5, moonAt(ticks * 0.015f, moonSize() * beat));
+    }
+
+    private float moonSize() {
+        return (float) Math.max(0.1, settings.moonSize);
     }
 
     /** A cube tilted onto its corner, turning around its own middle. */
     private static @NotNull Transformation moonAt(float turn, float size) {
-        Quaternionf rotation = new Quaternionf().rotateY(turn).rotateX(0.6f).rotateZ(0.6f);
-        Vector3f corner = rotation.transform(new Vector3f(-size / 2, -size / 2, -size / 2));
-        return new Transformation(corner, rotation, new Vector3f(size, size, size), new Quaternionf());
+        return Pose.block(0, 0, 0, size, size, size, new Quaternionf().rotateY(turn).rotateX(0.6f).rotateZ(0.6f));
     }
 }

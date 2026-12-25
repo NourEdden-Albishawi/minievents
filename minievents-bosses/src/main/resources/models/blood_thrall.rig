@@ -13,11 +13,12 @@ bone r_axe  r_fore 6.8 10.6 0
 cube hips  leather -3.6 10.4 -2.2 7.2 3.8 4.4
 cube hips  crimson -2.2 6 -2.8   4.4 6 1
 cube torso rot     -3.6 13.5 -2.2 7.2 5 4.4
+cube torso glow    -3.66 13.5 -2.26 7.32 4.4 4.52  veins:nsew
 cube torso flesh   -4.6 17.6 -2.8 9.2 5.8 5.6
 cube torso dark    -4.8 19 -3    9.6 1 6
 cube torso bone    -0.8 18 2.4   1.6 5 1
 cube torso glow    -0.9 20.6 -3.3 1.8 1.8 1
-cube head  flesh   -4 23 -5      8 6.8 7
+cube head  flesh   -4 23 -5      8 6.8 7  mouth
 cube head  bone    -4.3 27 -5.2  4.6 3.2 5
 cube head  flesh   -2 23.6 -6.6  4 3 2
 cube head  bone    -3 23.2 -6.8  1 2.4 1
@@ -37,7 +38,7 @@ cube r_shin rot    0.9 1 -1.6    3.2 5.8 3.2
 cube r_shin dark   0.8 0 -2.8    3.4 1.6 4.6
 cube r_axe wood    6.2 10 -9     1.2 1.2 11.6
 cube r_axe gold    6.1 5.6 -9.2  1.4 6 3.4
-cube r_axe gold    6.2 4.4 -9.8  1.2 1.6 4.6
+cube r_axe gold    6.2 4.4 -9.8  1.2 1.6 4.6  axe
 
 clip idle 56 loop
 hips   0 p 0 0 0
@@ -89,25 +90,106 @@ l_arm  28 r 30 0 -7
 b_fore 0 r 34 0 0
 b_fore 28 r 34 0 0
 
-# His normal hit. The damage lands as it starts, so it swings right away.
+# His hits, taken in turns. The damage lands as they start.
+# Hacks down with the right axe
 clip attack 14 once
-r_axe 0 r 0 0 0
-r_axe 3 r -42 0 0
-r_axe 7 r -36 0 0
-r_axe 14 r 0 0 0
-torso  0 r 4 -22 0
-torso  3 r -24 26 0
-torso  14 r -10 0 0
-r_arm  0 r 150 0 8
-r_arm  3 r 62 0 -14
-r_arm  7 r 44 0 -10
+hips   0 r 0 -10 0 p 0 0.3 1.2
+hips   2 r 0 -10 0 p 0 0.3 1.2
+hips   4 r 0 14 0 p 0 -1.4 -3.8
+hips   8 r 0 14 0 p 0 -1.2 -3.6
+hips   14 r 0 0 0 p 0 0 0
+torso  0 r 14 -30 0
+torso  2 r 14 -30 0
+torso  4 r -32 28 -4
+torso  6 r -40 34 -6
+torso  8 r -36 32 -5
+torso  14 r -10 -4 0
+head   0 r 0 26 10
+head   2 r 0 26 10
+head   4 r 24 -26 -8
+head   8 r 24 -30 -8
+head   14 r 0 0 0
+r_arm  0 r 178 0 20
+r_arm  2 r 178 0 20
+r_arm  4 r 70 0 -16
+r_arm  6 r 50 0 -24
+r_arm  8 r 50 0 -22
 r_arm  14 r 8 0 6
-r_fore 0 r 40 0 0
-r_fore 3 r 4 0 0
+r_fore 0 r 56 0 0
+r_fore 2 r 56 0 0
+r_fore 4 r 4 0 0
 r_fore 14 r 30 0 0
-l_arm  0 r 26 0 -10
-l_arm  3 r -24 0 -24
+r_axe  0 r 20 0 0
+r_axe  2 r 20 0 0
+r_axe  4 r -42 0 0
+r_axe  8 r -38 0 0
+r_axe  14 r 0 0 0
+l_arm  0 r 40 0 -30
+l_arm  2 r 40 0 -30
+l_arm  4 r -44 0 -44
+l_arm  8 r -40 0 -42
 l_arm  14 r 8 0 -6
+l_leg  0 r 10 0 -3
+l_leg  2 r 30 0 -3
+l_leg  4 r 42 0 -4
+l_leg  8 r 40 0 -4
+l_leg  14 r 2 0 -3
+l_shin 0 r -18 0 0
+l_shin 2 r -54 0 0
+l_shin 4 r -44 0 0
+l_shin 8 r -42 0 0
+l_shin 14 r -2 0 0
+r_leg  0 r 2 0 3
+r_leg  4 r -24 0 5
+r_leg  8 r -24 0 5
+r_leg  14 r 2 0 3
+r_shin 0 r -2 0 0
+r_shin 4 r -8 0 0
+r_shin 14 r -2 0 0
+
+# Throws himself at you with both axes wide open
+clip attack_b 15 once
+hips   0 p 0 1 1.6
+hips   2 p 0 1 1.6
+hips   4 p 0 -1.6 -5
+hips   8 p 0 -1.4 -4.8
+hips   15 p 0 0 0
+torso  0 r 22 0 0
+torso  2 r 22 0 0
+torso  4 r -32 0 0
+torso  6 r -42 0 0
+torso  8 r -38 0 0
+torso  15 r -10 -4 0
+head   0 r 14 0 -12
+head   2 r 14 0 -12
+head   4 r 26 0 10
+head   8 r 28 0 10
+head   15 r 0 0 0
+b_arm  0 r 110 0 80
+b_arm  2 r 110 0 80
+b_arm  4 r 76 0 -8
+b_arm  6 r 60 0 -30
+b_arm  8 r 58 0 -28
+b_arm  15 r 8 0 6
+b_fore 0 r 40 0 0
+b_fore 2 r 40 0 0
+b_fore 4 r 6 0 0
+b_fore 15 r 30 0 0
+b_axe  0 r -10 0 0
+b_axe  2 r -10 0 0
+b_axe  4 r -56 0 0
+b_axe  8 r -50 0 0
+b_axe  15 r 0 0 0
+b_leg  0 r 16 0 5
+b_leg  2 r 24 0 5
+b_leg  4 r 28 0 9
+b_leg  8 r 26 0 9
+b_leg  15 r 2 0 3
+b_shin 0 r -36 0 0
+b_shin 2 r -50 0 0
+b_shin 4 r -42 0 0
+b_shin 8 r -40 0 0
+b_shin 15 r -2 0 0
 
 # Climbs out of the ground
 clip spawn 24 once
@@ -127,26 +209,92 @@ b_shin 0 r -2 0 0
 b_shin 14 r -60 0 0
 b_shin 24 r -2 0 0
 
-# Falls on his back
-clip death 26 hold
+# Sinks to his knees and melts back into the blood he came from. One hand is the last thing to go.
+clip death 40 hold
 hips   0 r 0 0 0 p 0 0 0
-hips   6 r 10 0 3 p 0 -0.5 0
-hips   17 r 86 0 0 p 0 -8 7
-hips   19 r 81 0 0 p 0 -8 7
-hips   26 r 86 0 0 p 0 -8 7
-torso  0 r 10 12 0
-torso  17 r 4 0 0
-torso  26 r 4 0 0
-head   0 r 14 0 0
-head   17 r -6 20 0
-head   26 r -4 26 0
-b_arm  0 r 40 0 40
-b_arm  17 r 10 0 66
-b_arm  26 r 0 0 66
-b_fore 0 r 10 0 0
-b_fore 26 r 4 0 0
-b_leg  0 r 8 0 4
-b_leg  17 r 14 0 8
-b_leg  26 r 5 0 8
-b_shin 0 r -10 0 0
-b_shin 26 r -5 0 0
+hips   3 r 8 10 0 p 0 -0.4 2
+hips   6 r 0 -8 4 p 0.6 -1.4 1
+hips   10 r 0 0 0 p 0 -5.2 0
+hips   12 r 0 0 0 p 0 -4.6 0
+hips   14 r 0 0 0 p 0 -5.2 0
+hips   40 r 0 26 0 p 0 -32 0
+torso  0 r -10 -4 0
+torso  3 r 24 14 0
+torso  6 r -12 -10 6
+torso  10 r -40 0 0
+torso  14 r -30 0 0
+torso  20 r 6 0 8
+torso  26 r 14 0 -8
+torso  33 r 12 0 6
+torso  40 r 6 0 0
+head   0 r 0 0 0
+head   3 r 26 -18 0
+head   10 r -26 0 0
+head   14 r -16 0 0
+head   20 r 34 0 -14
+head   26 r 40 0 14
+head   33 r 44 0 -8
+head   40 r 40 0 0
+r_arm  0 r 8 0 6
+r_arm  3 r 40 0 60
+r_arm  10 r 40 0 10
+r_arm  14 r 30 0 12
+r_arm  20 r 120 0 30
+r_arm  25 r 168 0 14
+r_arm  30 r 176 0 -8
+r_arm  35 r 172 0 12
+r_arm  40 r 180 0 0
+r_fore 0 r 30 0 0
+r_fore 10 r 10 0 0
+r_fore 20 r 60 0 0
+r_fore 25 r 20 0 0
+r_fore 30 r 50 0 0
+r_fore 35 r 6 0 0
+r_fore 40 r 0 0 0
+l_arm  0 r 8 0 -6
+l_arm  3 r 20 0 -70
+l_arm  10 r 40 0 -10
+l_arm  14 r 30 0 -14
+l_arm  20 r 90 0 -50
+l_arm  27 r 130 0 -40
+l_arm  40 r 110 0 -70
+l_fore 0 r 30 0 0
+l_fore 10 r 10 0 0
+l_fore 20 r 60 0 0
+l_fore 40 r 30 0 0
+r_axe  0 r 0 0 0
+r_axe  5 r -10 0 0 p 0 0 0
+r_axe 9 r -19.8 -27.6 74.3 p 0.4 -3.7 0.4
+r_axe 11 r -15.3 -36.8 88.5 p 2.7 -3.2 -0.7
+r_axe 13 r -23.4 -41 94.3 p 2 -5.1 0.5
+r_axe 14 r -28.6 -43.3 99.1 p 1.9 -4.9 1.5
+r_axe 16 r -61.1 -81.8 152.4 p 0.4 0.7 10.5
+r_axe 18 r -27.6 -163.5 258.1 p 1.7 17.4 10.8
+r_axe 20 r 2.7 -163.8 281 p 4.9 21.8 4.3
+r_axe 22 r 0.6 -152.2 288.5 p 6.9 19.6 3.8
+r_axe 24 r 0 -137.3 296.7 p 7.4 17.4 3.7
+r_axe 26 r 2.1 -131.9 302.2 p 6.3 14.7 3.7
+r_axe 32 r 25.3 -112.9 304.3 p 8 14.2 0.6
+r_axe 40 r 2.6 -115.9 275.4 p 7.5 9.7 3.1
+l_axe  0 r 0 0 0
+l_axe  6 r -10 0 0 p 0 0 0
+l_axe 10 r -14.1 40.7 -76.9 p -2.9 -1.5 5.1
+l_axe 12 r -18.9 50.2 -93.7 p -3.1 -2.7 5.5
+l_axe 14 r -27.5 56.9 -104.2 p -2.4 -2.4 6.9
+l_axe 15 r -37.3 62.9 -116.9 p -1.8 -0.5 8.8
+l_axe 17 r -61.6 125.7 -200.6 p -0.2 9 11.2
+l_axe 19 r -37.6 179.5 -274 p -1.8 14.5 7.5
+l_axe 21 r -28.9 184.3 -283.2 p -2 13.8 5.9
+l_axe 23 r -13.3 180.3 -288.3 p -3.1 14.1 4.8
+l_axe 25 r 3.2 172.8 -293.5 p -4.3 14.3 4
+l_axe 27 r 6.8 170.4 -296.6 p -3.6 12.4 4.6
+l_axe 33 r -16.1 194.3 -312.7 p 5 5.4 3.9
+l_axe 40 r -22 223 -321.4 p 7.1 5.1 2.3
+b_leg  0 r 2 0 3
+b_leg  3 r 6 0 4
+b_leg  10 r 8 0 6
+b_leg  40 r 8 0 6
+b_shin 0 r -2 0 0
+b_shin 3 r -20 0 0
+b_shin 10 r -98 0 0
+b_shin 40 r -98 0 0

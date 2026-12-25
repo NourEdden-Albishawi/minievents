@@ -5,13 +5,13 @@ import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossGear;
 import net.playjfg.bosses.core.BossMoves;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Piece;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.bosses.item.BossItems;
 import net.playjfg.bosses.reaver.Frenzy;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mob;
@@ -89,7 +89,7 @@ public final class AxeThrowAbility implements BossAbility {
         BossMoves.face(boss, one);
         boss.swingMainHand();
         boss.swingOffHand();
-        boss.getWorld().playSound(boss.getLocation(), Sound.ITEM_TRIDENT_THROW, 2f, 0.6f);
+        fight.fx().slash(hand(boss), one, 3, 0, true, BloodFx.GLASS);
         thrown.accept(true);
     }
 
@@ -126,12 +126,11 @@ public final class AxeThrowAbility implements BossAbility {
             fight.removeLater(axe.display, 0);
             return true;
         });
-        if (ticks % 4 == 0 && !axes.isEmpty()) {
-            boss.getWorld().playSound(axes.getFirst().at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.4f);
-        }
+        if (ticks % 6 == 0 && !axes.isEmpty()) fight.sound("axe-throw-spin", axes.getFirst().at);
         if (!axes.isEmpty()) return false;
         thrown.accept(false);
-        boss.getWorld().playSound(boss.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1.5f, 0.7f);
+        fight.sound("axe-throw-catch", boss.getLocation());
+        fight.fx().sparks(hand(boss), 8, 1.8, BloodFx.GLOW, BloodFx.THICK);
         return true;
     }
 
@@ -142,6 +141,7 @@ public final class AxeThrowAbility implements BossAbility {
             axe.flown += speed;
             if (axe.flown >= settings.range || !Bukkit.isOwnedByCurrentRegion(next) || next.getBlock().isSolid()) {
                 axe.returning = true;
+                fight.fx().sparks(axe.at, 6, 1.6, BloodFx.GLOW, BloodFx.THICK);
                 axe.hit.clear(); // the way back can hit the same players again
             } else {
                 axe.at = next;
@@ -153,7 +153,8 @@ public final class AxeThrowAbility implements BossAbility {
             axe.at.add(home.normalize().multiply(speed));
         }
         axe.display.teleportAsync(axe.at); // Folia doesn't allow plain teleport
-        DisplayFx.animate(axe.display, 1, spin(ticks * 0.9f));
+        Piece.animate(axe.display, 1, spin(ticks * 0.9f));
+        trail(fight, axe, ticks);
 
         double reach = Math.max(0.5, settings.hitRadius);
         for (Player player : fight.fighters(settings.range + 16)) {
@@ -169,6 +170,16 @@ public final class AxeThrowAbility implements BossAbility {
         for (Axe axe : axes) fight.removeLater(axe.display, 0);
         axes.clear();
         thrown.accept(false);
+    }
+
+    /** It leaves red rings in the air, and blood on the ground. */
+    private void trail(@NotNull BossFight fight, @NotNull Axe axe, int ticks) {
+        float wide = (float) Math.max(0.2, settings.scale) * 0.75f;
+        Quaternionf turn = new Quaternionf().rotationY(ticks * 0.9f);
+        fight.fx().piece(axe.at, ticks % 2 == 0 ? BloodFx.GLASS : BloodFx.GLOW, Pose.block(0, 0, 0, wide, 0.05f, wide * 0.4f, turn))
+                .to(6, Pose.block(0, 0, 0, wide * 0.5f, 0.02f, 0.01f, new Quaternionf(turn).rotateY(1)))
+                .gone();
+        if (ticks % 4 == 0) fight.fx().fly(axe.at, axe.at.clone().subtract(0, 1.4, 0), 8, 0.2f, BloodFx.BLOOD);
     }
 
     private static @NotNull Location hand(@NotNull Mob boss) {

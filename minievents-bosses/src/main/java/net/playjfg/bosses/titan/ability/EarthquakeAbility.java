@@ -3,24 +3,18 @@ package net.playjfg.bosses.titan.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.DisplayFx;
-import org.bukkit.Bukkit;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Pose;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
-import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.AxisAngle4f;
-import org.joml.Vector3f;
+import org.joml.Quaternionf;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -36,6 +30,7 @@ public final class EarthquakeAbility implements BossAbility {
 
     private static final int RISE_TICKS = 4;
     private static final int FALL_TICKS = 5;
+    private static final int FULL_RINGS = 5;
 
     private final BossesConfig.Earthquake settings;
 
@@ -71,28 +66,25 @@ public final class EarthquakeAbility implements BossAbility {
         hit.clear();
         fight.freeze(true);
         fight.animate("slam", Math.max(1, windupTicks));
-        center.getWorld().playSound(center, Sound.ENTITY_RAVAGER_ROAR, 2f, 0.6f);
+        fight.roar();
+        // The ring closes in on him. When it's there, the wave starts.
+        fight.marks().closing(center, 4.5, Math.max(1, windupTicks), TitaniumFx.WARNING);
     }
 
     @Override
     public boolean tick(@NotNull BossFight fight, int ticks) {
         if (center == null) return true;
         int windup = Math.max(1, windupTicks);
-        World world = center.getWorld();
-
         if (ticks < windup) {
-            if (ticks % 3 == 0) {
-                world.spawnParticle(Particle.BLOCK, center, 12, 1.2, 0.1, 1.2, center.clone().subtract(0, 1, 0).getBlock().getBlockData());
-            }
+            if (ticks % 5 == 1) fight.ground().shake(center, 3, 0.2 + 0.3 * ticks / windup, 8);
             return false;
         }
         if (ticks == windup) {
             fight.freeze(false);
-            world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.5f);
-            world.playSound(center, Sound.BLOCK_ANVIL_LAND, 2f, 0.5f);
-            world.spawnParticle(Particle.EXPLOSION, center, 3, 1, 0.2, 1, 0);
-            Block under = center.clone().subtract(0, 1, 0).getBlock();
-            DisplayFx.debris(fight, center, under.getType().isAir() ? Material.STONE.createBlockData() : under.getBlockData(), 14, 3);
+            fight.sound("earthquake-hit", center);
+            fight.fx().flash(center.clone().add(0, 0.6, 0), 2.4f, TitaniumFx.LIGHT, TitaniumFx.ENERGY);
+            fight.fx().burst(center.clone().add(0, 0.3, 0), 16, 4, 3, Look.ground(center));
+            fight.ground().cracks(center, 7, Math.min(8, radius), 45, TitaniumFx.CRACK, TitaniumFx.ENERGY);
         }
 
         double halfWidth = Math.max(0.5, settings.width) / 2;
@@ -104,16 +96,16 @@ public final class EarthquakeAbility implements BossAbility {
         while (lastRing < ring && lastRing < maxRadius) {
             lastRing++;
             spawnRing(fight, lastRing);
-            if (lastRing % 3 == 0) world.playSound(center, Sound.BLOCK_GRAVEL_BREAK, 1.5f, 0.5f);
         }
 
         if (waveRadius <= maxRadius + halfWidth) {
             for (Player player : fight.fighters(maxRadius + halfWidth + 2)) {
-                if (hit.contains(player.getUniqueId()) || !onGround(player)) continue;
                 double dx = player.getX() - center.getX();
                 double dz = player.getZ() - center.getZ();
                 double distance = Math.sqrt(dx * dx + dz * dz);
                 if (Math.abs(distance - waveRadius) > halfWidth || distance > maxRadius + halfWidth) continue;
+                // Looks at the blocks below them, so only for the few who are inside the wave right now.
+                if (hit.contains(player.getUniqueId()) || !onGround(player)) continue;
 
                 hit.add(player.getUniqueId());
                 fight.hurt(player, settings.damage);
@@ -137,58 +129,27 @@ public final class EarthquakeAbility implements BossAbility {
             int bx = (int) Math.floor(center.getX() + Math.cos(angle) * radius);
             int bz = (int) Math.floor(center.getZ() + Math.sin(angle) * radius);
             if (!used.add(((long) bx << 32) ^ (bz & 0xffffffffL))) continue;
+            // Further out every other block is enough to see the wave coming, and much less work for the players' games.
+            if (radius > FULL_RINGS && ((bx + bz) & 1) == 0) continue;
 
-            Location column = new Location(center.getWorld(), bx, center.getBlockY(), bz);
-            if (!Bukkit.isOwnedByCurrentRegion(column)) continue;
-            Block ground = findGround(column);
-            if (ground == null) continue;
-            launch(fight, ground);
+            Block ground = Ground.block(new Location(center.getWorld(), bx, center.getBlockY(), bz), 2, 4);
+            if (ground != null) launch(fight, ground);
         }
     }
 
-    /** The top solid block near the boss's height in this column, or null. */
-    private static @Nullable Block findGround(@NotNull Location column) {
-        World world = column.getWorld();
-        int x = column.getBlockX(), z = column.getBlockZ(), base = column.getBlockY();
-        for (int y = base + 2; y >= base - 4; y--) {
-            Block block = world.getBlockAt(x, y, z);
-            if (block.isSolid() && !block.getRelative(0, 1, 0).isSolid()) return block;
-        }
-        return null;
-    }
-
+    /** The ground jumps up here. Players have to see that, or they couldn't jump over the wave. */
     private void launch(@NotNull BossFight fight, @NotNull Block ground) {
-        BlockData data = ground.getBlockData();
-        double minRise = Math.max(0, settings.minRise);
-        double maxRise = Math.max(minRise, settings.maxRise);
-        float rise = (float) (minRise + ThreadLocalRandom.current().nextDouble() * (maxRise - minRise));
-        float tilt = (float) Math.toRadians(ThreadLocalRandom.current().nextDouble(-20, 20));
-
-        BlockDisplay display = fight.spawnTracked(ground.getLocation(), BlockDisplay.class, d -> {
-            d.setBlock(data);
-            d.setTransformation(transform(0.01f, 0f));
-        });
-        if (display == null) return;
-
-        display.getScheduler().runDelayed(fight.plugin(), t -> {
-            display.setInterpolationDelay(0);
-            display.setInterpolationDuration(RISE_TICKS);
-            display.setTransformation(transform(rise, tilt));
-        }, null, 1L);
-        display.getScheduler().runDelayed(fight.plugin(), t -> {
-            display.setInterpolationDelay(0);
-            display.setInterpolationDuration(FALL_TICKS);
-            display.setTransformation(transform(0.01f, 0f));
-        }, null, 1L + RISE_TICKS);
-        fight.removeLater(display, 2L + RISE_TICKS + FALL_TICKS);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double least = Math.max(0, settings.minRise), rise = least + random.nextDouble() * Math.max(0, settings.maxRise - least);
+        Quaternionf tilt = new Quaternionf().rotationXYZ((float) random.nextDouble(-0.35, 0.35), 0, (float) random.nextDouble(-0.35, 0.35));
+        fight.fx().sign(ground.getLocation().add(0.5, 0.5, 0.5), Look.of(ground.getBlockData()), lifted(0, new Quaternionf()))
+                .to(RISE_TICKS, lifted((float) rise, tilt))
+                .to(FALL_TICKS, lifted(0, new Quaternionf()))
+                .gone();
     }
 
-    private static @NotNull Transformation transform(float y, float tilt) {
-        return new Transformation(
-                new Vector3f(0.01f, y, 0.01f),
-                new AxisAngle4f(tilt, 1, 0, 1),
-                new Vector3f(0.98f, 0.98f, 0.98f),
-                new AxisAngle4f());
+    private static @NotNull Transformation lifted(float up, @NotNull Quaternionf tilt) {
+        return Pose.block(0, up, 0, 0.98f, 0.98f, 0.98f, tilt);
     }
 
     private static boolean onGround(@NotNull Player player) {

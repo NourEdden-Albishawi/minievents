@@ -16,6 +16,8 @@ public interface BossSettings {
     @NotNull BossesConfig.Boss boss();
     @NotNull BossesConfig.Rewards rewards();
     @NotNull BossesConfig.Visuals visuals();
+    @NotNull BossesConfig.Arena arena();
+    @NotNull BossesConfig.Sounds sounds();
     @NotNull BossesConfig.Hud hud();
     @NotNull BossesConfig.Messages messages();
 

@@ -2,9 +2,9 @@ package net.playjfg.bosses.beastmaster.ability;
 
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossMoves;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
 import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
@@ -33,12 +33,12 @@ final class Lane {
      * deep drops, but isn't limited to the boss's area. Null if there's no ground at that spot.
      */
     static @Nullable Lane through(@NotNull Location middle, @NotNull Vector direction, double length, double width) {
-        Location at = Fx.ground(middle, 4, 6);
+        Location at = Ground.at(middle, 4, 6);
         if (at == null) return null;
         Vector back = direction.clone().setY(0).normalize().multiply(-1);
         int steps = 0;
         for (; steps < Math.clamp(length / 2, 1, 24); steps++) {
-            Location before = Fx.ground(at.clone().add(back), 0, 2); // one block down at most: it has to run up here again
+            Location before = Ground.at(at.clone().add(back), 0, 2); // one block down at most: it has to run up here again
             if (before == null) break;
             at = before;
         }
@@ -54,7 +54,7 @@ final class Lane {
         Location at = this.start.clone();
         path.add(at);
         for (int i = 1; i <= Math.clamp(length, 1, 48); i++) {
-            Location next = Fx.ground(at.clone().add(this.direction), 0, 4);
+            Location next = Ground.at(at.clone().add(this.direction), 0, 4);
             if (next == null || leash != null && leaves(leash, at, next)) break;
             path.add(next);
             at = next;
@@ -73,26 +73,25 @@ final class Lane {
 
     int length() { return path.size() - 1; }
 
-    /** Marks both edges and the end in red. */
-    void draw() {
-        Vector edge = side.clone().multiply(width / 2);
+    /** Marks both edges and the end of it for so many ticks, with arrows that run down the middle. */
+    void draw(@NotNull BossFight fight, int ticks, @NotNull Look look) {
+        List<Location> left = edge(-1), right = edge(1);
+        fight.marks().line(left, ticks, 0.18f, look);
+        fight.marks().line(right, ticks, 0.18f, look);
+        fight.marks().line(List.of(left.getLast(), right.getLast()), ticks, 0.18f, look);
+        fight.marks().arrows(path, Math.clamp(length() / 5, 2, 6), ticks, (float) Math.min(2, width * 0.55), look);
+    }
+
+    /** One of its edges, a bit inside, so two strips side by side can be told apart. */
+    private @NotNull List<Location> edge(int which) {
+        Vector offset = side.clone().multiply(which * (width / 2 - 0.12));
+        List<Location> edge = new ArrayList<>(path.size());
         for (Location middle : path) {
-            for (int s = -1; s <= 1; s += 2) dot(middle, edge.clone().multiply(s));
+            Location at = middle.clone().add(offset), ground = Ground.at(at, 1, 2);
+            if (ground != null) at.setY(ground.getY());
+            edge.add(at);
         }
-        Location end = path.getLast();
-        for (double d = -width / 2 + 0.5; d < width / 2; d += 0.5) dot(end, side.clone().multiply(d));
-    }
-
-    /** A dotted line down the middle. */
-    void drawMiddle(@NotNull Particle.DustOptions dust) {
-        for (Location at : path) at.getWorld().spawnParticle(Particle.DUST, at.clone().add(0, 0.2, 0), 2, 0.1, 0, 0.1, 0, dust);
-    }
-
-    private static void dot(@NotNull Location middle, @NotNull Vector offset) {
-        Location at = middle.clone().add(offset);
-        Location ground = Fx.ground(at, 1, 2);
-        if (ground == null) ground = at;
-        at.getWorld().spawnParticle(Particle.DUST, ground.add(0, 0.15, 0), 1, 0, 0, 0, 0, Fx.BLOOD);
+        return edge;
     }
 
     /** How far along the strip a spot is, from its start. */

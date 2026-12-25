@@ -26,12 +26,13 @@ cube torso bone    -3.6 20.6 -4 1.2 2.4 1
 cube torso bone    -1.9 20 -4   1.2 2.4 1
 cube torso bone    0.7 20 -4    1.2 2.4 1
 cube torso bone    2.4 20.6 -4  1.2 2.4 1
-cube head  skin    -3.6 24.5 -3.6 7.2 7.4 7.2
+cube head  skin    -3.6 24.5 -3.6 7.2 7.4 7.2  beard
 cube head  skin    -1 25 -5.2    2 3.4 2
 cube head  dark    -3.2 27.6 -4  6.4 1.8 1
 cube head  glow    -2.8 27.9 -4.3 1.6 1.2 1
 cube head  glow    1.2 27.9 -4.3 1.6 1.2 1
-cube head  bone    -4.2 29.6 -5  8.4 3.4 9
+cube head  bone    -4.2 29.6 -5  8.4 3.4 9  mask
+cube head  glow    -4.26 29.6 -4.4  8.52 3.4 8  runes:ew
 cube head  bone    -2.8 29.2 -8  5.6 2.6 3.4
 cube head  bone    -2.6 27.4 -7.8 1.1 2 1.1
 cube head  bone    1.5 27.4 -7.8 1.1 2 1.1
@@ -66,7 +67,7 @@ cube crossbow glow 6.3 12.4 -11.6 0.8 0.8 9
 cube crossbow leather 6 8.8 1.4  1.4 2.4 1.8
 cube spear wood    6 11 -14      1.2 1.2 23
 cube spear gold    5.7 10.7 -15.4 1.8 1.8 2
-cube spear iron    6 9.8 -21     1.2 3.6 6
+cube spear iron    6 9.8 -21     1.2 3.6 6  blade
 cube spear iron    6.1 10.7 -23.6 1 1.8 3
 cube spear glow    5.8 11.1 -19.8 1.6 1 4
 cube spear fur     5.6 8.4 -13.6 2 2.8 1.4
@@ -168,58 +169,243 @@ r_fore 30 r 52 0 0
 head   0 r 14 0 0
 head   30 r 0 0 0
 
-# His normal hit on foot: a quick stab
-clip attack 14 once
-torso  0 r -8 -28 0
-torso  3 r -20 28 0
-torso  14 r -6 0 0
-r_arm  0 r -10 0 12
-r_arm  3 r 78 0 -8
-r_arm  7 r 60 0 -6
-r_arm  14 r 8 0 6
-r_fore 0 r 90 0 0
-r_fore 3 r 4 0 0
-r_fore 14 r 20 0 0
-spear  0 r -78 0 0
-spear  3 r -62 0 0
-spear  7 r -46 0 0
-spear  14 r 62 0 0
-l_arm  0 r 50 0 -8
-l_arm  3 r -20 0 -20
-l_arm  14 r 8 0 -6
+# His normal hits on foot, taken in turns. The damage lands as they start, so there's hardly any wind-up.
+# Stabs with the spear, his whole arm behind it
+clip attack 16 once
+hips   0 r 0 -14 0 p 0 -0.4 2.2
+hips   2 r 0 -14 0 p 0 -0.4 2.2
+hips   4 r 0 16 0 p 0 -2 -5.4
+hips   9 r 0 16 0 p 0 -1.8 -5
+hips   16 r 0 0 0 p 0 0 0
+torso  0 r -8 -38 0
+torso  2 r -8 -38 0
+torso  4 r -24 32 0
+torso  7 r -28 38 0
+torso  16 r -6 -4 0
+head   0 r 4 42 0
+head   2 r 4 42 0
+head   4 r 18 -36 0
+head   9 r 18 -38 0
+head   16 r 0 0 0
+r_arm  0 r -50 0 12
+r_arm  2 r -50 0 12
+r_arm  4 r 98 0 -14
+r_arm  7 r 100 0 -16
+r_arm  9 r 90 0 -14
+r_arm  16 r 8 0 6
+r_fore 0 r 116 0 0
+r_fore 2 r 116 0 0
+r_fore 4 r 2 0 0
+r_fore 9 r 8 0 0
+r_fore 16 r 20 0 0
+spear  0 r -58 0 0
+spear  2 r -58 0 0
+spear  4 r -82 0 0
+spear  9 r -78 0 0
+spear  16 r 62 0 0
+l_arm  0 r 80 0 0
+l_arm  2 r 80 0 0
+l_arm  4 r -46 0 -34
+l_arm  9 r -40 0 -30
+l_arm  16 r 8 0 -6
+l_leg  0 r 12 0 -3
+l_leg  2 r 34 0 -3
+l_leg  4 r 50 0 -3
+l_leg  9 r 48 0 -3
+l_leg  16 r 2 0 -3
+l_shin 0 r -20 0 0
+l_shin 2 r -50 0 0
+l_shin 4 r -54 0 0
+l_shin 9 r -52 0 0
+l_shin 16 r -2 0 0
+r_leg  0 r 2 0 3
+r_leg  4 r -34 0 4
+r_leg  9 r -34 0 4
+r_leg  16 r 2 0 3
+r_shin 0 r -2 0 0
+r_shin 4 r -4 0 0
+r_shin 16 r -2 0 0
+cloak  0 r -5 0 0
+cloak  5 r -60 0 0
+cloak  10 r -26 0 0
+cloak  16 r -5 0 0
 
-# Bolt Volley: takes aim, then fires. Upper body only, he sits.
-clip volley 30 once 12
+# Turns once around himself and sweeps the spear past everyone near him
+clip attack_b 18 once
+hips   0 r 0 20 0 p 0 -0.8 1
+hips   2 r 0 -20 0 p 0 -0.8 0
+hips   4 r 0 -150 0 p 0 -0.4 -1
+hips   6 r 0 -270 0 p 0 -0.6 -2
+hips   8 r 0 -350 0 p 0 -1.6 -3
+hips   11 r 0 -374 0 p 0 -1.4 -3
+hips   18 r 0 -360 0 p 0 0 0
+torso  0 r -10 34 0
+torso  3 r -12 -10 0
+torso  6 r -14 -26 0
+torso  8 r -20 -34 0
+torso  12 r -18 -34 0
+torso  18 r -6 -4 0
+head   0 r 6 -30 0
+head   4 r 6 10 0
+head   8 r 14 36 0
+head   12 r 12 40 0
+head   18 r 0 0 0
+r_arm  0 r 60 0 -30
+r_arm  3 r 80 0 60
+r_arm  8 r 80 0 84
+r_arm  12 r 76 0 80
+r_arm  18 r 8 0 6
+r_fore 0 r 30 0 0
+r_fore 3 r 2 0 0
+r_fore 12 r 6 0 0
+r_fore 18 r 20 0 0
+spear  0 r -60 0 0
+spear  3 r -86 0 0
+spear  12 r -84 0 0
+spear  18 r 62 0 0
+l_arm  0 r 50 0 -10
+l_arm  4 r 10 0 -70
+l_arm  12 r 10 0 -56
+l_arm  18 r 8 0 -6
+r_leg  0 r 10 0 4
+r_leg  5 r -10 0 10
+r_leg  8 r 26 0 10
+r_leg  12 r 24 0 10
+r_leg  18 r 2 0 3
+l_leg  0 r 10 0 -4
+l_leg  5 r 20 0 -10
+l_leg  8 r -10 0 -12
+l_leg  12 r -10 0 -12
+l_leg  18 r 2 0 -3
+b_shin 0 r -20 0 0
+b_shin 8 r -30 0 0
+b_shin 12 r -28 0 0
+b_shin 18 r -2 0 0
+cloak  0 r -14 0 0
+cloak  4 r -62 0 30
+cloak  8 r -54 0 26
+cloak  18 r -5 0 0
+
+# Kicks you away
+clip attack_c 16 once
+hips   0 r 0 -10 0 p 0 -0.6 2
+hips   2 r 0 -10 0 p 0 -0.6 2
+hips   4 r 14 24 0 p 0 0 -4
+hips   7 r 14 24 0 p 0 0 -4
+hips   16 r 0 0 0 p 0 0 0
+torso  0 r -26 -20 0
+torso  2 r -26 -20 0
+torso  4 r 14 10 -6
+torso  7 r 12 10 -6
+torso  11 r -16 0 0
+torso  16 r -6 -4 0
+head   0 r 16 26 0
+head   2 r 16 26 0
+head   4 r -8 -28 0
+head   7 r -8 -28 0
+head   16 r 0 0 0
+r_leg  0 r 40 0 3
+r_leg  2 r 74 0 3
+r_leg  4 r 92 0 4
+r_leg  7 r 88 0 4
+r_leg  11 r 40 0 3
+r_leg  16 r 2 0 3
+r_shin 0 r -80 0 0
+r_shin 2 r -104 0 0
+r_shin 4 r -2 0 0
+r_shin 7 r -4 0 0
+r_shin 11 r -40 0 0
+r_shin 16 r -2 0 0
+l_leg  0 r 4 0 -3
+l_leg  4 r -14 0 -5
+l_leg  7 r -14 0 -5
+l_leg  16 r 2 0 -3
+l_shin 0 r -16 0 0
+l_shin 4 r -4 0 0
+l_shin 16 r -2 0 0
+r_arm  0 r 60 0 20
+r_arm  4 r -30 0 60
+r_arm  7 r -26 0 56
+r_arm  16 r 8 0 6
+r_fore 0 r 60 0 0
+r_fore 4 r 40 0 0
+r_fore 16 r 20 0 0
+spear  0 r 40 0 0
+spear  4 r 50 0 0
+spear  16 r 62 0 0
+l_arm  0 r 40 0 -20
+l_arm  4 r 70 0 -40
+l_arm  7 r 66 0 -38
+l_arm  16 r 8 0 -6
+l_fore 0 r 60 0 0
+l_fore 7 r 60 0 0
+l_fore 16 r 20 0 0
+cloak  0 r -5 0 0
+cloak  4 r -40 0 0
+cloak  9 r -20 0 0
+cloak  16 r -5 0 0
+
+# Bolt Volley: rises in the saddle, aims, and the shot throws him back
+clip volley 34 once 12
+hips   0 p 0 -1.4 0
+hips   8 p 0 2 -1
+hips   12 p 0 2.2 -1
+hips   14 p 0 1.4 1.6
+hips   20 p 0 1.6 0
+hips   34 p 0 -1.4 0
 torso  0 r -8 0 0
-torso  7 r -12 -10 0
-torso  11 r -12 -10 0
-torso  13 r 6 -10 0
-torso  20 r -8 -6 0
-torso  30 r -8 0 0
+torso  4 r -2 14 0
+torso  8 r -20 -12 0
+torso  12 r -22 -12 0
+torso  14 r 16 -8 0
+torso  18 r -4 -10 0
+torso  24 r -10 -8 0
+torso  34 r -8 0 0
+head   0 r 0 0 0
+head   8 r 12 8 12
+head   12 r 14 8 14
+head   14 r -10 8 4
+head   20 r 6 6 6
+head   34 r 0 0 0
 r_arm  0 r 36 0 8
-r_arm  7 r 88 0 -8
-r_arm  12 r 88 0 -8
-r_arm  14 r 100 0 -8
-r_arm  20 r 88 0 -8
-r_arm  30 r 36 0 8
+r_arm  4 r 60 0 30
+r_arm  8 r 96 0 -8
+r_arm  12 r 98 0 -8
+r_arm  14 r 128 0 -4
+r_arm  18 r 96 0 -8
+r_arm  24 r 92 0 -8
+r_arm  34 r 36 0 8
 r_fore 0 r 52 0 0
-r_fore 7 r 4 0 0
-r_fore 20 r 4 0 0
-r_fore 30 r 52 0 0
+r_fore 8 r 6 0 0
+r_fore 14 r 24 0 0
+r_fore 18 r 6 0 0
+r_fore 24 r 6 0 0
+r_fore 34 r 52 0 0
 l_arm  0 r 34 0 -4
-l_arm  7 r 78 0 24
-l_arm  20 r 78 0 24
-l_arm  30 r 34 0 -4
+l_arm  4 r 100 0 10
+l_arm  8 r 88 0 26
+l_arm  12 r 90 0 26
+l_arm  14 r 116 0 10
+l_arm  18 r 88 0 24
+l_arm  24 r 84 0 24
+l_arm  34 r 34 0 -4
 l_fore 0 r 34 0 0
-l_fore 7 r 14 0 0
-l_fore 20 r 14 0 0
-l_fore 30 r 34 0 0
+l_fore 4 r 60 0 0
+l_fore 8 r 14 0 0
+l_fore 24 r 14 0 0
+l_fore 34 r 34 0 0
 crossbow 0 r -66 0 0
-crossbow 7 r -80 0 0
+crossbow 8 r -80 0 0
 crossbow 12 r -80 0 0
-crossbow 14 r -84 0 0
-crossbow 20 r -80 0 0
-crossbow 30 r -66 0 0
+crossbow 14 r -92 0 0
+crossbow 18 r -80 0 0
+crossbow 24 r -80 0 0
+crossbow 34 r -66 0 0
+cloak  0 r -12 0 0
+cloak  12 r -10 0 0
+cloak  15 r -50 0 0
+cloak  24 r -14 0 0
+cloak  34 r -12 0 0
 
 # Wolf Pack: whistles with one hand and points with the other
 clip whistle 26 once
@@ -240,47 +426,105 @@ l_fore 4 r 78 0 0
 l_fore 18 r 78 0 0
 l_fore 26 r 34 0 0
 
-# Spear Rush: draws back, then runs with the spear level
+# Spear Rush: coils up low, the spear drawn far back
 clip lunge 10 hold
+hips   0 r 0 0 0 p 0 0 0
+hips   5 r 0 -26 0 p 0 -3 3
+hips   10 r 0 -28 0 p 0 -3.4 3.4
 torso  0 r -8 0 0
-torso  5 r -30 -30 0
-torso  10 r -32 -30 0
+torso  5 r -30 -28 0
+torso  10 r -34 -30 0
 head   0 r 0 0 0
-head   5 r 22 26 0
-head   10 r 24 26 0
+head   5 r 22 50 0
+head   10 r 26 54 0
 r_arm  0 r 8 0 6
-r_arm  5 r -44 0 14
-r_arm  10 r -46 0 14
+r_arm  5 r -56 0 14
+r_arm  10 r -62 0 14
 r_fore 0 r 20 0 0
-r_fore 5 r 88 0 0
-r_fore 10 r 88 0 0
+r_fore 5 r 110 0 0
+r_fore 10 r 114 0 0
 spear  0 r 20 0 0
-spear  5 r -12 0 0
-spear  10 r -10 0 0
+spear  5 r -36 0 0
+spear  10 r -34 0 0
 l_arm  0 r 8 0 -6
-l_arm  5 r 74 0 -4
-l_arm  10 r 76 0 -4
+l_arm  5 r 88 0 6
+l_arm  10 r 92 0 6
+l_fore 0 r 20 0 0
+l_fore 5 r 6 0 0
+l_fore 10 r 4 0 0
+l_leg  0 r 2 0 -3
+l_leg  5 r 56 0 -4
+l_leg  10 r 60 0 -4
+l_shin 0 r -2 0 0
+l_shin 5 r -70 0 0
+l_shin 10 r -76 0 0
+r_leg  0 r 2 0 3
+r_leg  5 r -26 0 5
+r_leg  10 r -30 0 5
+r_shin 0 r -2 0 0
+r_shin 5 r -30 0 0
+r_shin 10 r -34 0 0
+cloak  0 r -5 0 0
+cloak  5 r -24 0 0
+cloak  10 r -14 0 0
 
-clip stab 12 once
-torso  0 r -26 -26 0
-torso  3 r -34 34 0
-torso  7 r -32 32 0
-torso  12 r -14 6 0
-r_arm  0 r -20 0 10
-r_arm  3 r 92 0 -8
-r_arm  7 r 88 0 -8
-r_arm  12 r 30 0 0
-r_fore 0 r 80 0 0
-r_fore 3 r 0 0 0
+# And lets go: flies at you behind the point of the spear
+clip stab 14 once
+hips   0 r 0 -20 0 p 0 -2 1
+hips   2 r 0 -20 0 p 0 -2 1
+hips   4 r -10 20 0 p 0 -1 -7
+hips   7 r -10 20 0 p 0 -1.6 -7
+hips   14 r 0 0 0 p 0 0 0
+torso  0 r -20 -34 0
+torso  2 r -20 -34 0
+torso  4 r -30 36 0
+torso  7 r -34 40 0
+torso  14 r -10 0 0
+head   0 r 10 50 0
+head   2 r 10 50 0
+head   4 r 34 -42 0
+head   7 r 36 -44 0
+head   14 r 0 0 0
+r_arm  0 r -40 0 10
+r_arm  2 r -40 0 10
+r_arm  4 r 122 0 -16
+r_arm  7 r 120 0 -18
+r_arm  14 r 20 0 4
+r_fore 0 r 100 0 0
+r_fore 2 r 100 0 0
+r_fore 4 r 0 0 0
 r_fore 7 r 2 0 0
-r_fore 12 r 24 0 0
-spear  0 r -34 0 0
-spear  3 r -58 0 0
-spear  7 r -58 0 0
-spear  12 r -30 0 0
-l_arm  0 r 70 0 -4
-l_arm  3 r -34 0 -20
-l_arm  12 r 8 0 -6
+r_fore 14 r 22 0 0
+spear  0 r -50 0 0
+spear  2 r -50 0 0
+spear  4 r -84 0 0
+spear  7 r -84 0 0
+spear  14 r 20 0 0
+l_arm  0 r 80 0 0
+l_arm  2 r 80 0 0
+l_arm  4 r -50 0 -40
+l_arm  7 r -46 0 -38
+l_arm  14 r 8 0 -6
+l_leg  0 r 40 0 -3
+l_leg  2 r 60 0 -3
+l_leg  4 r 74 0 -3
+l_leg  7 r 66 0 -3
+l_leg  14 r 2 0 -3
+l_shin 0 r -60 0 0
+l_shin 4 r -60 0 0
+l_shin 7 r -58 0 0
+l_shin 14 r -2 0 0
+r_leg  0 r -20 0 4
+r_leg  4 r -44 0 5
+r_leg  7 r -40 0 5
+r_leg  14 r 2 0 3
+r_shin 0 r -20 0 0
+r_shin 4 r -10 0 0
+r_shin 14 r -2 0 0
+cloak  0 r -10 0 0
+cloak  4 r -74 0 0
+cloak  8 r -40 0 0
+cloak  14 r -5 0 0
 
 # Enraged. No legs, so it also works in the saddle.
 clip roar 36 once
@@ -337,28 +581,163 @@ b_arm  60 r 36 0 10
 b_fore 0 r 8 0 0
 crossbow 0 r 0 0 0
 
-clip death 34 hold
+# The last hit spins him around. The spear flies out of his hand, his legs fold, and he falls on his back.
+clip death 56 hold
 hips   0 r 0 0 0 p 0 0 0
-hips   8 r 10 0 3 p 0 -0.5 0
-hips   22 r 86 0 0 p 0 -8 7
-hips   25 r 81 0 0 p 0 -8 7
-hips   34 r 86 0 0 p 0 -8 7
-torso  0 r 10 12 0
-torso  22 r 4 0 0
-torso  34 r 4 0 0
-head   0 r 14 0 0
-head   22 r -6 20 0
-head   34 r -4 26 0
-b_arm  0 r 40 0 40
-b_arm  22 r 6 0 66
-b_arm  34 r 0 0 66
-b_fore 0 r 4 0 0
-spear  0 r 20 0 0
-spear  22 r -80 0 0
-spear  34 r -84 0 0
-b_leg  0 r 8 0 4
-b_leg  22 r 12 0 8
-b_leg  34 r 5 0 8
-b_shin 0 r -6 0 0
-cloak  0 r -10 0 0
-cloak  22 r 0 0 0
+hips   3 r 6 40 0 p 0 -0.4 2
+hips   8 r 0 220 0 p 1 -0.4 3
+hips   13 r 0 372 0 p 0 -0.6 4
+hips   18 r 4 356 5 p 0.6 -0.8 5
+hips   23 r -4 362 -5 p -0.6 -0.8 4
+hips   28 r 0 360 0 p 0 -4.6 4
+hips   30 r 0 360 0 p 0 -4.2 4
+hips   32 r 0 360 0 p 0 -4.6 4
+hips 40 r 88 364 0 p 0 -7.3 8
+hips 42 r 82 364 0 p 0 -6.8 8
+hips 44 r 90 364 0 p 0 -5.7 8
+hips 56 r 90 364 0 p 0 -5.7 8
+torso  0 r -6 -4 0
+torso  3 r 24 30 0
+torso  8 r 6 26 8
+torso  13 r -20 -16 0
+torso  18 r -8 10 6
+torso  23 r -26 -8 -6
+torso  28 r -34 0 0
+torso  32 r -24 0 0
+torso  36 r 6 0 0
+torso  40 r 4 0 0
+torso  44 r 0 0 0
+torso  56 r 0 0 0
+head   0 r 0 0 0
+head   3 r 26 30 0
+head   13 r -10 -20 0
+head   18 r 10 10 0
+head   28 r -28 0 0
+head   36 r 30 0 0
+head   40 r -20 0 0
+head   44 r 10 24 0
+head   56 r 10 26 0
+r_arm  0 r 8 0 6
+r_arm  3 r 60 0 60
+r_arm  8 r 20 0 100
+r_arm  13 r 50 0 60
+r_arm  18 r 10 0 20
+r_arm  23 r 40 0 10
+r_arm  28 r 36 0 10
+r_arm  36 r 70 0 40
+r_arm  40 r 20 0 70
+r_arm  44 r 4 0 74
+r_arm  56 r 4 0 74
+r_fore 0 r 20 0 0
+r_fore 8 r 6 0 0
+r_fore 18 r 30 0 0
+r_fore 28 r 10 0 0
+r_fore 36 r 40 0 0
+r_fore 44 r 4 0 0
+r_fore 56 r 4 0 0
+spear  0 r 62 0 0
+spear  6 r 20 0 0 p 0 0 0
+spear 10 r 187.7 66.5 -29.4 p -3.4 16.1 -18.9
+spear 14 r 187.5 -21.3 -19.6 p 9 -0.6 4
+spear 18 r 195.5 59.1 -45.9 p 6.9 -10.8 19.5
+spear 20 r 187.5 77.2 -52.2 p 14.1 -6.4 17.5
+spear 22 r 186.3 94.3 -58.6 p 20.2 -3.8 12.6
+spear 23 r 184.7 97.8 -61.5 p 21.1 -3.4 10.9
+spear 24 r 184.6 96.6 -65.1 p 20.8 -3.9 10.9
+spear 25 r 185.3 93.7 -69.3 p 20.2 -4.4 11.3
+spear 26 r 186.8 90.2 -73.4 p 19.4 -4.9 12
+spear 27 r 188.6 87.4 -76.4 p 18.7 -5.4 12.6
+spear 28 r 189.4 86.3 -77.5 p 18.4 -5.6 12.8
+spear 29 r 190.5 85.9 -73.1 p 18 -5.4 13.7
+spear 30 r 193.3 84.4 -62.1 p 17.1 -4.3 15.7
+spear 31 r 197 81.7 -47.8 p 16 -2.1 17.8
+spear 32 r 200.9 77.7 -33.4 p 15 0.5 19.4
+spear 33 r 203.9 72.9 -11.7 p 14.7 4.1 20.2
+spear 34 r 205.7 68.7 19.9 p 15.9 7.9 18.9
+spear 35 r 207.3 66.3 52.1 p 17.3 9.4 15.9
+spear 36 r 208.6 66.1 75.5 p 17.9 8.8 13.4
+spear 37 r 213 64 83.1 p 15.8 5.4 13.9
+spear 38 r 221.8 58.2 79.5 p 10.3 -0.2 15.1
+spear 39 r 231.4 52.9 71.7 p 4.5 -5 14
+spear 40 r 238.3 55 62.4 p 1.8 -7.5 12.1
+spear 41 r 241.7 63.3 46.2 p 1.2 -8.9 10.8
+spear 42 r 244.6 70.7 27.5 p -0.2 -10.3 9.3
+spear 43 r 246.9 77.7 16.6 p -1.1 -11 7.9
+spear 44 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 45 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 46 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 47 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 48 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 49 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 50 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 51 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 52 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 53 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 54 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 55 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+spear 56 r 247.8 81.2 13.6 p -1.3 -11.2 7.5
+l_arm  0 r 8 0 -6
+l_arm  3 r 30 0 -70
+l_arm  8 r 10 0 -110
+l_arm  13 r 60 0 -50
+l_arm  18 r 90 0 14
+l_arm  28 r 96 0 18
+l_arm  36 r 60 0 -30
+l_arm  40 r 20 0 -46
+l_arm  44 r 6 0 -40
+l_arm  56 r 6 0 -40
+l_fore 0 r 20 0 0
+l_fore 13 r 40 0 0
+l_fore 18 r 100 0 0
+l_fore 28 r 104 0 0
+l_fore 36 r 40 0 0
+l_fore 44 r 6 0 0
+l_fore 56 r 6 0 0
+r_leg  0 r 2 0 3
+r_leg  5 r 34 0 6
+r_leg  10 r -10 0 6
+r_leg  15 r 16 0 5
+r_leg  21 r -14 0 5
+r_leg  28 r 10 0 5
+r_leg  32 r 10 0 5
+r_leg  40 r 40 0 8
+r_leg  45 r 0 0 8
+r_leg  56 r 0 0 8
+l_leg  0 r 2 0 -3
+l_leg  5 r -14 0 -6
+l_leg  10 r 30 0 -6
+l_leg  15 r -10 0 -5
+l_leg  21 r 18 0 -5
+l_leg  28 r 10 0 -5
+l_leg  32 r 10 0 -5
+l_leg  40 r 60 0 -8
+l_leg  46 r 30 0 -8
+l_leg  56 r 30 0 -8
+r_shin 0 r -2 0 0
+r_shin 5 r -40 0 0
+r_shin 10 r -8 0 0
+r_shin 15 r -26 0 0
+r_shin 21 r -10 0 0
+r_shin 28 r -100 0 0
+r_shin 32 r -100 0 0
+r_shin 40 r -40 0 0
+r_shin 45 r -2 0 0
+r_shin 56 r -2 0 0
+l_shin 0 r -2 0 0
+l_shin 5 r -8 0 0
+l_shin 10 r -36 0 0
+l_shin 15 r -8 0 0
+l_shin 21 r -30 0 0
+l_shin 28 r -100 0 0
+l_shin 32 r -100 0 0
+l_shin 40 r -90 0 0
+l_shin 46 r -62 0 0
+l_shin 56 r -62 0 0
+cloak  0 r -5 0 0
+cloak  8 r -60 0 -30
+cloak  14 r -40 0 -14
+cloak  20 r -8 0 0
+cloak  28 r -20 0 0
+cloak  36 r -30 0 0
+cloak  40 r 0 0 0
+cloak  56 r 0 0 0

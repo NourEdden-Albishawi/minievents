@@ -5,8 +5,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.CreatureSpawner;
@@ -33,14 +31,15 @@ public final class TitanSpawners {
 
     private TitanSpawners() {}
 
-    /** Places loot spawners at random spots around the center. Must run on the center's region thread. */
-    public static int place(@NotNull Plugin plugin, @NotNull BossesConfig.LootSpawners settings, @NotNull Location center) {
-        return place(plugin, settings, center, List.of());
-    }
-
-    /** Places loot spawners at fixed spots set with /boss setpoint, or at random spots if there are none. */
-    public static int place(@NotNull Plugin plugin, @NotNull BossesConfig.LootSpawners settings, @NotNull Location center,
-                            @NotNull List<Location> fixed) {
+    /**
+     * Places loot spawners at fixed spots set with /boss setpoint, or at random spots if there are none. Must run on the
+     * center's region thread.
+     *
+     * @return where they stand now
+     */
+    public static @NotNull List<Location> place(@NotNull Plugin plugin, @NotNull BossesConfig.LootSpawners settings, @NotNull Location center,
+                                                @NotNull List<Location> fixed) {
+        List<Location> placed = new ArrayList<>();
         int min = Math.max(0, settings.minCount);
         int max = Math.max(min, settings.maxCount);
         int wanted = ThreadLocalRandom.current().nextInt(min, max + 1);
@@ -48,20 +47,18 @@ public final class TitanSpawners {
         if (!fixed.isEmpty()) {
             List<Location> spots = new ArrayList<>(fixed);
             Collections.shuffle(spots);
-            int placed = 0;
             for (Location at : spots) {
-                if (placed >= wanted) break;
+                if (placed.size() >= wanted) break;
                 if (!Bukkit.isOwnedByCurrentRegion(at)) continue;
                 Block spot = at.getBlock();
                 if (!spot.isPassable()) continue;
                 placeAt(plugin, settings, spot, type);
-                placed++;
+                placed.add(spot.getLocation().add(0.5, 0, 0.5));
             }
             return placed;
         }
-        int placed = 0;
 
-        for (int attempt = 0; attempt < wanted * 6 && placed < wanted; attempt++) {
+        for (int attempt = 0; attempt < wanted * 6 && placed.size() < wanted; attempt++) {
             double angle = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
             double distance = ThreadLocalRandom.current().nextDouble(
                     Math.max(1, settings.minDistance), Math.max(settings.minDistance + 0.1, settings.maxDistance));
@@ -72,7 +69,7 @@ public final class TitanSpawners {
             if (spot == null) continue;
 
             placeAt(plugin, settings, spot, type);
-            placed++;
+            placed.add(spot.getLocation().add(0.5, 0, 0.5));
         }
         return placed;
     }
@@ -85,9 +82,7 @@ public final class TitanSpawners {
             spawner.getPersistentDataContainer().set(LOOT_TAG, PersistentDataType.BYTE, (byte) 1);
             spawner.update(true, false);
         }
-        spot.getWorld().spawnParticle(Particle.BLOCK, spot.getLocation().add(0.5, 0.5, 0.5), 30, 0.4, 0.6, 0.4,
-                Material.IRON_BLOCK.createBlockData());
-        spot.getWorld().playSound(spot.getLocation(), Sound.BLOCK_ANVIL_PLACE, 1.5f, 0.6f);
+
         scheduleRemoval(plugin, settings, spot.getLocation());
     }
 

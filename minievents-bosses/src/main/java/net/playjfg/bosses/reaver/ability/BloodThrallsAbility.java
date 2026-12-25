@@ -3,12 +3,10 @@ package net.playjfg.bosses.reaver.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Ground;
 import net.playjfg.bosses.reaver.PiglinGear;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.PigZombie;
@@ -46,11 +44,11 @@ public final class BloodThrallsAbility implements BossAbility {
         int count = Math.min(Math.max(1, settings.count), Math.max(0, Math.max(1, settings.maxAlive) - fight.aliveMinions()));
         fight.animate("summon", 0);
         Location center = boss.getLocation();
-        center.getWorld().playSound(center, Sound.ENTITY_ZOMBIFIED_PIGLIN_ANGRY, 2f, 0.5f);
+        BloodFx.veins(fight, center, 6, settings.spawnRadius + 1, 30);
 
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2 / count * i;
-            Location at = Fx.ground(center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius), 3, 5);
+            Location at = Ground.at(center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius), 3, 5);
             if (at == null) at = center.clone(); // a wall or a drop there
 
             PigZombie thrall = fight.spawnTracked(at, PigZombie.class, piglin -> {
@@ -65,7 +63,10 @@ public final class BloodThrallsAbility implements BossAbility {
             if (thrall == null) continue;
             PiglinGear.arm(thrall, settings.weapon);
             fight.addMinion(thrall, "blood_thrall", GLOW);
-            at.getWorld().spawnParticle(Particle.DUST, at.clone().add(0, 1, 0), 25, 0.4, 0.8, 0.4, 0, Fx.BLOOD);
+            // They climb out of a pool of blood.
+            fight.ground().cover(at, 1.9, 44, 9, BloodFx.BLOOD, BloodFx.BLOOD, BloodFx.DARK);
+            BloodFx.spikes(fight, at, 0.8, 1.9, 4, 1.2);
+            fight.fx().burst(at.clone().add(0, 0.6, 0), 7, 1.8, BloodFx.BLOOD, BloodFx.DARK);
         }
     }
 

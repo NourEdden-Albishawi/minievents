@@ -3,42 +3,37 @@ package net.playjfg.bosses.core;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import org.bukkit.Bukkit;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.util.BoundingBox;
-import org.bukkit.util.RayTraceResult;
-import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Melee against 3D bosses and minions. A player who sees the model doesn't have the real mob in their game, so
- * their click is just a swing in the air. The game reports every swing, so the server looks along the player's
- * eyes itself and hits the mob for them. From there on it's a normal hit: cooldown, crits, enchantments, sweeping.
+ * Hits on parts of a boss or minion that the player's own game doesn't know about, see {@link Hitboxes}. With the 3D
+ * models that's all of it: the real mob isn't there for these players, so their click is just a swing in the air.
+ * The game reports every swing, so the server looks along the player's eyes itself and hits the mob for them.
+ * From there on it's a normal hit: cooldown, crits, enchantments, sweeping.
  */
 public final class ModelHitListener implements Listener {
 
-    /** The model glides a moment behind the mob, so allow a little more than its exact box. */
-    private static final double AIM_HELP = 0.3;
+    /** A little more than what the game itself allows, because the model is never exactly where the server thinks. */
+    private static final double MORE_REACH = 0.3;
     /** Digging swings all the time. Only the first of several quick swings can hit. */
     private static final int SWING_PAUSE_TICKS = 4;
 
@@ -56,7 +51,7 @@ public final class ModelHitListener implements Listener {
     public void onSwing(PlayerArmSwingEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
         Player player = event.getPlayer();
-        BossFight fight = registry.activeFight();
+        BossFight fight = registry.spawnedFight();
         if (fight == null) return;
 
         int now = player.getTicksLived();
@@ -64,41 +59,21 @@ public final class ModelHitListener implements Listener {
         if (before != null && now >= before && now - before < SWING_PAUSE_TICKS) return;
         // It was a click on something this player does see: a slave, a block, another player...
         Integer other = lastOther.get(player.getUniqueId());
-        if (other != null && other == now) return;
+        if (other != null && (other == now || other == now - 1)) return;
         if (player.getGameMode() == GameMode.SPECTATOR || player.isDead()) return;
         // Spears don't click on things. The server already finds what they hit.
         if (player.getInventory().getItemInMainHand().hasData(DataComponentTypes.PIERCING_WEAPON)) return;
 
         AttributeInstance range = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
-        Mob target = aimedAt(player, fight, (range == null ? 3 : range.getValue()) + AIM_HELP);
+        Mob target = fight.hitboxes().aimedAt(player, (range == null ? 3 : range.getValue()) + MORE_REACH);
         if (target != null) player.attack(target);
     }
 
-    private static @Nullable Mob aimedAt(@NotNull Player player, @NotNull BossFight fight, double reach) {
-        Location eye = player.getEyeLocation();
-        Vector from = eye.toVector(), direction = eye.getDirection();
-
-        Mob closest = null;
-        double distance = reach;
-        for (Mob mob : fight.modelMobs()) {
-            if (!Bukkit.isOwnedByCurrentRegion(mob) || !mob.isValid() || !mob.getWorld().equals(eye.getWorld()) || player.canSee(mob)) continue;
-            BoundingBox box = mob.getBoundingBox().expand(AIM_HELP);
-            double away;
-            if (box.contains(from)) {
-                away = 0;
-            } else {
-                RayTraceResult hit = box.rayTrace(from, direction, reach);
-                if (hit == null) continue;
-                away = hit.getHitPosition().distance(from);
-            }
-            if (closest == null || away < distance) {
-                closest = mob;
-                distance = away;
-            }
-        }
-        if (closest == null || distance <= 0) return closest;
-        // Not through walls.
-        return eye.getWorld().rayTraceBlocks(eye, direction, distance, FluidCollisionMode.NEVER, true) == null ? closest : null;
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onShoot(ProjectileLaunchEvent event) {
+        BossFight fight = registry.spawnedFight();
+        if (fight == null || !(event.getEntity() instanceof AbstractArrow arrow) || !(arrow.getShooter() instanceof Player shooter)) return;
+        fight.hitboxes().follow(arrow, shooter);
     }
 
     // ---- Clicks that already did something ----
@@ -130,6 +105,7 @@ public final class ModelHitListener implements Listener {
     }
 
     private void remember(@NotNull Player player) {
+        if (registry.spawnedFight() == null) return; // almost always: these run for every click on the server
         lastOther.put(player.getUniqueId(), player.getTicksLived());
     }
 }

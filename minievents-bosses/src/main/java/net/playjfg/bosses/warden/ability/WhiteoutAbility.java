@@ -3,13 +3,11 @@ package net.playjfg.bosses.warden.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.bosses.warden.Frostbite;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
@@ -17,7 +15,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.List;
 import java.util.UUID;
@@ -63,8 +61,7 @@ public final class WhiteoutAbility implements BossAbility {
         for (Player player : players) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, hideTicks() + 10, 0, false, false, true));
         }
-        burst(boss);
-        boss.getWorld().playSound(boss.getLocation(), Sound.ITEM_ELYTRA_FLYING, 0.8f, 1.6f);
+        burst(fight, boss);
         vanish.accept(true);
         fight.holdTarget(true); // without a target it walks but can't attack
     }
@@ -82,9 +79,7 @@ public final class WhiteoutAbility implements BossAbility {
             }
             if (ticks % 7 == 0) footprint(fight, boss);
             if (ticks % 3 == 0) {
-                for (Player player : fight.fighters(settings.range)) {
-                    player.spawnParticle(Particle.SNOWFLAKE, player.getLocation().add(0, 1.5, 0), 25, 4, 2, 4, 0.12);
-                }
+                for (Player player : fight.targets(settings.range)) IceFx.gust(fight, player.getLocation(), 3, 4.5);
             }
             return false;
         }
@@ -100,8 +95,8 @@ public final class WhiteoutAbility implements BossAbility {
         if (ticks == hideTicks() + 1) { // the teleport is done by now
             vanish.accept(false);
             fight.animate("strike", Math.max(1, settings.strikeDelayTicks));
-            burst(boss);
-            boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_STRAY_AMBIENT, 2f, 0.5f);
+            burst(fight, boss);
+            fight.sound("whiteout-back", boss.getLocation());
             Player target = victim(fight);
             if (target != null) {
                 Vector to = target.getLocation().toVector().subtract(boss.getLocation().toVector()).setY(0);
@@ -112,7 +107,10 @@ public final class WhiteoutAbility implements BossAbility {
 
         Player target = victim(fight);
         boss.swingMainHand();
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.5f, 0.6f);
+        Vector facing = boss.getLocation().getDirection().setY(0);
+        fight.sound("whiteout-strike", boss.getLocation());
+        fight.fx().slash(boss.getLocation().add(0, boss.getHeight() * 0.5, 0), facing, settings.strikeReach * 0.8, 1.1, false, IceFx.WHITE);
+        fight.ground().spikes(boss.getLocation().add(facing.multiply(2)), 0, 2, 5, 1.6, 12, IceFx.PACKED, IceFx.BLUE);
         if (target != null && target.getLocation().distanceSquared(boss.getLocation()) <= settings.strikeReach * settings.strikeReach) {
             fight.hurt(target, settings.damage);
             frostbite.add(target, settings.stacks);
@@ -150,35 +148,34 @@ public final class WhiteoutAbility implements BossAbility {
         if (back.lengthSquared() < 0.01) back = new Vector(0, 0, 1);
         back.normalize().multiply(-1);
         for (double distance : new double[]{2.5, 2, 1.5}) {
-            Location ground = IceFx.ground(player.getLocation().add(back.clone().multiply(distance)), 1, 2);
+            Location ground = Ground.at(player.getLocation().add(back.clone().multiply(distance)), 1, 2);
             if (ground == null || ground.clone().add(0, 2.5, 0).getBlock().isSolid()) continue;
             return ground.setDirection(back.clone().multiply(-1));
         }
         return null;
     }
 
-    private static void burst(@NotNull Mob boss) {
+    /** A cloud of snow, and he's gone. Or there again. */
+    private static void burst(@NotNull BossFight fight, @NotNull Mob boss) {
         Location middle = boss.getLocation().add(0, boss.getHeight() / 2, 0);
-        middle.getWorld().spawnParticle(Particle.CLOUD, middle, 40, 0.8, 1.5, 0.8, 0.08);
-        middle.getWorld().spawnParticle(Particle.SNOWFLAKE, middle, 60, 1, 1.6, 1, 0.15);
-        middle.getWorld().playSound(middle, Sound.ENTITY_BREEZE_WIND_BURST, 2f, 0.6f);
+        fight.fx().puff(middle.clone().subtract(0, 1, 0), 18, 3, 1.3f, IceFx.SNOW, IceFx.SNOW, IceFx.ICE);
+        fight.fx().sparks(middle, 10, 3.5, IceFx.WHITE, IceFx.LIGHT);
+        fight.fx().ring(boss.getLocation(), 0.8, 5, 8, 0.4f, IceFx.WHITE);
     }
 
     /** A snowy print left and right of its path. */
     private void footprint(@NotNull BossFight fight, @NotNull Mob boss) {
-        Location ground = IceFx.ground(boss.getLocation(), 0, 2);
+        Location ground = Ground.at(boss.getLocation(), 0, 2);
         if (ground == null) return;
         leftFoot = !leftFoot;
         double yaw = Math.toRadians(boss.getLocation().getYaw());
         double side = leftFoot ? 0.4 : -0.4;
         ground.add(Math.cos(yaw) * side, 0.02, Math.sin(yaw) * side);
-        ground.getWorld().playSound(ground, Sound.BLOCK_SNOW_STEP, 1.2f, 0.6f);
-        ground.getWorld().spawnParticle(Particle.SNOWFLAKE, ground, 4, 0.15, 0.05, 0.15, 0.01);
-        if (!fight.settings().visuals().enabled) return;
-        BlockDisplay print = fight.spawnTracked(ground, BlockDisplay.class, d -> {
-            d.setBlock(Material.SNOW_BLOCK.createBlockData());
-            d.setTransformationMatrix(new Matrix4f().rotateY((float) -yaw).scale(0.4f, 0.03f, 0.75f).translate(-0.5f, 0, -0.5f));
-        });
-        if (print != null) fight.removeLater(print, 60L);
+        fight.sound("step", ground);
+        // The only thing that gives him away, so it's always there.
+        Quaternionf turn = new Quaternionf().rotationY((float) -yaw);
+        fight.fx().sign(ground, IceFx.SNOW, Pose.standing(0, 0, 0, 0.4f, 0.03f, 0.75f, turn))
+                .rest(50).to(8, Pose.standing(0, -0.04f, 0, 0.4f, 0.03f, 0.75f, turn)).gone();
+        fight.fx().puff(ground, 2, 0.4, 0.25f, IceFx.SNOW);
     }
 }

@@ -3,14 +3,13 @@ package net.playjfg.bosses.titan.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.core.fx.Orbit;
-import net.playjfg.bosses.core.fx.DisplayFx;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -32,6 +31,8 @@ public final class TitaniumShellAbility implements BossAbility {
     private final BossesConfig.TitaniumShell settings;
     private final ShellSwitch shell;
     private @Nullable Orbit plates;
+    /** Splinters of light that circle the other way. */
+    private @Nullable Orbit sparks;
 
     public TitaniumShellAbility(@NotNull BossesConfig.TitaniumShell settings, @NotNull ShellSwitch shell) {
         this.settings = settings;
@@ -50,13 +51,12 @@ public final class TitaniumShellAbility implements BossAbility {
         boss.setGlowing(true);
         fight.animate("shell", 0);
         shell.set(true, settings.reflectPercent, settings.damageTakenPercent);
-        boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 2f, 1.4f);
-        boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_ANVIL_USE, 1.5f, 0.6f);
-
+        fight.fx().ring(boss.getLocation(), settings.burstRadius, 0.8, 9, 0.3f, TitaniumFx.ENERGY);
+        fight.fx().flash(boss.getLocation().add(0, boss.getHeight() / 2, 0), (float) boss.getHeight(), TitaniumFx.GLASS);
         if (settings.plates) {
             float plateSize = (float) Math.max(1.0, boss.getHeight() * 0.35);
-            plates = new Orbit(fight, boss.getLocation(), Material.IRON_BLOCK.createBlockData(), 4,
-                    plateSize, plateSize * 1.3f, 0.15f);
+            plates = new Orbit(fight.fx(), boss.getLocation(), TitaniumFx.IRON, 4, plateSize, plateSize * 1.3f, 0.15f);
+            sparks = new Orbit(fight.fx(), boss.getLocation(), TitaniumFx.ENERGY, 6, 0.14f, plateSize * 0.7f, 0.14f);
         }
     }
 
@@ -65,20 +65,11 @@ public final class TitaniumShellAbility implements BossAbility {
         Mob boss = fight.boss();
         if (boss == null) return true;
 
-        Orbit orbit = plates;
-        if (orbit != null && ticks % 2 == 0) {
-            orbit.update(boss.getLocation(), ticks * 0.12, boss.getWidth() * 1.1, boss.getHeight() * 0.45, 2);
-        }
-
-        if (ticks % 2 == 0) {
-            Location center = boss.getLocation().add(0, boss.getHeight() / 2, 0);
-            double radius = boss.getWidth() * 0.8;
-            for (int i = 0; i < 6; i++) {
-                double angle = ticks * 0.3 + (Math.PI * 2 / 6) * i;
-                double y = Math.sin(ticks * 0.2 + i) * boss.getHeight() / 2;
-                center.getWorld().spawnParticle(Particle.END_ROD,
-                        center.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius), 1, 0, 0, 0, 0);
-            }
+        Orbit shell = plates, light = sparks;
+        if (ticks % 2 == 0 && shell != null && light != null) {
+            Location at = boss.getLocation();
+            shell.update(at, ticks * 0.12, boss.getWidth() * 1.1, boss.getHeight() * 0.45, 2);
+            light.update(at, ticks * -0.2, boss.getWidth() * 1.35, boss.getHeight() * (0.5 + 0.3 * Math.sin(ticks * 0.15)), 2);
         }
 
         int interval = settings.burstIntervalTicks;
@@ -97,11 +88,13 @@ public final class TitaniumShellAbility implements BossAbility {
         Location chest = at.clone().add(0, boss.getHeight() * 0.45, 0);
         double radius = Math.max(1, settings.burstRadius);
 
-        at.getWorld().playSound(at, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.8f);
-        at.getWorld().playSound(at, Sound.ITEM_TRIDENT_RIPTIDE_1, 1.5f, 1.4f);
-        at.getWorld().spawnParticle(Particle.CRIT, chest, 30, 0.6, 0.6, 0.6, 0.6);
-        DisplayFx.shardRing(fight, chest, DisplayFx.material(settings.shardMaterial, Material.IRON_INGOT),
-                Math.max(0, settings.shardCount), radius);
+        fight.sound("titanium-shell-burst", at);
+        Material shard = Material.matchMaterial(settings.shardMaterial);
+        if (shard == null || !shard.isItem() || shard.isAir()) shard = Material.IRON_INGOT;
+        TitaniumFx.shards(fight, chest, Look.item(new ItemStack(shard)), Math.max(0, settings.shardCount), radius);
+        fight.fx().ring(at, 1, radius, 6, 0.4f, TitaniumFx.ENERGY);
+        fight.fx().sparks(chest, 10, radius * 0.6, TitaniumFx.IRON, TitaniumFx.ENERGY);
+        fight.ground().wave(at, 1.5, radius, 0.9, 0.5, 26);
 
         for (Player player : fight.fighters(radius)) {
             fight.hurt(player, settings.burstDamage);
@@ -119,13 +112,14 @@ public final class TitaniumShellAbility implements BossAbility {
     private void end(@NotNull BossFight fight) {
         shell.set(false, 0, 100);
         fight.stopAnimation("shell");
-        Orbit orbit = plates;
-        plates = null;
-        if (orbit != null) orbit.remove();
+        Orbit shell = plates, light = sparks;
+        plates = sparks = null;
+        if (shell != null) shell.remove();
+        if (light != null) light.remove();
         Mob boss = fight.boss();
         if (boss == null || !boss.isValid()) return;
         boss.setGlowing(false);
-        boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1.5f, 1.2f);
-        DisplayFx.debris(fight, boss.getLocation().add(0, boss.getHeight() * 0.5, 0), Material.IRON_BLOCK.createBlockData(), 8, 2.5);
+        fight.sound("titanium-shell-end", boss.getLocation());
+        fight.fx().burst(boss.getLocation().add(0, boss.getHeight() * 0.5, 0), 10, 3, TitaniumFx.IRON, TitaniumFx.PLATE);
     }
 }

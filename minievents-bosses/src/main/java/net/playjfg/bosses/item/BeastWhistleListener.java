@@ -4,14 +4,18 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Effects;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Pose;
+import net.playjfg.bosses.core.fx.Stage;
 import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
@@ -36,11 +40,13 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 
 import java.util.Map;
 import java.util.UUID;
@@ -67,16 +73,21 @@ public final class BeastWhistleListener implements Listener {
     private static final double MAX_DISTANCE = 20;
     /** Villagers run from a ravager within 12 blocks. */
     private static final double VILLAGER_RANGE = 16;
+    /** Villagers are only looked for again after so many blocks or so much time. */
+    private static final double VILLAGER_STEPS = 2;
+    private static final long VILLAGER_MILLIS = 3000;
     /** Monsters this close keep players from sleeping. */
     private static final double BED_RANGE = 10;
 
     private final Plugin plugin;
+    private final Effects fx;
     private final Supplier<BossesConfig> config;
     private final Map<UUID, Pet> pets = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastUse = new ConcurrentHashMap<>();
 
     public BeastWhistleListener(@NotNull Plugin plugin, @NotNull Supplier<BossesConfig> config) {
         this.plugin = plugin;
+        this.fx = new Effects(Stage.world(plugin));
         this.config = config;
     }
 
@@ -85,6 +96,12 @@ public final class BeastWhistleListener implements Listener {
         private volatile @Nullable Ravager entity;
         private volatile @Nullable ScheduledTask task;
         private volatile long hiddenUntil;
+        /** Where the whistle was last time, so most checks look at one slot instead of all. */
+        private int whistleSlot;
+        /** Whether villagers are close, and where and until when that's known. */
+        private boolean villagers;
+        private @Nullable Location villagersAt;
+        private long villagersUntil;
     }
 
     // ---- Calling ----
@@ -152,7 +169,7 @@ public final class BeastWhistleListener implements Listener {
             hide(pet);
             return;
         }
-        if (!hasWhistle(owner)) {
+        if (!hasWhistle(owner, pet)) {
             dismiss(owner.getUniqueId());
             return;
         }
@@ -183,8 +200,20 @@ public final class BeastWhistleListener implements Listener {
                 && !owner.isDead() && !owner.isSleeping() && !owner.isInvisible()
                 && owner.getGameMode() != GameMode.SPECTATOR
                 && owner.getWorld().getDifficulty() != Difficulty.PEACEFUL // it would vanish at once
-                && (!settings.hideNearVillagers
-                    || owner.getLocation().getNearbyEntitiesByType(Villager.class, VILLAGER_RANGE).isEmpty());
+                && !(settings.hideNearVillagers && isNearVillagers(owner, pet));
+    }
+
+    /** The search goes through everything around, so someone who stands still doesn't need it twice a second. */
+    private static boolean isNearVillagers(@NotNull Player owner, @NotNull Pet pet) {
+        Location at = owner.getLocation(), last = pet.villagersAt;
+        long now = System.currentTimeMillis();
+        if (last == null || now >= pet.villagersUntil || !at.getWorld().equals(last.getWorld())
+                || at.distanceSquared(last) > VILLAGER_STEPS * VILLAGER_STEPS) {
+            pet.villagersAt = at;
+            pet.villagersUntil = now + VILLAGER_MILLIS;
+            pet.villagers = !at.getNearbyEntitiesByType(Villager.class, VILLAGER_RANGE).isEmpty();
+        }
+        return pet.villagers;
     }
 
     @SuppressWarnings("deprecation") // setRemoveWhenFarAway: its replacement only exists on 26.3+ servers
@@ -192,7 +221,7 @@ public final class BeastWhistleListener implements Listener {
         Location at = owner.getLocation();
         Vector behind = at.getDirection().setY(0);
         behind = behind.lengthSquared() < 0.01 ? new Vector() : behind.normalize().multiply(-1.5);
-        Location spot = Fx.ground(at.clone().add(behind), 1, 2);
+        Location spot = Ground.at(at.clone().add(behind), 1, 2);
         if (spot == null) spot = at;
         Ravager entity = spot.getWorld().spawn(spot, Ravager.class, CreatureSpawnEvent.SpawnReason.CUSTOM, pet -> {
             pet.getPersistentDataContainer().set(PET_TAG, PersistentDataType.BYTE, (byte) 1);
@@ -211,13 +240,17 @@ public final class BeastWhistleListener implements Listener {
         });
         if (!entity.isValid()) return null; // another plugin doesn't allow it here
         Bukkit.getMobGoals().removeAllGoals(entity); // no hunting, only following
-        spot.getWorld().spawnParticle(Particle.CLOUD, spot.clone().add(0, 0.3, 0), 6, 0.2, 0.2, 0.2, 0.01);
+        fx.puff(spot.clone().add(0, 0.2, 0), 6, 0.6, 0.3f, Look.of(Material.BROWN_CONCRETE_POWDER), Look.of(Material.WHITE_WOOL));
         return entity;
     }
 
-    private static boolean hasWhistle(@NotNull Player player) {
-        for (var item : player.getInventory().getContents()) {
-            if (BossItems.is(item, BossItemType.BEAST_WHISTLE)) return true;
+    private static boolean hasWhistle(@NotNull Player player, @NotNull Pet pet) {
+        PlayerInventory inventory = player.getInventory();
+        if (BossItems.is(inventory.getItem(pet.whistleSlot), BossItemType.BEAST_WHISTLE)) return true;
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            if (!BossItems.is(inventory.getItem(slot), BossItemType.BEAST_WHISTLE)) continue;
+            pet.whistleSlot = slot;
+            return true;
         }
         return BossItems.is(player.getItemOnCursor(), BossItemType.BEAST_WHISTLE); // being moved around
     }
@@ -294,8 +327,25 @@ public final class BeastWhistleListener implements Listener {
         event.setCancelled(true);
         if (event.getHand() != EquipmentSlot.HAND) return;
         Location above = entity.getLocation().add(0, entity.getHeight() + 0.2, 0);
-        entity.getWorld().spawnParticle(Particle.HEART, above, 2, 0.2, 0.1, 0.2, 0);
+        heart(above, event.getPlayer().getLocation());
         entity.getWorld().playSound(above, Sound.ENTITY_RAVAGER_CELEBRATE, 0.4f, 2f);
+    }
+
+    /** A small heart made of blocks rises above the pet, facing the player. */
+    private void heart(@NotNull Location at, @NotNull Location player) {
+        float yaw = (float) Math.atan2(player.getX() - at.getX(), player.getZ() - at.getZ()), dot = 0.07f;
+        Quaternionf turn = new Quaternionf().rotationY(yaw);
+        Look red = Look.bright(Material.RED_CONCRETE);
+        // Each row of it: how far to the side, how high, how wide. In dots.
+        float[][] rows = {{-1.5f, 4, 2}, {1.5f, 4, 2}, {0, 3, 5}, {0, 2, 3}, {0, 1, 1}};
+        for (float[] row : rows) {
+            float x = (float) Math.cos(yaw) * row[0] * dot, z = (float) -Math.sin(yaw) * row[0] * dot, y = row[1] * dot, wide = row[2] * dot;
+            fx.piece(at, red, Pose.block(x, y - 0.2f, z, 0.01f, 0.01f, 0.01f, turn))
+                    .to(4, Pose.block(x, y, z, wide, dot, dot, turn))
+                    .to(12, Pose.block(x, y + 0.4f, z, wide, dot, dot, turn))
+                    .to(4, Pose.block(x, y + 0.5f, z, 0.01f, 0.01f, 0.01f, turn))
+                    .gone();
+        }
     }
 
     private static boolean isPet(@NotNull Entity entity) {

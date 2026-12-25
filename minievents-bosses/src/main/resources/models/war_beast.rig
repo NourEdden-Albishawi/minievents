@@ -14,6 +14,7 @@ bone r_hshin r_hleg 6.2 9.5 9
 
 cube body  hide    -8 14.5 -13   16 17 14
 cube body  hide    -7 16 0       14 14 13
+cube body  glow    -7.06 19.6 5.6 14.12 5.6 7.4  mark:ew
 cube body  fur     -8.6 22 -14.4 17.2 11 8
 cube body  fur     -6 13 -11     12 3 9
 cube body  iron    -7.6 26 6.4   15.2 5 7.2
@@ -22,7 +23,7 @@ cube body  leather -8.4 15 -3    16.8 16.4 3
 cube body  leather -8.2 22 -4.6  16.4 10 10.4
 cube body  green   -8.8 20 -3.6  17.6 9 8.4
 cube body  gold    -9 19.4 -3.8  18 1.2 8.8
-cube body  leather -5 31.4 -5    10 4.2 11
+cube body  leather -5 31.4 -5    10 4.2 11  saddle
 cube body  leather -4.4 34 5     8.8 4 2
 cube body  leather -3 34 -5.6    6 3 1.8
 cube body  glow    -9.2 23 -0.8  18.4 2.8 2.8
@@ -33,9 +34,11 @@ cube body  bone    -1 30.6 9     2 3.4 2.2
 cube neck  hide    -5 18.5 -19   10 11 8
 cube neck  fur     -5.6 22 -17.4 11.2 9.4 6
 
-cube head  hide    -6 18.6 -28   12 12.4 11
+cube head  hide    -6 18.6 -28   12 12.4 11  maw
 cube head  hide    -2.6 18.4 -31 5 7 4
 cube head  iron    -6.5 27.4 -28.6 13 4.2 8.6
+cube head  glow    -6.55 27.7 -28.66 5 3.7 1  runes:n
+cube head  glow    1.55 27.7 -28.66 5 3.7 1  runes:n
 cube head  iron    -1.6 25 -29.4 3.2 5 1.4
 cube head  gold    -6.7 26.8 -28.8 13.4 1 9
 cube head  dark    -5.4 23.4 -28.4 3 2.8 1
@@ -49,7 +52,7 @@ cube head  bone    -9.8 26 -25   4 3.4 3.6
 cube head  bone    -11.6 26.6 -28 3 3 5.4
 cube head  bone    -11.4 28.6 -31.4 2.4 5 3
 
-cube jaw   hide    -5 15 -27.6   10 4 10
+cube jaw   hide    -5 15 -27.6   10 4 10  gums
 cube jaw   bone    -4.8 17.6 -28 1.6 4 1.6
 cube jaw   bone    3.2 17.6 -28  1.6 4 1.6
 cube jaw   bone    -2 18.4 -27.8 1.2 1.6 1.2
@@ -131,18 +134,145 @@ tail   0 r -26 0 8
 tail   16 r -26 0 -8
 tail   32 r -26 0 8
 
-# Headbutt
-clip attack 14 once
-neck   0 r -34 -14 0
-neck   3 r 26 8 0
-neck   7 r 18 4 0
-neck   14 r -4 0 0
-head   0 r -12 0 0
-head   3 r 14 0 0
-head   14 r 0 0 0
-jaw    0 r -4 0 0
-jaw    3 r -30 0 0
-jaw    14 r -4 0 0
+# Its hits, taken in turns. The damage lands as they start, so there's hardly any wind-up. A rider goes along with its back.
+# Rams its head into you and tosses you up
+clip attack 18 once
+body    0 r -9 0 0 p 0 -1.8 4
+body    2 r -9 0 0 p 0 -1.8 4
+body    4 r 4 0 0 p 0 -0.6 -6
+body    6 r 12 0 0 p 0 1.2 -6
+body    10 r 5 0 0 p 0 0 -4
+body    18 r 0 0 0 p 0 0 0
+neck    0 r -34 0 0
+neck    2 r -34 0 0
+neck    4 r -4 0 0
+neck    6 r 28 0 0
+neck    10 r 16 0 0
+neck    18 r -4 0 0
+head    0 r -24 0 0
+head    2 r -24 0 0
+head    4 r 6 0 0
+head    6 r 36 0 0
+head    10 r 18 0 0
+head    18 r 0 0 0
+jaw     0 r -4 0 0
+jaw     4 r -8 0 0
+jaw     6 r -38 0 0
+jaw     10 r -26 0 0
+jaw     18 r -4 0 0
+b_fleg  0 r 20 0 0
+b_fleg  2 r 20 0 0
+b_fleg  4 r -18 0 0
+b_fleg  6 r -22 0 0
+b_fleg  10 r -12 0 0
+b_fleg  18 r 0 0 0
+b_fshin 0 r -10 0 0
+b_fshin 4 r -8 0 0
+b_fshin 18 r 0 0 0
+b_hleg  0 r 18 0 0
+b_hleg  2 r 18 0 0
+b_hleg  4 r -20 0 0
+b_hleg  6 r -28 0 0
+b_hleg  10 r -16 0 0
+b_hleg  18 r 0 0 0
+b_hshin 0 r -12 0 0
+b_hshin 4 r -10 0 0
+b_hshin 18 r 0 0 0
+tail    0 r -40 0 0
+tail    4 r 0 0 0
+tail    7 r 40 0 0
+tail    12 r 0 0 10
+tail    18 r -10 0 8
+
+# Swings its horns from one side to the other
+clip attack_b 19 once
+body    0 r -4 9 0 p 0 -1 1
+body    2 r -4 9 0 p 0 -1 1
+body    4 r -3 -8 4 p 0 -0.8 -3
+body    6 r -3 -10 5 p 0 -0.8 -3
+body    10 r -3 8 -4 p 0 -0.8 -2
+body    19 r 0 0 0 p 0 0 0
+neck    0 r -20 34 0
+neck    2 r -20 34 0
+neck    4 r -14 -28 0
+neck    6 r -10 -46 0
+neck    10 r -14 38 0
+neck    13 r -10 30 0
+neck    19 r -4 0 0
+head    0 r -12 22 20
+head    2 r -12 22 20
+head    4 r -4 -24 -18
+head    6 r 0 -34 -24
+head    10 r -4 28 20
+head    13 r -2 20 14
+head    19 r 0 0 0
+jaw     0 r -10 0 0
+jaw     4 r -30 0 0
+jaw     10 r -26 0 0
+jaw     19 r -4 0 0
+r_fleg  0 r 6 0 4
+r_fleg  4 r -4 0 10
+r_fleg  10 r 8 0 4
+r_fleg  19 r 0 0 0
+l_fleg  0 r 6 0 -10
+l_fleg  4 r 8 0 -4
+l_fleg  10 r -4 0 -10
+l_fleg  19 r 0 0 0
+b_hleg  0 r 4 0 5
+b_hleg  4 r -8 0 6
+b_hleg  10 r -6 0 6
+b_hleg  19 r 0 0 0
+tail    0 r -20 0 -30
+tail    5 r -20 0 40
+tail    11 r -20 0 -34
+tail    19 r -10 0 8
+
+# Rears up and comes down on you with both front hooves
+clip attack_c 19 once
+body    0 r 34 0 0 p 0 5 4
+body    2 r 34 0 0 p 0 5 4
+body    4 r -8 0 0 p 0 -2.6 -5
+body    8 r -7 0 0 p 0 -2.2 -5
+body    19 r 0 0 0 p 0 0 0
+neck    0 r -14 0 0
+neck    2 r -14 0 0
+neck    4 r -22 0 0
+neck    8 r -18 0 0
+neck    19 r -4 0 0
+head    0 r 4 0 0
+head    2 r 4 0 0
+head    4 r 16 0 0
+head    8 r 12 0 0
+head    19 r 0 0 0
+jaw     0 r -38 0 0
+jaw     2 r -38 0 0
+jaw     4 r -34 0 0
+jaw     8 r -30 0 0
+jaw     19 r -4 0 0
+b_fleg  0 r 36 0 5
+b_fleg  2 r 36 0 5
+b_fleg  4 r 24 0 5
+b_fleg  8 r 22 0 5
+b_fleg  19 r 0 0 0
+b_fshin 0 r -80 0 0
+b_fshin 2 r -80 0 0
+b_fshin 4 r -26 0 0
+b_fshin 8 r -24 0 0
+b_fshin 19 r 0 0 0
+b_hleg  0 r -36 0 4
+b_hleg  2 r -36 0 4
+b_hleg  4 r -14 0 3
+b_hleg  8 r -14 0 3
+b_hleg  19 r 0 0 0
+b_hshin 0 r -4 0 0
+b_hshin 4 r -14 0 0
+b_hshin 8 r -12 0 0
+b_hshin 19 r 0 0 0
+tail    0 r -70 0 0
+tail    2 r -70 0 0
+tail    5 r 40 0 0
+tail    11 r 0 0 0
+tail    19 r -10 0 8
 
 clip spawn 34 once
 neck   0 r -40 0 0
@@ -160,99 +290,239 @@ jaw    12 r -40 0 0
 jaw    26 r -38 0 0
 jaw    34 r -4 0 0
 
-# Trample and Rampage: scrapes the ground with lowered horns, then runs
-clip paw 20 loop
-body   0 r -3 0 0
-neck   0 r -30 0 0
-neck   10 r -34 0 0
-neck   20 r -30 0 0
-head   0 r -16 0 0
-jaw    0 r -6 0 0
-r_fleg 0 r 4 0 0
-r_fleg 5 r 44 0 0
-r_fleg 9 r 20 0 0
-r_fleg 15 r -30 0 0
-r_fleg 20 r 4 0 0
+# Before a charge: head down, scrapes the ground with one hoof, then with the other
+clip paw 24 loop
+body    0 r -8 0 2 p 0 -1.6 3
+body    6 r -9 0 1 p 0 -2 4
+body    12 r -8 0 -2 p 0 -1.6 3
+body    18 r -9 0 -1 p 0 -2 4
+body    24 r -8 0 2 p 0 -1.6 3
+neck    0 r -30 6 0
+neck    12 r -30 -6 0
+neck    24 r -30 6 0
+head    0 r -4 0 6
+head    6 r -14 0 0
+head    12 r -4 0 -6
+head    18 r -14 0 0
+head    24 r -4 0 6
+jaw     0 r -6 0 0
+jaw     3 r -24 0 0
+jaw     9 r -6 0 0
+jaw     15 r -24 0 0
+jaw     21 r -6 0 0
+jaw     24 r -6 0 0
+r_fleg  0 r 12 0 0
+r_fleg  3 r 52 0 0
+r_fleg  6 r 34 0 0
+r_fleg  9 r -20 0 0
+r_fleg  12 r 12 0 0
+r_fleg  24 r 12 0 0
 r_fshin 0 r -4 0 0
-r_fshin 5 r -70 0 0
-r_fshin 9 r -10 0 0
-r_fshin 15 r -8 0 0
-r_fshin 20 r -4 0 0
-tail   0 r -40 0 0
-tail   10 r -56 0 0
-tail   20 r -40 0 0
+r_fshin 3 r -80 0 0
+r_fshin 6 r -14 0 0
+r_fshin 9 r -30 0 0
+r_fshin 12 r -4 0 0
+r_fshin 24 r -4 0 0
+l_fleg  0 r 12 0 0
+l_fleg  12 r 12 0 0
+l_fleg  15 r 52 0 0
+l_fleg  18 r 34 0 0
+l_fleg  21 r -20 0 0
+l_fleg  24 r 12 0 0
+l_fshin 0 r -4 0 0
+l_fshin 12 r -4 0 0
+l_fshin 15 r -80 0 0
+l_fshin 18 r -14 0 0
+l_fshin 21 r -30 0 0
+l_fshin 24 r -4 0 0
+b_hleg  0 r 16 0 2
+b_hleg  24 r 16 0 2
+b_hshin 0 r -12 0 0
+b_hshin 24 r -12 0 0
+tail    0 r -40 0 -20
+tail    6 r -50 0 20
+tail    12 r -40 0 -20
+tail    18 r -50 0 20
+tail    24 r -40 0 -20
 
+# The charge itself, in long jumps
 clip gallop 12 loop
-body   0 r -4 0 0 p 0 0.6 0
-body   6 r 3 0 0 p 0 1 0
-body   12 r -4 0 0 p 0 0.6 0
-neck   0 r -26 0 0
-neck   6 r -32 0 0
-neck   12 r -26 0 0
-head   0 r -12 0 0
-jaw    0 r -14 0 0
-b_fleg 0 r 48 0 0
-b_fleg 6 r -44 0 0
-b_fleg 12 r 48 0 0
-b_fshin 0 r -30 0 0
+body    0 r 5 0 0 p 0 3.6 0
+body    3 r -11 0 0 p 0 0.2 0
+body    6 r -4 0 0 p 0 1.8 0
+body    9 r 11 0 0 p 0 0.4 0
+body    12 r 5 0 0 p 0 3.6 0
+neck    0 r -26 0 0
+neck    3 r -14 0 0
+neck    6 r -22 0 0
+neck    9 r -38 0 0
+neck    12 r -26 0 0
+head    0 r -4 0 0
+head    6 r -8 0 0
+head    12 r -4 0 0
+jaw     0 r -16 0 0
+jaw     6 r -28 0 0
+jaw     12 r -16 0 0
+r_fleg  0 r 58 0 0
+r_fleg  3 r 16 0 0
+r_fleg  6 r -44 0 0
+r_fleg  9 r -4 0 0
+r_fleg  12 r 58 0 0
+l_fleg  0 r 42 0 0
+l_fleg  3 r 30 0 0
+l_fleg  6 r -32 0 0
+l_fleg  9 r -26 0 0
+l_fleg  12 r 42 0 0
+b_fshin 0 r -14 0 0
 b_fshin 3 r -4 0 0
-b_fshin 6 r -10 0 0
-b_fshin 9 r -76 0 0
-b_fshin 12 r -30 0 0
-b_hleg 0 r -44 0 0
-b_hleg 6 r 46 0 0
-b_hleg 12 r -44 0 0
-b_hshin 0 r -10 0 0
-b_hshin 3 r -66 0 0
-b_hshin 6 r -30 0 0
-b_hshin 9 r -4 0 0
-b_hshin 12 r -10 0 0
-tail   0 r -70 0 0
-tail   6 r -54 0 0
-tail   12 r -70 0 0
+b_fshin 6 r -44 0 0
+b_fshin 9 r -88 0 0
+b_fshin 12 r -14 0 0
+r_hleg  0 r -54 0 0
+r_hleg  3 r -8 0 0
+r_hleg  6 r 48 0 0
+r_hleg  9 r -2 0 0
+r_hleg  12 r -54 0 0
+l_hleg  0 r -40 0 0
+l_hleg  3 r -24 0 0
+l_hleg  6 r 34 0 0
+l_hleg  9 r 14 0 0
+l_hleg  12 r -40 0 0
+b_hshin 0 r -26 0 0
+b_hshin 3 r -72 0 0
+b_hshin 6 r -20 0 0
+b_hshin 9 r -8 0 0
+b_hshin 12 r -26 0 0
+tail    0 r -56 0 0
+tail    6 r -84 0 0
+tail    12 r -56 0 0
 
-# Roar: breathes in, then lets go
-clip bellow 34 once 14
-body   0 r 0 0 0
-body   10 r 3 0 0
-body   14 r -5 0 0
-body   26 r -5 0 0
-body   34 r 0 0 0
-neck   0 r -4 0 0
-neck   10 r 34 0 0
-neck   14 r -12 0 0
-neck   26 r -10 0 0
-neck   34 r -4 0 0
-head   0 r 0 0 0
-head   10 r 14 0 0
-head   14 r 14 0 0
-head   18 r 14 10 0
-head   22 r 14 -10 0
-head   26 r 14 0 0
-head   34 r 0 0 0
-jaw    0 r -4 0 0
-jaw    10 r -8 0 0
-jaw    14 r -46 0 0
-jaw    26 r -42 0 0
-jaw    34 r -4 0 0
+# The roar that pushes everyone back: draws breath with its whole body, then lets it out
+clip bellow 38 once 14
+body    0 r 0 0 0 p 0 0 0
+body    4 r -6 0 0 p 0 -1 1
+body    11 r 20 0 0 p 0 3 4
+body    14 r -9 0 0 p 0 -2.4 -5
+body    17 r -8 1.5 2 p 0 -2.2 -5
+body    20 r -9 -1.5 -2 p 0 -2.4 -5
+body    23 r -8 1.5 2 p 0 -2.2 -5
+body    27 r -8 0 0 p 0 -2 -4
+body    38 r 0 0 0 p 0 0 0
+neck    0 r -4 0 0
+neck    4 r -20 0 0
+neck    11 r 34 0 0
+neck    14 r -14 0 0
+neck    27 r -10 0 0
+neck    38 r -4 0 0
+head    0 r 0 0 0
+head    4 r -12 0 0
+head    11 r 26 0 0
+head    14 r 20 0 0
+head    17 r 20 5 8
+head    20 r 20 -5 -8
+head    23 r 20 5 8
+head    27 r 18 0 0
+head    38 r 0 0 0
+jaw     0 r -4 0 0
+jaw     4 r 0 0 0
+jaw     11 r -20 0 0
+jaw     14 r -52 0 0
+jaw     17 r -44 0 0
+jaw     20 r -54 0 0
+jaw     23 r -44 0 0
+jaw     27 r -46 0 0
+jaw     38 r -4 0 0
+b_fleg  0 r 0 0 0
+b_fleg  4 r 14 0 0
+b_fleg  11 r -6 0 3
+b_fleg  14 r 26 0 7
+b_fleg  27 r 24 0 7
+b_fleg  38 r 0 0 0
+b_fshin 0 r 0 0 0
+b_fshin 4 r -12 0 0
+b_fshin 11 r -30 0 0
+b_fshin 14 r -28 0 0
+b_fshin 27 r -26 0 0
+b_fshin 38 r 0 0 0
+b_hleg  0 r 0 0 0
+b_hleg  4 r 8 0 0
+b_hleg  11 r -22 0 3
+b_hleg  14 r -14 0 4
+b_hleg  27 r -12 0 4
+b_hleg  38 r 0 0 0
+b_hshin 0 r 0 0 0
+b_hshin 14 r -12 0 0
+b_hshin 27 r -10 0 0
+b_hshin 38 r 0 0 0
+tail    0 r -10 0 8
+tail    11 r -70 0 0
+tail    15 r 30 0 0
+tail    20 r 10 0 20
+tail    25 r 10 0 -20
+tail    38 r -10 0 8
 
-# Enraged, or rabid without its rider
-clip roar 36 once
-neck   0 r -10 0 0
-neck   8 r 30 0 0
-neck   26 r 28 0 0
-neck   36 r -4 0 0
-head   0 r 0 0 0
-head   8 r 12 0 0
-head   13 r 12 16 0
-head   18 r 12 -16 0
-head   23 r 12 16 0
-head   28 r 12 0 0
-head   36 r 0 0 0
-jaw    0 r -4 0 0
-jaw    8 r -44 0 0
-jaw    26 r -44 0 0
-jaw    36 r -4 0 0
+# Its rider is dead, or its rage takes over: rears up, paws the air and roars
+clip roar 42 once
+body    0 r -8 0 0 p 0 -2 0
+body    8 r 38 0 0 p 0 6 5
+body    14 r 34 3 0 p 0 5.4 5
+body    20 r 39 -3 0 p 0 6 5
+body    26 r 34 0 0 p 0 5.4 5
+body    31 r -10 0 0 p 0 -3 -4
+body    42 r 0 0 0 p 0 0 0
+neck    0 r -20 0 0
+neck    8 r 4 0 0
+neck    26 r 2 0 0
+neck    31 r -20 0 0
+neck    42 r -4 0 0
+head    0 r -8 0 0
+head    8 r 14 0 0
+head    12 r 14 14 8
+head    17 r 14 -14 -8
+head    22 r 14 14 8
+head    27 r 12 0 0
+head    42 r 0 0 0
+jaw     0 r -4 0 0
+jaw     8 r -50 0 0
+jaw     26 r -48 0 0
+jaw     32 r -20 0 0
+jaw     42 r -4 0 0
+r_fleg  0 r 10 0 0
+r_fleg  8 r 40 0 6
+r_fleg  13 r 70 0 6
+r_fleg  18 r 26 0 6
+r_fleg  23 r 66 0 6
+r_fleg  27 r 40 0 6
+r_fleg  31 r 28 0 6
+r_fleg  42 r 0 0 0
+l_fleg  0 r 10 0 0
+l_fleg  8 r 60 0 -6
+l_fleg  13 r 26 0 -6
+l_fleg  18 r 70 0 -6
+l_fleg  23 r 28 0 -6
+l_fleg  27 r 44 0 -6
+l_fleg  31 r 28 0 -6
+l_fleg  42 r 0 0 0
+b_fshin 0 r -16 0 0
+b_fshin 8 r -84 0 0
+b_fshin 27 r -74 0 0
+b_fshin 31 r -28 0 0
+b_fshin 42 r 0 0 0
+b_hleg  0 r 14 0 0
+b_hleg  8 r -40 0 4
+b_hleg  26 r -36 0 4
+b_hleg  31 r -10 0 4
+b_hleg  42 r 0 0 0
+b_hshin 0 r -16 0 0
+b_hshin 8 r -4 0 0
+b_hshin 26 r -4 0 0
+b_hshin 31 r -20 0 0
+b_hshin 42 r 0 0 0
+tail    0 r 0 0 0
+tail    8 r -80 0 0
+tail    26 r -70 0 0
+tail    32 r 40 0 0
+tail    42 r -10 0 8
 
 # Lies on its belly
 clip stun 60 loop
@@ -274,27 +544,98 @@ b_hleg 0 r 66 0 22
 b_hshin 0 r 14 0 0
 tail   0 r 6 0 0
 
-# Falls on its side
-clip death 34 hold
-body   0 r 0 0 0 p 0 0 0
-body   8 r -3 0 8 p 0 0 0
-body   15 r -2 0 45 p 0 -1 0
-body   22 r 0 0 84 p 0 -13 0
-body   26 r 0 0 79 p 0 -13 0
-body   34 r 0 0 84 p 0 -13 0
-neck   0 r 26 0 0
-neck   22 r -4 0 0
-neck   34 r -8 0 0
-jaw    0 r -36 0 0
-jaw    34 r -16 0 0
-b_fleg 0 r 0 0 0
-b_fleg 8 r 30 0 0
-b_fleg 22 r 20 0 0
-b_fleg 34 r 14 0 0
+# Its front legs give way. It rears up one last time, topples, and crashes onto its side.
+clip death 62 hold
+body    0 r 0 0 0 p 0 0 0
+body    5 r -18 4 5 p 0 -5 -3
+body    8 r -13 2 -3 p 0 -4 -3
+body    11 r -17 0 3 p 0 -5 -3
+body    20 r 38 0 0 p 0 6 5
+body    25 r 40 0 10 p -1 6 5
+body 34 r 0 -10 92 p -14 -11.9 3
+body 36 r 0 -11 86 p -14.5 -10.2 3
+body 38 r 0 -12 90 p -15 -11.8 3
+body 62 r 0 -12 90 p -15 -11.8 3
+neck    0 r -4 0 0
+neck    5 r 16 0 0
+neck    11 r -14 0 0
+neck    20 r 8 0 0
+neck    25 r 14 0 0
+neck    34 r 10 -26 0
+neck    38 r 6 0 0
+neck    40 r 6 -7 0
+neck    42 r 6 0 0
+neck    62 r 6 0 0
+head    0 r 0 0 0
+head    5 r 14 0 -10
+head    11 r -10 0 8
+head    20 r 20 0 0
+head    25 r 24 0 6
+head    34 r 16 -10 0
+head    38 r 6 -2 0
+head    62 r 6 -2 0
+jaw     0 r -4 0 0
+jaw     5 r -30 0 0
+jaw     11 r -14 0 0
+jaw     20 r -54 0 0
+jaw     27 r -50 0 0
+jaw     38 r -20 0 0
+jaw     48 r -32 0 0
+jaw     56 r -14 0 0
+jaw     62 r -14 0 0
+r_fleg  0 r 0 0 0
+r_fleg  5 r 50 0 4
+r_fleg  11 r 44 0 4
+r_fleg  20 r 50 0 5
+r_fleg  25 r 30 0 5
+r_fleg  34 r 40 0 0
+r_fleg  38 r 10 0 -4
+r_fleg  62 r 10 0 -4
+l_fleg  0 r 0 0 0
+l_fleg  5 r 34 0 -4
+l_fleg  11 r 48 0 -4
+l_fleg  20 r 30 0 -5
+l_fleg  25 r 54 0 -5
+l_fleg  34 r 20 0 0
+l_fleg  38 r 24 0 0
+l_fleg  62 r 24 0 0
 b_fshin 0 r 0 0 0
-b_fshin 8 r -50 0 0
-b_fshin 34 r -20 0 0
-b_hleg 0 r 0 0 0
-b_hleg 34 r -10 0 0
+b_fshin 5 r -96 0 0
+b_fshin 11 r -90 0 0
+b_fshin 20 r -80 0 0
+b_fshin 34 r -40 0 0
+b_fshin 38 r -24 0 0
+b_fshin 62 r -24 0 0
+r_hleg  0 r 0 0 0
+r_hleg  5 r 16 0 2
+r_hleg  11 r 14 0 2
+r_hleg  20 r -40 0 4
+r_hleg  25 r -40 0 4
+r_hleg  34 r 24 0 0
+r_hleg  38 r -14 0 -4
+r_hleg  44 r -14 0 -4
+r_hleg  47 r 14 0 -4
+r_hleg  51 r -10 0 -4
+r_hleg  62 r -10 0 -4
+l_hleg  0 r 0 0 0
+l_hleg  5 r 16 0 -2
+l_hleg  11 r 14 0 -2
+l_hleg  20 r -40 0 -4
+l_hleg  25 r -40 0 -4
+l_hleg  34 r 0 0 0
+l_hleg  38 r 6 0 0
+l_hleg  62 r 6 0 0
 b_hshin 0 r 0 0 0
-b_hshin 34 r -16 0 0
+b_hshin 5 r -6 0 0
+b_hshin 20 r -4 0 0
+b_hshin 34 r -30 0 0
+b_hshin 38 r -16 0 0
+b_hshin 62 r -16 0 0
+tail    0 r -10 0 8
+tail    5 r -50 0 0
+tail    20 r -80 0 0
+tail    34 r 30 0 0
+tail    40 r -20 0 0
+tail    46 r -40 0 0
+tail    50 r -10 0 0
+tail    62 r -10 0 0

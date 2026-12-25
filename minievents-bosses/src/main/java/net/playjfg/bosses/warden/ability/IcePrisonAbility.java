@@ -4,21 +4,18 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Piece;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.bosses.warden.Root;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Slime;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -31,7 +28,7 @@ public final class IcePrisonAbility implements BossAbility {
     private static final Root ROOT = new Root("ice_prison");
     private static final float SIZE = 2.3f;
 
-    private record Prison(@NotNull Player player, @NotNull Location at, @NotNull Slime hitbox, @Nullable BlockDisplay ice) {}
+    private record Prison(@NotNull Player player, @NotNull Location at, @NotNull Slime hitbox, @NotNull Piece ice) {}
 
     private final BossesConfig.IcePrison settings;
     /** Taken by whoever ends it first: the ability, or the fight ending on another thread. */
@@ -78,17 +75,19 @@ public final class IcePrisonAbility implements BossAbility {
             BossFight.setHealthName(slime, settings.nameTag);
         });
         if (hitbox == null) return;
-        BlockDisplay ice = !fight.settings().visuals().enabled ? null : fight.spawnTracked(at, BlockDisplay.class, d -> {
-            d.setBlock(Material.ICE.createBlockData());
-            d.setTransformationMatrix(new Matrix4f().scale(SIZE * 0.85f, SIZE, SIZE * 0.85f).translate(-0.5f, 0, -0.5f));
-        });
+        // Always there, because the others have to find it.
+        Quaternionf straight = new Quaternionf();
+        Piece ice = fight.fx().sign(at, IceFx.ICE, Pose.standing(0, 0, 0, SIZE, 0.05f, SIZE, straight))
+                .to(5, Pose.standing(0, 0, 0, SIZE * 0.85f, SIZE, SIZE * 0.85f, straight));
 
         ROOT.hold(player);
         fight.cage(player, settings.prisonerCanBreak);
         prison.set(new Prison(player, at, hitbox, ice));
         fight.animate("grasp", 0);
-        at.getWorld().playSound(at, Sound.BLOCK_GLASS_PLACE, 2f, 0.5f);
-        at.getWorld().playSound(at, Sound.ENTITY_PLAYER_HURT_FREEZE, 1.5f, 0.6f);
+        fight.sound("ice-prison-close", at);
+        fight.ground().cover(at, 3, 60, 18, IceFx.SNOW, IceFx.PACKED);
+        fight.ground().spikes(at, 1.2, 2.6, 8, 1.7, Math.max(1, settings.durationSeconds) * 20 - 10, IceFx.PACKED, IceFx.BLUE);
+        fight.fx().ring(at, 4, 1, 6, 0.35f, IceFx.LIGHT);
         fight.announce(settings.message, Placeholder.unparsed("player", player.getName()));
     }
 
@@ -110,9 +109,7 @@ public final class IcePrisonAbility implements BossAbility {
         }
 
         if (ticks % 20 == 0) fight.hurt(player, settings.damagePerSecond);
-        if (ticks % 5 == 0) {
-            current.at().getWorld().spawnParticle(Particle.SNOWFLAKE, current.at().clone().add(0, 1.2, 0), 5, 0.8, 0.9, 0.8, 0.01);
-        }
+        if (ticks % 8 == 0) fight.fx().puff(current.at().clone().add(0, 0.6, 0), 2, 1.5, 0.25f, IceFx.SNOW);
         return false;
     }
 
@@ -129,13 +126,13 @@ public final class IcePrisonAbility implements BossAbility {
         if (!fight.plugin().isEnabled()) return;
         current.player().getScheduler().run(fight.plugin(), t -> ROOT.release(current.player()), null);
         fight.removeLater(current.hitbox(), 0);
-        if (current.ice() != null) fight.removeLater(current.ice(), 0);
+        current.ice().remove();
     }
 
     private static void shatter(@NotNull BossFight fight, @NotNull Location at) {
         Location middle = at.clone().add(0, 1, 0);
-        at.getWorld().playSound(at, Sound.BLOCK_GLASS_BREAK, 2f, 0.7f);
-        at.getWorld().spawnParticle(Particle.BLOCK, middle, 50, 0.8, 0.9, 0.8, Material.ICE.createBlockData());
-        DisplayFx.debris(fight, middle, Material.PACKED_ICE.createBlockData(), 8, 2);
+        fight.sound("ice-prison-break", at);
+        fight.fx().flash(middle, 2.2f, IceFx.ICE, IceFx.WHITE);
+        IceFx.shatter(fight, middle, 16, 3);
     }
 }

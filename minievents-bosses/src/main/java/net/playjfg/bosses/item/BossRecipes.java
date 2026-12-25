@@ -1,6 +1,7 @@
 package net.playjfg.bosses.item;
 
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.config.CustomItems;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.Material;
@@ -50,11 +51,32 @@ public final class BossRecipes implements Listener {
     /** Removes the old recipes and adds the enabled ones again. Called on enable and on /boss reload. */
     public synchronized void register() {
         unregister();
-        List<NamespacedKey> added = new ArrayList<>(titanRecipes());
+        List<NamespacedKey> added = new ArrayList<>(generalRecipes());
+        added.addAll(titanRecipes());
         added.addAll(wardenRecipes());
         added.addAll(reaverRecipes());
         added.addAll(beastmasterRecipes());
         active = List.copyOf(added);
+    }
+
+    /** Items that belong to no boss. */
+    private @NotNull List<NamespacedKey> generalRecipes() {
+        CustomItems.Recipes toggles = config.get().customItems.general.recipes;
+        if (!toggles.enabled) return List.of();
+        RecipeChoice scrap = exact(items.create(BossItemType.TITANIUM_SCRAP));
+        RecipeChoice heart = exact(items.create(BossItemType.TITANS_HEART));
+        List<NamespacedKey> added = new ArrayList<>();
+        if (toggles.shardsReactor) {
+            added.add(add(BossItemType.TITAN_STAND, scrap, heart, "SSS", " H ", "S S"));
+        }
+        if (toggles.summoningEye) {
+            // Something of every boss: a minion drop in each corner and a heart on each side.
+            added.add(add(BossItemType.SUMMONING_EYE, scrap, heart, "SHA", "BNC", "DEF", 'N', Material.NETHER_STAR,
+                    'A', exact(items.create(BossItemType.FROST_SHARD)), 'B', exact(items.create(BossItemType.FROZEN_CORE)),
+                    'C', exact(items.create(BossItemType.BLOODSTONE)), 'D', exact(items.create(BossItemType.BLOOD_SHARD)),
+                    'E', exact(items.create(BossItemType.BEAST_HEART)), 'F', exact(items.create(BossItemType.THICK_HIDE))));
+        }
+        return added;
     }
 
     private @NotNull List<NamespacedKey> titanRecipes() {
@@ -67,17 +89,8 @@ public final class BossRecipes implements Listener {
         if (toggles.titaniumPlating) {
             added.add(add(BossItemType.TITANIUM_PLATING, scrap, heart, "SSS", "SIS", "SSS", 'I', Material.IRON_BLOCK));
         }
-        if (toggles.titanStand) {
-            added.add(add(BossItemType.TITAN_STAND, scrap, heart, "SSS", " H ", "S S"));
-        }
-        if (toggles.titanArmor) {
-            added.add(add(BossItemType.TITAN_HELMET, scrap, heart, "SSS", "SHS"));
+        if (toggles.titanChestplate) {
             added.add(add(BossItemType.TITAN_CHESTPLATE, scrap, heart, "SHS", "SSS", "SSS"));
-            added.add(add(BossItemType.TITAN_LEGGINGS, scrap, heart, "SSS", "SHS", "S S"));
-            added.add(add(BossItemType.TITAN_BOOTS, scrap, heart, "S S", "SHS"));
-        }
-        if (toggles.titanSummoningCore) {
-            added.add(add(BossItemType.TITAN_SUMMONING_CORE, scrap, heart, "SHS", "HNH", "SHS", 'N', Material.NETHER_STAR));
         }
         if (toggles.titaniumBannerHat) {
             added.add(add(BossItemType.TITANIUM_BANNER_HAT, scrap, heart, "SSS", "SBS", 'B', Material.WHITE_BANNER));
@@ -94,18 +107,25 @@ public final class BossRecipes implements Listener {
         if (toggles.frostLantern) {
             added.add(add(BossItemType.FROST_LANTERN, shard, core, "SSS", "SLS", "SSS", 'L', Material.SOUL_LANTERN));
         }
-        if (toggles.coolantCell) {
-            added.add(add(BossItemType.COOLANT_CELL, shard, core, "SSS", "SHS", "SSS"));
+        if (toggles.wardenHelmet) {
+            added.add(add(BossItemType.TITAN_HELMET, shard, core, "SSS", "SHS"));
         }
         return added;
     }
 
     private @NotNull List<NamespacedKey> reaverRecipes() {
         BossesConfig.ReaverRecipes toggles = config.get().bloodReaver.items.recipes;
-        if (!toggles.enabled || !toggles.reaversWhetstone) return List.of();
+        if (!toggles.enabled) return List.of();
         RecipeChoice shard = exact(items.create(BossItemType.BLOOD_SHARD));
         RecipeChoice bloodstone = exact(items.create(BossItemType.BLOODSTONE));
-        return List.of(add(BossItemType.REAVERS_WHETSTONE, shard, bloodstone, "SSS", "SHS", "SSS"));
+        List<NamespacedKey> added = new ArrayList<>();
+        if (toggles.reaversWhetstone) {
+            added.add(add(BossItemType.REAVERS_WHETSTONE, shard, bloodstone, "SSS", "SHS", "SSS"));
+        }
+        if (toggles.reaverLeggings) {
+            added.add(add(BossItemType.TITAN_LEGGINGS, shard, bloodstone, "SSS", "SHS", "S S"));
+        }
+        return added;
     }
 
     private @NotNull List<NamespacedKey> beastmasterRecipes() {
@@ -119,6 +139,9 @@ public final class BossRecipes implements Listener {
         }
         if (toggles.beastWhistle) {
             added.add(add(BossItemType.BEAST_WHISTLE, hide, heart, "SHS", "SGS", "SSS", 'G', Material.GOAT_HORN));
+        }
+        if (toggles.beastmasterBoots) {
+            added.add(add(BossItemType.TITAN_BOOTS, hide, heart, "S S", "SHS"));
         }
         return added;
     }
@@ -134,7 +157,7 @@ public final class BossRecipes implements Listener {
         return new RecipeChoice.ExactChoice(stack);
     }
 
-    /** Shape rows first, then pairs of symbol and vanilla material. S and H are set when used. */
+    /** Shape rows first, then pairs of symbol and vanilla material or item. S and H are set when used. */
     private @NotNull NamespacedKey add(@NotNull BossItemType result, @NotNull RecipeChoice scrap,
                                        @NotNull RecipeChoice heart, @NotNull Object... shapeAndIngredients) {
         List<String> rows = new ArrayList<>();
@@ -150,7 +173,9 @@ public final class BossRecipes implements Listener {
         if (shape.indexOf('S') >= 0) recipe.setIngredient('S', scrap);
         if (shape.indexOf('H') >= 0) recipe.setIngredient('H', heart);
         for (; i + 1 < shapeAndIngredients.length; i += 2) {
-            recipe.setIngredient((Character) shapeAndIngredients[i], (Material) shapeAndIngredients[i + 1]);
+            char symbol = (Character) shapeAndIngredients[i];
+            if (shapeAndIngredients[i + 1] instanceof RecipeChoice choice) recipe.setIngredient(symbol, choice);
+            else recipe.setIngredient(symbol, (Material) shapeAndIngredients[i + 1]);
         }
         Bukkit.addRecipe(recipe);
         return key;

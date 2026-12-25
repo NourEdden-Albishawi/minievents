@@ -4,12 +4,11 @@ import com.destroystokyo.paper.entity.ai.GoalType;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
 import org.bukkit.Color;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Wolf;
@@ -48,12 +47,11 @@ public final class WolfPackAbility implements BossAbility {
         int count = Math.min(Math.max(1, settings.count), Math.max(1, settings.maxAlive) - fight.aliveMinions());
         fight.animate(fight.rider(), "whistle", 0);
         Location center = boss.getLocation();
-        center.getWorld().playSound(center, Sound.ITEM_GOAT_HORN_SOUND_2, 2f, 1.2f);
-        center.getWorld().playSound(center, Sound.ENTITY_WOLF_GROWL, 2f, 0.7f);
+        fight.fx().ring(center.clone().add(0, boss.getHeight() * 0.8, 0), 0.5, 8, 12, 0.25f, BeastFx.GREEN);
 
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2 / count * i;
-            Location at = Fx.ground(center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius), 3, 5);
+            Location at = Ground.at(center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius), 3, 5);
             if (at == null) at = center.clone(); // a wall or a drop there
 
             Wolf wolf = fight.spawnTracked(at, Wolf.class, w -> {
@@ -71,7 +69,11 @@ public final class WolfPackAbility implements BossAbility {
             if (wolf == null) continue;
             Bukkit.getMobGoals().removeAllGoals(wolf, GoalType.TARGET); // the fight picks targets instead
             fight.addMinion(wolf, "war_wolf", BEAST_GLOW);
-            at.getWorld().spawnParticle(Particle.CLOUD, at.clone().add(0, 0.5, 0), 12, 0.4, 0.4, 0.4, 0.02);
+            // They dig themselves out of the ground.
+            fight.ground().cover(at, 1.7, 50, 7, BeastFx.DIRT, BeastFx.ROOTS, BeastFx.DIRT);
+            fight.ground().wave(at, 0, 1.8, 0.5, 0.8, 8);
+            fight.fx().burst(at.clone().add(0, 0.3, 0), 8, 2, 2, Look.ground(at), BeastFx.DIRT, BeastFx.ROOTS);
+            fight.fx().puff(at.clone().add(0, 0.3, 0), 4, 1, 0.5f, BeastFx.DUST);
         }
     }
 

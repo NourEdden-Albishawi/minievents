@@ -2,10 +2,11 @@ package net.playjfg.bosses.warden;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.core.Arena;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossGear;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.core.fx.Orbit;
 import net.playjfg.bosses.reward.BossRewardService;
 import net.playjfg.bosses.warden.ability.AbsoluteZeroAbility;
@@ -13,13 +14,12 @@ import net.playjfg.bosses.warden.ability.FrostBreathAbility;
 import net.playjfg.bosses.warden.ability.FrozenGuardAbility;
 import net.playjfg.bosses.warden.ability.GlacierSpikesAbility;
 import net.playjfg.bosses.warden.ability.IcePrisonAbility;
+import net.playjfg.bosses.warden.ability.IceFx;
 import net.playjfg.bosses.warden.ability.IceRushAbility;
 import net.playjfg.bosses.warden.ability.WhiteoutAbility;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** The Frost Warden: a slow, giant stray with an ice crown. Its hits stack {@link Frostbite}. */
 public final class WardenEvent extends BossFight {
@@ -88,12 +89,10 @@ public final class WardenEvent extends BossFight {
     }
 
     private void putOnCrown(@NotNull Mob mob) {
-        Material block = Material.matchMaterial(config.body.crownBlock);
-        if (block == null || !block.isBlock() || block.isAir()) block = Material.PACKED_ICE;
         float scale = (float) config.boss.scale;
-        crown = new Orbit(this, mob.getLocation(), block.createBlockData(), Math.clamp(config.body.crownShards, 0, 24),
+        crown = new Orbit(fx(), mob.getLocation(), Look.named(config.body.crownBlock, Material.PACKED_ICE), Math.clamp(config.body.crownShards, 0, 24),
                 0.08f * scale, 0.28f * scale, 0.08f * scale);
-        onlyWithoutModel(mob, crown.pieces()); // the model has its own crown
+        crown.setUp(shards -> onlyWithoutModel(mob, shards)); // the model has its own crown
     }
 
     @Override
@@ -123,16 +122,15 @@ public final class WardenEvent extends BossFight {
 
     @Override
     protected void onFightTick(@NotNull Mob mob, long ticks) {
-        if (crown != null) {
-            Location head = mob.getLocation().add(0, mob.getHeight(), 0);
-            head.setYaw(0);
-            head.setPitch(0);
-            crown.update(head, ticks * 0.05, 0.36 * config.boss.scale, 0.1 * config.boss.scale, 1);
+        if (crown != null && ticks % modelTicks() == 0) {
+            crown.update(mob.getLocation().add(0, mob.getHeight(), 0), ticks * 0.05, 0.36 * config.boss.scale, 0.1 * config.boss.scale, modelTicks());
         }
-        if (config.body.snow && !vanished && ticks % 4 == 0) {
-            double height = mob.getHeight();
-            mob.getWorld().spawnParticle(Particle.SNOWFLAKE, mob.getLocation().add(0, height / 2, 0),
-                    3, mob.getWidth(), height / 3, mob.getWidth(), 0.01);
+        if (config.body.snow && !vanished && ticks % 7 == 0) {
+            // Snow falls off his shoulders.
+            ThreadLocalRandom random = ThreadLocalRandom.current();
+            double wide = mob.getWidth(), high = mob.getHeight();
+            Location from = mob.getLocation().add(random.nextDouble(-wide, wide), high * random.nextDouble(0.5, 0.9), random.nextDouble(-wide, wide));
+            fx().fly(from, from.clone().add(random.nextDouble(-0.5, 0.5), -high * 0.45, random.nextDouble(-0.5, 0.5)), 16, 0.2f, IceFx.SNOW);
         }
         if (ticks % Frostbite.INTERVAL == 0) frostbite.tick(ticks);
         timedMelee(mob, config.body.attackIntervalTicks);
@@ -159,17 +157,55 @@ public final class WardenEvent extends BossFight {
 
     @Override
     protected void onBlockedHit(@NotNull Mob mob) {
-        mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_GLASS_HIT, 1f, 0.6f);
+        sound("blocked", mob.getLocation());
+    }
+
+    // ---- What he looks like ----
+
+    @Override
+    protected @NotNull Arena createArena() {
+        return new WardenArena(this);
+    }
+
+    /** A crystal bursts open, and he's inside. */
+    @Override
+    protected void showArrival(@NotNull Mob mob) {
+        Location at = mob.getLocation(), middle = at.clone().add(0, mob.getHeight() / 2, 0);
+        fx().beam(at, 40, 1.8f, 24, IceFx.GLASS, IceFx.WHITE);
+        fx().flash(middle, (float) mob.getHeight(), IceFx.ICE, IceFx.LIGHT);
+        IceFx.shatter(this, middle, 20, 4.5);
+        IceFx.nova(this, at, 11);
+        IceFx.gust(this, at, 14, 7);
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] chips(@NotNull Mob mob) {
+        return new Look[]{IceFx.PACKED, IceFx.ICE, IceFx.BLUE};
+    }
+
+    @Override
+    protected @NotNull Look @NotNull [] minionChips() {
+        return new Look[]{IceFx.PACKED, IceFx.SNOW, Look.of(Material.BONE_BLOCK)};
+    }
+
+    @Override
+    protected void showHit(@NotNull Mob mob, @NotNull Player player) {
+        Location at = player.getLocation();
+        fx().sparks(at.clone().add(0, 1, 0), 8, 1.8, IceFx.PACKED, IceFx.WHITE);
+        ground().cover(at, 1.2, 24, 4, IceFx.SNOW, IceFx.PACKED);
     }
 
     @Override
     protected void onDeathEffect(@NotNull Mob mob) {
-        mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_GLASS_BREAK, 2f, 0.5f);
+        // The cold leaves him all at once.
+        Location at = mob.getLocation(), middle = at.clone().add(0, mob.getHeight() * 0.5, 0);
+        fx().flash(middle, (float) mob.getHeight() * 1.2f, IceFx.ICE, IceFx.WHITE);
+        fx().beam(at, 45, 2, 28, IceFx.GLASS, IceFx.WHITE);
+        IceFx.nova(this, at, 13);
+        IceFx.gust(this, at, 18, 8);
         if (!config.visuals.deathShatter) return;
-        Location middle = mob.getLocation().add(0, mob.getHeight() * 0.5, 0);
-        DisplayFx.debris(this, middle, Material.PACKED_ICE.createBlockData(), 16, 3.5);
-        DisplayFx.debris(this, middle, Material.BLUE_ICE.createBlockData(), 10, 4.5);
-        DisplayFx.debris(this, middle, Material.SNOW_BLOCK.createBlockData(), 8, 3.0);
+        IceFx.shatter(this, middle, 28, 5);
+        fx().burst(middle, 10, 3, 4, IceFx.SNOW);
     }
 
     @Override

@@ -1,0 +1,6 @@
+{"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"bosses:menu_icon": "titan"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/menu/titan"},
+"on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:block/iron_block"
+  }}}

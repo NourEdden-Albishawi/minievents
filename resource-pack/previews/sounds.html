@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Boss sounds</title><style>
+body{font:16px/1.4 "Segoe UI",Arial,sans-serif;background:#1b252d;color:#eef3f6;margin:0 auto;padding:24px;max-width:1200px}
+h1{margin:0 0 4px}p{margin:0 0 20px;color:#b9c6cf}
+section{border-top:3px solid var(--c);padding:14px 0 26px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+h2{margin:0;color:var(--c);align-self:center}
+.titan{--c:#7fd6f2}.frost_warden{--c:#a9c8ff}.blood_reaver{--c:#ff8478}.beastmaster{--c:#a5d977}
+button{font:inherit;color:inherit;background:#27343e;border:1px solid #3a4a56;border-radius:6px;padding:9px 12px;text-align:left;cursor:pointer}
+button b,button span{display:block}button span{font-size:13px;color:#b9c6cf}
+button:hover{border-color:var(--c)}button:focus-visible{outline:2px solid var(--c)}button.on{background:var(--c);color:#111}button.on span{color:#222}
+.all{grid-column:-2/-1;justify-self:end}
+</style></head><body><h1>Boss sounds</h1><p>Click one to hear it. If it has more than one version, every click plays the next one, and the game picks one by chance. In the game they get quieter with distance.</p>
+<p id="help" hidden>This viewer can't play the sound files. Open the page in your web browser instead.</p>
+<section class="titan"><h2>Titan</h2><button class="all">Play all</button>
+<button data-sounds="titan/spawn.ogg"><b>The Titan gets up from the ground</b><span>spawn</span></button>
+<button data-sounds="titan/step_1.ogg titan/step_2.ogg titan/step_3.ogg titan/step_4.ogg"><b>The Titan walks</b><span>step · 4 versions</span></button>
+<button data-sounds="titan/stir_1.ogg titan/stir_2.ogg titan/stir_3.ogg"><b>Stones tremble</b><span>stir · 3 versions</span></button>
+<button data-sounds="titan/hurt_1.ogg titan/hurt_2.ogg titan/hurt_3.ogg titan/hurt_4.ogg"><b>The Titan is hit</b><span>hurt · 4 versions</span></button>
+<button data-sounds="titan/crit_1.ogg titan/crit_2.ogg"><b>A heavy hit on the Titan</b><span>crit · 2 versions</span></button>
+<button data-sounds="titan/attack_1.ogg titan/attack_2.ogg titan/attack_3.ogg"><b>The Titan strikes</b><span>attack · 3 versions</span></button>
+<button data-sounds="titan/roar_1.ogg titan/roar_2.ogg"><b>The Titan roars</b><span>roar · 2 versions</span></button>
+<button data-sounds="titan/enrage.ogg"><b>The Titan's core burns red</b><span>enrage</span></button>
+<button data-sounds="titan/blocked_1.ogg titan/blocked_2.ogg titan/blocked_3.ogg"><b>The blow glances off the Titan</b><span>blocked · 3 versions</span></button>
+<button data-sounds="titan/death.ogg"><b>The Titan falls apart</b><span>death</span></button>
+<button data-sounds="titan/minion_spawn_1.ogg titan/minion_spawn_2.ogg"><b>A Fighter Slave digs itself out</b><span>minion-spawn · 2 versions</span></button>
+<button data-sounds="titan/minion_attack_1.ogg titan/minion_attack_2.ogg titan/minion_attack_3.ogg"><b>A Fighter Slave strikes</b><span>minion-attack · 3 versions</span></button>
+<button data-sounds="titan/minion_hurt_1.ogg titan/minion_hurt_2.ogg titan/minion_hurt_3.ogg"><b>A Fighter Slave is hit</b><span>minion-hurt · 3 versions</span></button>
+<button data-sounds="titan/minion_death_1.ogg titan/minion_death_2.ogg"><b>A Fighter Slave breaks down</b><span>minion-death · 2 versions</span></button>
+<button data-sounds="titan/fighter_slaves.ogg"><b>The Titan calls his Fighter Slaves</b><span>fighter-slaves</span></button>
+<button data-sounds="titan/earthquake.ogg"><b>The Titan raises his fists</b><span>earthquake</span></button>
+<button data-sounds="titan/earthquake_hit_1.ogg titan/earthquake_hit_2.ogg"><b>The ground breaks open</b><span>earthquake-hit · 2 versions</span></button>
+<button data-sounds="titan/titanium_shell.ogg"><b>Titanium closes around the Titan</b><span>titanium-shell</span></button>
+<button data-sounds="titan/titanium_shell_hit_1.ogg titan/titanium_shell_hit_2.ogg titan/titanium_shell_hit_3.ogg"><b>The blow rings on the shell</b><span>titanium-shell-hit · 3 versions</span></button>
+<button data-sounds="titan/titanium_shell_burst_1.ogg titan/titanium_shell_burst_2.ogg"><b>Titanium shards fly</b><span>titanium-shell-burst · 2 versions</span></button>
+<button data-sounds="titan/titanium_shell_end.ogg"><b>The shell falls off the Titan</b><span>titanium-shell-end</span></button>
+<button data-sounds="titan/magnetic_pull.ogg"><b>The Titan pulls in everything made of metal</b><span>magnetic-pull</span></button>
+<button data-sounds="titan/magnetic_pull_hit_1.ogg titan/magnetic_pull_hit_2.ogg"><b>The magnet lets go</b><span>magnetic-pull-hit · 2 versions</span></button>
+<button data-sounds="titan/anchor_throw.ogg"><b>The Titan throws his anchor</b><span>anchor-throw</span></button>
+<button data-sounds="titan/anchor_throw_hit_1.ogg titan/anchor_throw_hit_2.ogg"><b>The anchor crashes down</b><span>anchor-throw-hit · 2 versions</span></button>
+<button data-sounds="titan/anchor_throw_back.ogg"><b>The anchor flies back to the Titan</b><span>anchor-throw-back</span></button>
+<button data-sounds="titan/iron_rain.ogg"><b>Iron falls from the sky</b><span>iron-rain</span></button>
+<button data-sounds="titan/iron_rain_hit_1.ogg titan/iron_rain_hit_2.ogg titan/iron_rain_hit_3.ogg"><b>An iron block hits the ground</b><span>iron-rain-hit · 3 versions</span></button>
+<button data-sounds="titan/shattered_core.ogg"><b>The Titan's core is about to burst</b><span>shattered-core</span></button>
+<button data-sounds="titan/shattered_core_crack_1.ogg titan/shattered_core_crack_2.ogg"><b>The Titan's core cracks</b><span>shattered-core-crack · 2 versions</span></button>
+<button data-sounds="titan/shattered_core_burst.ogg"><b>The Titan bursts apart</b><span>shattered-core-burst</span></button>
+<button data-sounds="titan/shattered_core_fragment_1.ogg titan/shattered_core_fragment_2.ogg"><b>A fragment of the Titan is destroyed</b><span>shattered-core-fragment · 2 versions</span></button>
+<button data-sounds="titan/shattered_core_reform.ogg"><b>The fragments fly together</b><span>shattered-core-reform</span></button>
+<button data-sounds="titan/spawner_1.ogg titan/spawner_2.ogg"><b>A loot spawner lands</b><span>spawner · 2 versions</span></button>
+<button data-sounds="titan/ultimate_beaten.ogg"><b>The Titan breaks down</b><span>ultimate-beaten</span></button>
+<button data-sounds="titan/ultimate_unbeaten.ogg"><b>The Titan is whole again</b><span>ultimate-unbeaten</span></button>
+</section>
+<section class="frost_warden"><h2>Frost Warden</h2><button class="all">Play all</button>
+<button data-sounds="frost_warden/spawn.ogg"><b>The Frost Warden climbs out of the ice</b><span>spawn</span></button>
+<button data-sounds="frost_warden/step_1.ogg frost_warden/step_2.ogg frost_warden/step_3.ogg frost_warden/step_4.ogg"><b>The Frost Warden walks</b><span>step · 4 versions</span></button>
+<button data-sounds="frost_warden/stir_1.ogg frost_warden/stir_2.ogg frost_warden/stir_3.ogg"><b>Ice crackles</b><span>stir · 3 versions</span></button>
+<button data-sounds="frost_warden/hurt_1.ogg frost_warden/hurt_2.ogg frost_warden/hurt_3.ogg frost_warden/hurt_4.ogg"><b>The Frost Warden is hit</b><span>hurt · 4 versions</span></button>
+<button data-sounds="frost_warden/crit_1.ogg frost_warden/crit_2.ogg"><b>A heavy hit on the Frost Warden</b><span>crit · 2 versions</span></button>
+<button data-sounds="frost_warden/attack_1.ogg frost_warden/attack_2.ogg frost_warden/attack_3.ogg"><b>The Frost Warden cuts</b><span>attack · 3 versions</span></button>
+<button data-sounds="frost_warden/roar_1.ogg frost_warden/roar_2.ogg"><b>The Frost Warden screams</b><span>roar · 2 versions</span></button>
+<button data-sounds="frost_warden/enrage.ogg"><b>The Frost Warden gets colder</b><span>enrage</span></button>
+<button data-sounds="frost_warden/blocked_1.ogg frost_warden/blocked_2.ogg frost_warden/blocked_3.ogg"><b>The blow glances off the ice</b><span>blocked · 3 versions</span></button>
+<button data-sounds="frost_warden/death.ogg"><b>The Frost Warden freezes and bursts apart</b><span>death</span></button>
+<button data-sounds="frost_warden/minion_spawn_1.ogg frost_warden/minion_spawn_2.ogg"><b>A Frozen Guard rises</b><span>minion-spawn · 2 versions</span></button>
+<button data-sounds="frost_warden/minion_attack_1.ogg frost_warden/minion_attack_2.ogg frost_warden/minion_attack_3.ogg"><b>A Frozen Guard strikes</b><span>minion-attack · 3 versions</span></button>
+<button data-sounds="frost_warden/minion_hurt_1.ogg frost_warden/minion_hurt_2.ogg frost_warden/minion_hurt_3.ogg"><b>A Frozen Guard is hit</b><span>minion-hurt · 3 versions</span></button>
+<button data-sounds="frost_warden/minion_death_1.ogg frost_warden/minion_death_2.ogg"><b>A Frozen Guard falls to pieces</b><span>minion-death · 2 versions</span></button>
+<button data-sounds="frost_warden/glacier_spikes.ogg"><b>The Frost Warden raises his sword</b><span>glacier-spikes</span></button>
+<button data-sounds="frost_warden/glacier_spikes_mark_1.ogg frost_warden/glacier_spikes_mark_2.ogg"><b>The ground freezes</b><span>glacier-spikes-mark · 2 versions</span></button>
+<button data-sounds="frost_warden/glacier_spikes_hit_1.ogg frost_warden/glacier_spikes_hit_2.ogg frost_warden/glacier_spikes_hit_3.ogg"><b>Ice spikes burst out of the ground</b><span>glacier-spikes-hit · 3 versions</span></button>
+<button data-sounds="frost_warden/ice_rush.ogg"><b>The Frost Warden draws back his sword</b><span>ice-rush</span></button>
+<button data-sounds="frost_warden/ice_rush_dash_1.ogg frost_warden/ice_rush_dash_2.ogg"><b>The Frost Warden rushes forward</b><span>ice-rush-dash · 2 versions</span></button>
+<button data-sounds="frost_warden/ice_rush_slash_1.ogg frost_warden/ice_rush_slash_2.ogg frost_warden/ice_rush_slash_3.ogg"><b>The Frost Warden slashes</b><span>ice-rush-slash · 3 versions</span></button>
+<button data-sounds="frost_warden/whiteout.ogg"><b>The Frost Warden vanishes in the snow</b><span>whiteout</span></button>
+<button data-sounds="frost_warden/whiteout_back.ogg"><b>The Frost Warden is behind you</b><span>whiteout-back</span></button>
+<button data-sounds="frost_warden/whiteout_strike.ogg"><b>The Frost Warden strikes out of the snow</b><span>whiteout-strike</span></button>
+<button data-sounds="frost_warden/frozen_guard.ogg"><b>The Frost Warden raises his Frozen Guard</b><span>frozen-guard</span></button>
+<button data-sounds="frost_warden/ice_prison.ogg"><b>Ice closes in</b><span>ice-prison</span></button>
+<button data-sounds="frost_warden/ice_prison_close.ogg"><b>An ice prison closes</b><span>ice-prison-close</span></button>
+<button data-sounds="frost_warden/ice_prison_break.ogg"><b>An ice prison breaks</b><span>ice-prison-break</span></button>
+<button data-sounds="frost_warden/frost_breath.ogg"><b>The Frost Warden breathes in</b><span>frost-breath</span></button>
+<button data-sounds="frost_warden/frost_breath_blow_1.ogg frost_warden/frost_breath_blow_2.ogg frost_warden/frost_breath_blow_3.ogg"><b>Freezing breath</b><span>frost-breath-blow · 3 versions</span></button>
+<button data-sounds="frost_warden/frostbite_1.ogg frost_warden/frostbite_2.ogg"><b>Frost creeps up your skin</b><span>frostbite · 2 versions</span></button>
+<button data-sounds="frost_warden/melt_1.ogg frost_warden/melt_2.ogg"><b>Frost melts</b><span>melt · 2 versions</span></button>
+<button data-sounds="frost_warden/freeze.ogg"><b>Frozen solid</b><span>freeze</span></button>
+<button data-sounds="frost_warden/thaw.ogg"><b>The ice around you breaks</b><span>thaw</span></button>
+<button data-sounds="frost_warden/absolute_zero.ogg"><b>The air freezes</b><span>absolute-zero</span></button>
+<button data-sounds="frost_warden/absolute_zero_cold.ogg"><b>Absolute zero</b><span>absolute-zero-cold</span></button>
+<button data-sounds="frost_warden/absolute_zero_wind_1.ogg frost_warden/absolute_zero_wind_2.ogg"><b>The blizzard howls</b><span>absolute-zero-wind · 2 versions</span></button>
+<button data-sounds="frost_warden/absolute_zero_break.ogg"><b>The ice around the Frost Warden breaks</b><span>absolute-zero-break</span></button>
+<button data-sounds="frost_warden/brazier_1.ogg frost_warden/brazier_2.ogg"><b>A brazier burns</b><span>brazier · 2 versions</span></button>
+<button data-sounds="frost_warden/brazier_fuel.ogg"><b>A brazier flares up</b><span>brazier-fuel</span></button>
+<button data-sounds="frost_warden/brazier_out.ogg"><b>A brazier goes out</b><span>brazier-out</span></button>
+<button data-sounds="frost_warden/ultimate_beaten.ogg"><b>The Frost Warden breaks down</b><span>ultimate-beaten</span></button>
+<button data-sounds="frost_warden/ultimate_unbeaten.ogg"><b>The cold wins</b><span>ultimate-unbeaten</span></button>
+</section>
+<section class="blood_reaver"><h2>Blood Reaver</h2><button class="all">Play all</button>
+<button data-sounds="blood_reaver/spawn.ogg"><b>The Blood Reaver climbs out of the ground</b><span>spawn</span></button>
+<button data-sounds="blood_reaver/step_1.ogg blood_reaver/step_2.ogg blood_reaver/step_3.ogg blood_reaver/step_4.ogg"><b>The Blood Reaver walks</b><span>step · 4 versions</span></button>
+<button data-sounds="blood_reaver/stir_1.ogg blood_reaver/stir_2.ogg blood_reaver/stir_3.ogg"><b>Blood bubbles out of the ground</b><span>stir · 3 versions</span></button>
+<button data-sounds="blood_reaver/hurt_1.ogg blood_reaver/hurt_2.ogg blood_reaver/hurt_3.ogg blood_reaver/hurt_4.ogg"><b>The Blood Reaver is hit</b><span>hurt · 4 versions</span></button>
+<button data-sounds="blood_reaver/crit_1.ogg blood_reaver/crit_2.ogg"><b>A heavy hit on the Blood Reaver</b><span>crit · 2 versions</span></button>
+<button data-sounds="blood_reaver/attack_1.ogg blood_reaver/attack_2.ogg blood_reaver/attack_3.ogg"><b>The Blood Reaver chops</b><span>attack · 3 versions</span></button>
+<button data-sounds="blood_reaver/roar_1.ogg blood_reaver/roar_2.ogg"><b>The Blood Reaver roars</b><span>roar · 2 versions</span></button>
+<button data-sounds="blood_reaver/enrage.ogg"><b>The Blood Reaver's blood boils</b><span>enrage</span></button>
+<button data-sounds="blood_reaver/death.ogg"><b>The Blood Reaver goes down</b><span>death</span></button>
+<button data-sounds="blood_reaver/minion_spawn_1.ogg blood_reaver/minion_spawn_2.ogg"><b>A Blood Thrall rises</b><span>minion-spawn · 2 versions</span></button>
+<button data-sounds="blood_reaver/minion_attack_1.ogg blood_reaver/minion_attack_2.ogg blood_reaver/minion_attack_3.ogg"><b>A Blood Thrall strikes</b><span>minion-attack · 3 versions</span></button>
+<button data-sounds="blood_reaver/minion_hurt_1.ogg blood_reaver/minion_hurt_2.ogg blood_reaver/minion_hurt_3.ogg"><b>A Blood Thrall is hit</b><span>minion-hurt · 3 versions</span></button>
+<button data-sounds="blood_reaver/minion_death_1.ogg blood_reaver/minion_death_2.ogg"><b>A Blood Thrall melts away</b><span>minion-death · 2 versions</span></button>
+<button data-sounds="blood_reaver/leaping_slam.ogg"><b>The Blood Reaver gets ready to jump</b><span>leaping-slam</span></button>
+<button data-sounds="blood_reaver/leaping_slam_jump.ogg"><b>The Blood Reaver jumps</b><span>leaping-slam-jump</span></button>
+<button data-sounds="blood_reaver/leaping_slam_hit_1.ogg blood_reaver/leaping_slam_hit_2.ogg"><b>The Blood Reaver crashes down</b><span>leaping-slam-hit · 2 versions</span></button>
+<button data-sounds="blood_reaver/whirlwind.ogg"><b>The Blood Reaver spins</b><span>whirlwind</span></button>
+<button data-sounds="blood_reaver/whirlwind_spin_1.ogg blood_reaver/whirlwind_spin_2.ogg blood_reaver/whirlwind_spin_3.ogg"><b>Axes whirl</b><span>whirlwind-spin · 3 versions</span></button>
+<button data-sounds="blood_reaver/butchers_combo_dash.ogg"><b>The Blood Reaver rushes at someone</b><span>butchers-combo-dash</span></button>
+<button data-sounds="blood_reaver/butchers_combo.ogg"><b>Blood Reaver: Chop! Chop! Chop!</b><span>butchers-combo</span></button>
+<button data-sounds="blood_reaver/butchers_combo_swing_1.ogg blood_reaver/butchers_combo_swing_2.ogg blood_reaver/butchers_combo_swing_3.ogg"><b>An axe comes down</b><span>butchers-combo-swing · 3 versions</span></button>
+<button data-sounds="blood_reaver/butchers_combo_heavy.ogg"><b>The Blood Reaver lifts both axes</b><span>butchers-combo-heavy</span></button>
+<button data-sounds="blood_reaver/butchers_combo_hit_1.ogg blood_reaver/butchers_combo_hit_2.ogg"><b>Both axes split the ground</b><span>butchers-combo-hit · 2 versions</span></button>
+<button data-sounds="blood_reaver/axe_throw.ogg"><b>The Blood Reaver throws his axes</b><span>axe-throw</span></button>
+<button data-sounds="blood_reaver/axe_throw_spin_1.ogg blood_reaver/axe_throw_spin_2.ogg"><b>Axes fly</b><span>axe-throw-spin · 2 versions</span></button>
+<button data-sounds="blood_reaver/axe_throw_catch.ogg"><b>The Blood Reaver catches his axes</b><span>axe-throw-catch</span></button>
+<button data-sounds="blood_reaver/blood_thralls.ogg"><b>The Blood Reaver calls his Blood Thralls</b><span>blood-thralls</span></button>
+<button data-sounds="blood_reaver/frenzy_1.ogg blood_reaver/frenzy_2.ogg"><b>Frenzy grows</b><span>frenzy · 2 versions</span></button>
+<button data-sounds="blood_reaver/frenzy_lost.ogg"><b>The Blood Reaver calms down</b><span>frenzy-lost</span></button>
+<button data-sounds="blood_reaver/frenzy_full.ogg"><b>Full Frenzy</b><span>frenzy-full</span></button>
+<button data-sounds="blood_reaver/blood_moon.ogg"><b>The Blood Moon rises</b><span>blood-moon</span></button>
+<button data-sounds="blood_reaver/blood_moon_heart.ogg"><b>A heart beats</b><span>blood-moon-heart</span></button>
+<button data-sounds="blood_reaver/ultimate_beaten.ogg"><b>The Blood Moon breaks</b><span>ultimate-beaten</span></button>
+<button data-sounds="blood_reaver/ultimate_unbeaten.ogg"><b>The Blood Moon feeds the Blood Reaver</b><span>ultimate-unbeaten</span></button>
+</section>
+<section class="beastmaster"><h2>Beastmaster</h2><button class="all">Play all</button>
+<button data-sounds="beastmaster/spawn.ogg"><b>The Beastmaster rides in</b><span>spawn</span></button>
+<button data-sounds="beastmaster/step_1.ogg beastmaster/step_2.ogg beastmaster/step_3.ogg beastmaster/step_4.ogg"><b>The War Beast walks</b><span>step · 4 versions</span></button>
+<button data-sounds="beastmaster/stir_1.ogg beastmaster/stir_2.ogg beastmaster/stir_3.ogg"><b>Something moves in the grass</b><span>stir · 3 versions</span></button>
+<button data-sounds="beastmaster/hurt_1.ogg beastmaster/hurt_2.ogg beastmaster/hurt_3.ogg beastmaster/hurt_4.ogg"><b>The Beastmaster is hit</b><span>hurt · 4 versions</span></button>
+<button data-sounds="beastmaster/crit_1.ogg beastmaster/crit_2.ogg"><b>A heavy hit</b><span>crit · 2 versions</span></button>
+<button data-sounds="beastmaster/attack_1.ogg beastmaster/attack_2.ogg beastmaster/attack_3.ogg"><b>The Beastmaster strikes</b><span>attack · 3 versions</span></button>
+<button data-sounds="beastmaster/roar_1.ogg beastmaster/roar_2.ogg"><b>The War Beast roars</b><span>roar · 2 versions</span></button>
+<button data-sounds="beastmaster/enrage.ogg"><b>The War Beast goes wild</b><span>enrage</span></button>
+<button data-sounds="beastmaster/death.ogg"><b>The Beastmaster falls</b><span>death</span></button>
+<button data-sounds="beastmaster/minion_spawn_1.ogg beastmaster/minion_spawn_2.ogg"><b>A War Wolf joins the hunt</b><span>minion-spawn · 2 versions</span></button>
+<button data-sounds="beastmaster/minion_attack_1.ogg beastmaster/minion_attack_2.ogg beastmaster/minion_attack_3.ogg"><b>A War Wolf bites</b><span>minion-attack · 3 versions</span></button>
+<button data-sounds="beastmaster/minion_hurt_1.ogg beastmaster/minion_hurt_2.ogg beastmaster/minion_hurt_3.ogg"><b>A War Wolf yelps</b><span>minion-hurt · 3 versions</span></button>
+<button data-sounds="beastmaster/minion_death_1.ogg beastmaster/minion_death_2.ogg"><b>A War Wolf goes down</b><span>minion-death · 2 versions</span></button>
+<button data-sounds="beastmaster/beast_hurt_1.ogg beastmaster/beast_hurt_2.ogg beastmaster/beast_hurt_3.ogg beastmaster/beast_hurt_4.ogg"><b>The War Beast is hit</b><span>beast-hurt · 4 versions</span></button>
+<button data-sounds="beastmaster/beast_attack_1.ogg beastmaster/beast_attack_2.ogg beastmaster/beast_attack_3.ogg"><b>The War Beast attacks</b><span>beast-attack · 3 versions</span></button>
+<button data-sounds="beastmaster/beast_death.ogg"><b>The War Beast falls</b><span>beast-death</span></button>
+<button data-sounds="beastmaster/beast_howl.ogg"><b>The War Beast howls for its master</b><span>rider-died</span></button>
+<button data-sounds="beastmaster/beast_died.ogg"><b>The Beastmaster screams for his beast</b><span>beast-died</span></button>
+<button data-sounds="beastmaster/trample.ogg"><b>The War Beast lowers its horns</b><span>trample</span></button>
+<button data-sounds="beastmaster/rampage.ogg"><b>The War Beast runs wild</b><span>rampage</span></button>
+<button data-sounds="beastmaster/charge_1.ogg beastmaster/charge_2.ogg"><b>The War Beast paws the ground</b><span>charge · 2 versions</span></button>
+<button data-sounds="beastmaster/charge_gallop_1.ogg beastmaster/charge_gallop_2.ogg beastmaster/charge_gallop_3.ogg"><b>Hooves thunder</b><span>charge-gallop · 3 versions</span></button>
+<button data-sounds="beastmaster/charge_stop.ogg"><b>The War Beast comes to a stop</b><span>charge-stop</span></button>
+<button data-sounds="beastmaster/charge_hit_1.ogg beastmaster/charge_hit_2.ogg"><b>The War Beast runs someone over</b><span>charge-hit · 2 versions</span></button>
+<button data-sounds="beastmaster/roar_breath.ogg"><b>The War Beast draws a deep breath</b><span>roar-breath</span></button>
+<button data-sounds="beastmaster/bolt_volley.ogg"><b>The Beastmaster loads his crossbow</b><span>bolt-volley</span></button>
+<button data-sounds="beastmaster/bolt_volley_shoot_1.ogg beastmaster/bolt_volley_shoot_2.ogg"><b>Bolts fly</b><span>bolt-volley-shoot · 2 versions</span></button>
+<button data-sounds="beastmaster/bolt_volley_hit_1.ogg beastmaster/bolt_volley_hit_2.ogg beastmaster/bolt_volley_hit_3.ogg"><b>A bolt hits</b><span>bolt-volley-hit · 3 versions</span></button>
+<button data-sounds="beastmaster/wolf_pack.ogg"><b>The Beastmaster whistles for his wolves</b><span>wolf-pack</span></button>
+<button data-sounds="beastmaster/spear_rush.ogg"><b>The Beastmaster lifts his spear</b><span>spear-rush</span></button>
+<button data-sounds="beastmaster/spear_rush_lunge.ogg"><b>The Beastmaster lunges</b><span>spear-rush-lunge</span></button>
+<button data-sounds="beastmaster/spear_rush_stab_1.ogg beastmaster/spear_rush_stab_2.ogg beastmaster/spear_rush_stab_3.ogg"><b>A spear stab</b><span>spear-rush-stab · 3 versions</span></button>
+<button data-sounds="beastmaster/stampede.ogg"><b>The herd is coming</b><span>stampede</span></button>
+<button data-sounds="beastmaster/stampede_line_1.ogg beastmaster/stampede_line_2.ogg"><b>More beasts are lining up</b><span>stampede-line · 2 versions</span></button>
+<button data-sounds="beastmaster/stampede_run_1.ogg beastmaster/stampede_run_2.ogg beastmaster/stampede_run_3.ogg"><b>The herd runs</b><span>stampede-run · 3 versions</span></button>
+<button data-sounds="beastmaster/stampede_golden.ogg"><b>The golden beast is hit</b><span>stampede-golden</span></button>
+<button data-sounds="beastmaster/ultimate_beaten.ogg"><b>The War Beast breaks down</b><span>ultimate-beaten</span></button>
+<button data-sounds="beastmaster/ultimate_unbeaten.ogg"><b>The herd has run over everything</b><span>ultimate-unbeaten</span></button>
+</section>
+<script>
+const folder = '../pack/assets/jfg/sounds/boss/', player = new Audio(); let queue = [], now = null, pause;
+const stop = () => { clearTimeout(pause); player.pause(); now?.classList.remove('on'); now = null; };
+const next = () => { stop(); now = queue.shift() ?? null; if (!now) return; now.classList.add('on');
+  const files = now.dataset.sounds.split(' '), take = +(now.dataset.take ?? 0); now.dataset.take = (take + 1) % files.length; player.src = folder + files[take]; player.play().catch(() => { }); };
+player.onended = () => pause = setTimeout(next, 350);
+player.onerror = () => { queue = []; stop(); document.getElementById('help').hidden = false; };
+document.querySelectorAll('button[data-sounds]').forEach(b => b.onclick = () => { queue = [b]; next(); });
+document.querySelectorAll('.all').forEach(b => b.onclick = () => { if (queue.length) { queue = []; stop(); return; } queue = [...b.parentElement.querySelectorAll('[data-sounds]')]; next(); });
+</script></body></html>

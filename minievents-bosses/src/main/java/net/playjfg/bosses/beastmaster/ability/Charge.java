@@ -2,9 +2,8 @@ package net.playjfg.bosses.beastmaster.ability;
 
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossMoves;
+import net.playjfg.bosses.core.fx.Look;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -43,7 +42,8 @@ final class Charge {
         this.damage = damage;
         this.knockback = knockback;
         fight.animate(beast, "paw", 0);
-        beast.getWorld().playSound(beast.getLocation(), Sound.ENTITY_RAVAGER_AMBIENT, 2f, 0.6f);
+        fight.sound("charge", beast.getLocation());
+        if (lane.length() >= MIN_LENGTH) lane.draw(fight, this.windupTicks, BeastFx.DANGER);
     }
 
     /** Ends the beast's running animation. Null does nothing. */
@@ -60,14 +60,22 @@ final class Charge {
         BossMoves.face(beast, lane.direction());
         Location at = beast.getLocation();
 
+        double wide = beast.getWidth();
         if (ticks <= windupTicks) {
-            if (ticks % 4 == 1) lane.draw();
-            if (ticks % 3 == 0) dust(beast, at, 4); // scraping its feet
-            if (ticks == windupTicks) at.getWorld().playSound(at, Sound.ENTITY_RAVAGER_ROAR, 2f, 1.2f);
+            if (ticks % 6 == 3) { // scraping its feet
+                Location foot = at.clone().add(lane.direction().multiply(wide * 0.3));
+                fight.fx().burst(foot, 3, 1.6, 1.2, Look.ground(foot), BeastFx.DIRT);
+                fight.ground().shake(foot, 1.5, 0.2, 3);
+            }
+            if (ticks == windupTicks) fight.roar();
             return false;
         }
 
-        if (ticks == windupTicks + 1) fight.animate(beast, "gallop", 0);
+        if (ticks == windupTicks + 1) {
+            fight.animate(beast, "gallop", 0);
+            BeastFx.hooves(fight, at, 10, wide);
+            fight.fx().ring(at, 1, wide * 1.8, 6, 0.4f, BeastFx.AMBER);
+        }
         double along = lane.along(at);
         double left = lane.length() - along;
         stuck = along - reached < 0.1 ? stuck + 1 : 0;
@@ -75,13 +83,19 @@ final class Charge {
         trample(fight, at, along, beast.getWidth() / 2 + 1);
         if (left <= 0.3 || stuck >= STUCK_TICKS || ticks > windupTicks + lane.length() / speed + 20) {
             beast.setVelocity(new Vector(0, Math.min(0, beast.getVelocity().getY()), 0));
-            at.getWorld().playSound(at, Sound.ENTITY_RAVAGER_STEP, 2f, 0.5f);
-            dust(beast, at, 25);
+            // It digs its hooves in, and the ground is pushed up in front of it.
+            Location front = at.clone().add(lane.direction().multiply(wide * 0.8));
+            fight.sound("charge-stop", at);
+            BeastFx.hooves(fight, front, 14, 2.4);
+            fight.ground().wave(front, 0, 3.5, 0.8, 0.9, 24);
             return true;
         }
         beast.setVelocity(lane.direction().multiply(Math.min(speed, left)).setY(beast.getVelocity().getY()));
-        dust(beast, at, 6);
-        if (ticks % 3 == 0) at.getWorld().playSound(at, Sound.ENTITY_RAVAGER_STEP, 2f, 0.7f);
+        if (ticks % 2 == 0) {
+            BeastFx.hooves(fight, at, 2, wide * 0.8);
+            fight.ground().shake(at, wide * 0.8, 0.45, 5);
+        }
+        if (ticks % 5 == 1) fight.sound("charge-gallop", at);
         return false;
     }
 
@@ -95,12 +109,8 @@ final class Charge {
             if (knockback > 0) {
                 player.setVelocity(lane.outwards(player).multiply(knockback).add(lane.direction().multiply(knockback / 2)).setY(0.45));
             }
-            at.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ATTACK, 1.5f, 0.7f);
+            fight.sound("charge-hit", player.getLocation());
+            fight.fx().flash(player.getLocation().add(0, 1, 0), 1.2f, BeastFx.GLINT);
         }
-    }
-
-    private static void dust(@NotNull Mob beast, @NotNull Location at, int count) {
-        double spread = beast.getWidth() / 3;
-        at.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, at.clone().add(0, 0.3, 0), count, spread, 0.1, spread, 0.01);
     }
 }

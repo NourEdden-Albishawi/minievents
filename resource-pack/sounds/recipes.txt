@@ -1,0 +1,913 @@
+# What the sounds of the bosses are mixed of. tools/MakeSounds.java makes them, its first lines say how to run it.
+#
+# <boss> <name> [x4] loud=<decibels, where it's loudest> room=<near|open|cave|ice|steel>:<echo> | <caption for subtitles>
+#     <layer> at=<second> up=<half tones> ... +3
+#
+# The names are the ones in the plugin's sounds.txt. x4 = four versions, the game picks one. A layer is a free recording,
+# "rpg:stones_01" (tools/Recordings.java knows where they are), or something made from nothing, "thump" (see tools/Synth.java
+# and tools/Throat.java). With a | in between, every version takes the next one. The number at the end is how loud it is, in
+# decibels.
+#
+# For every layer:
+#   from= to=            only this part, in seconds
+#   sharp                starts where it gets loud
+#   back                 backwards
+#   up= bend=1:0.7       half tones, and the speed along the sound
+#   longer=              times as long, without getting deeper
+#   growl= whisper= drive= tube=   what a monster's throat does
+#   low= high=           nothing above, nothing below, in hertz
+#   mid= treble=         decibels
+#   fade= in= out= shape=0:1:0     how loud it is along the way
+#   times= every= softer=          again and again
+#   only=13              only in the first and third version
+
+# ---------------------------------------------- Titan: stone, steel, and the current in his core
+
+titan spawn loud=-8.5 room=cave:0.13 | The Titan gets up from the ground
+    boom long=1.8 deep=28 bright=2600 +7
+    hit:Mining_002 up=-4 +5
+    fall:rock_breaking_02 up=-6 at=0.03 +0
+    fall:rock_falling_01 at=0.35 up=-5 -5
+    rumble long=1.3 tone=140 at=0.5 -4
+    kit:creak2 up=-15 at=0.7 longer=1.2 drive=2 -7
+    sfx:metal_05 at=0.95 up=-9 -7
+    hum long=2 tone=30:58:62 at=0.9 low=2600 drive=2 -12
+    hit:Mining_000 at=1.6 up=-3 +5
+    hit:Plate_heavy_002 at=1.61 up=-4 +4
+    thump long=0.6 deep=32 at=1.6 +6
+    sfx:gong_02 at=1.62 up=-8 -5
+titan step x4 loud=-20.5 room=open:0.1 | The Titan walks
+    thump long=0.3 deep=42 +1
+    hit:Mining_000|hit:Mining_001|hit:Mining_003|hit:Mining_004 up=-2 high=60 +3
+    fall:rock_falling_02|rpg:stones_04|fall:rock_falling_08|rpg:item_stone_01 up=-5 low=4500 at=0.01 -1
+    hit:Plate_medium_000|hit:Plate_medium_002|hit:Plate_medium_004|hit:Plate_medium_001 up=-1 high=250 at=0.02 +0
+titan stir x3 loud=-21.5 room=open:0.15 | Stones tremble
+    rpg:stones_01|rpg:stones_02|rpg:stones_03 up=-4 low=6000 +2
+    rumble long=0.7 tone=190 -3
+titan hurt x4 loud=-15 room=steel:0.08 | The Titan is hit
+    hit:Metal_heavy_001|hit:Metal_heavy_003|hit:Metal_heavy_000|hit:Metal_medium_000 up=-4 +1
+    fall:rock_breaking_03|fall:rock_falling_08|fall:rock_breaking_01|fall:rock_hit_01 up=-4 to=0.25 -2
+    hit:Plate_heavy_000|hit:Plate_heavy_002|hit:Plate_heavy_004|hit:Plate_medium_004 up=-1 +2
+    c:weird_05|c:grunt_06|c:monster_07|c:grunt_09 only=13 sharp to=0.35 up=-3 growl=1 drive=4 mid=6 at=0.03 -6
+titan crit x2 loud=-12.5 room=steel:0.16 | A heavy hit on the Titan
+    hit:Metal_heavy_001|hit:Metal_heavy_003 up=-2 +3
+    hit:Bell_heavy_002|hit:Bell_heavy_003 up=4 high=300 -4
+    fall:rock_breaking_02|fall:rock_breaking_03 up=-2 to=0.35 -1
+    zap long=0.28 each=70 at=0.03 -9
+    thump long=0.25 deep=50 +3
+titan attack x3 loud=-10.5 room=open:0.12 | The Titan strikes
+    whoosh long=0.24 tone=180:700:300 narrow=1 -6
+    hit:Mining_002|hit:Mining_000|hit:Mining_004 at=0.12 up=-3 +6
+    sfx:slam_02|sfx:metal_08|sfx:slam_04 at=0.12 up=-5 +3
+    fall:rock_falling_08|fall:rock_breaking_03|fall:rock_breaking_01 at=0.13 up=-5 -3
+    thump at=0.12 long=0.45 deep=30 +5
+titan roar keep=roar_1,roar_2 | The Titan roars
+titan enrage loud=-10 room=cave:0.12 | The Titan's core burns red
+    riser long=0.7 tone=60:420 air=0.5 -5
+    zap long=0.9 each=60 at=0.6 -7
+    boom at=0.68 long=1.6 deep=30 bright=3200 +7
+    hit:Plate_heavy_004 at=0.68 up=-5 +4
+    hit:Mining_002 at=0.68 up=-3 +4
+    hum at=0.7 long=1.9 tone=72:96:60 low=3200 drive=2 -8
+    sfx2:air_02 at=0.8 up=-4 longer=1.3 -10
+titan blocked x3 loud=-15.5 room=steel:0.2 | The blow glances off the Titan
+    hit:Metal_light_003|hit:Metal_light_000|hit:Metal_light_001 up=-7 +0
+    clang long=0.5 deep=0.9 -4
+    hit:Plate_medium_003|hit:Plate_medium_000|hit:Plate_medium_002 +1
+# In time with the animation: he drops to his knees after 1 s, the arms come off, the head rolls away, the rest falls after 2.9 s
+titan death loud=-8.5 room=cave:0.13 | The Titan falls apart
+    boom long=1.1 deep=34 bright=4000 +3
+    fall:rock_breaking_02 up=-6 -2
+    zap long=1.1 each=40 -10
+    hum long=3.0 tone=90:70:30:16 at=0.05 low=2600 drive=2 -13
+    c:monster_20 at=0.12 up=-8 longer=1.1 growl=1 drive=3 mid=5 -6
+    hit:Mining_000 at=0.26 up=-3 -3
+    hit:Mining_001 at=0.6 up=-4 -2
+    boom at=1.0 long=0.9 deep=32 bright=1600 +5
+    hit:Mining_004 at=1.0 up=-3 +4
+    sfx:slam_02 at=1.0 up=-6 +2
+    fall:rock_falling_01 at=1.1 up=-4 -7
+    sfx:metal_05 at=1.45 up=-7 -7
+    hit:Plate_heavy_002 at=1.65 up=-2 +5
+    hit:Mining_003 at=1.66 up=-3 +3
+    hit:Plate_medium_004 at=1.86 up=-3 -4
+    sfx:metal_12 at=1.92 up=-6 -8
+    hit:Plate_heavy_000 at=2.15 up=-3 +5
+    hit:Mining_004 at=2.16 up=-2 +3
+    sfx:gong_02 at=2.36 up=-4 -4
+    hit:Metal_heavy_003 at=2.36 up=-5 +1
+    hit:Metal_medium_003 at=2.5 up=-8 times=5 every=0.08 softer=0.75 -7
+    boom at=2.92 long=1.9 deep=27 bright=2600 +10
+    hit:Mining_002 at=2.92 up=-5 +8
+    sfx:metal_08 at=2.93 up=-8 +4
+    fall:rock_breaking_01 at=2.95 up=-6 +0
+    fall:rock_falling_03 at=3.1 up=-5 -5
+    fall:rock_falling_09 at=3.35 up=-4 -8
+    rpg:stones_03 at=3.9 up=-5 low=5000 -9
+    rpg:stones_02 at=4.25 up=-7 low=4000 -10
+titan minion-spawn x2 loud=-14.5 room=open:0.12 | A Fighter Slave digs itself out
+    fall:rock_falling_01|rpg:stones_03 up=-2 -1
+    thump long=0.3 deep=45 +2
+    hum at=0.3 long=0.6 tone=60:95 low=3000 -10
+    hit:Tin_medium_001|hit:Tin_medium_003 at=0.35 up=-5 times=2 every=0.16 -2
+titan minion-attack x3 loud=-15.5 room=near:0.15 | A Fighter Slave strikes
+    whoosh long=0.16 tone=700:2200:900 -4
+    wm:metal_hit_03|sfx2:metal_hit_01|fall:metal_hit_02 at=0.08 up=-2 to=0.3 +0
+    hit:Punch_medium_000|hit:Punch_medium_001|hit:Punch_medium_004 at=0.08 +2
+titan minion-hurt x3 loud=-16.5 room=near:0.1 | A Fighter Slave is hit
+    hit:Tin_medium_000|hit:Tin_medium_002|hit:Tin_medium_004 up=-3 +1
+    fall:metal_hit_04|fall:metal_hit_06|sfx:metal_10 up=-1 to=0.2 -1
+    zap long=0.16 each=60 at=0.03 -11
+# Sparks, then the head pops off after 0.65 s, and the body falls over after 1.15 s
+titan minion-death x2 loud=-13.5 room=open:0.1 | A Fighter Slave breaks down
+    zap long=0.65 each=80 -5
+    hum long=0.7 tone=120:60:20 low=3500 -7
+    sfx:spring_05 at=0.64 up=2 -3
+    hit:Metal_heavy_001 at=0.64 -2
+    hit:Plate_heavy_000 at=1.15 up=-1 +3
+    sfx:metal_07|sfx:metal_09 at=1.15 up=-3 +0
+    hit:Tin_medium_000 at=1.22 times=4 every=0.13 softer=0.72 up=-2 -3
+
+titan fighter-slaves loud=-10.5 room=cave:0.22 | The Titan calls his Fighter Slaves
+    sfx:gong_01 up=-10 +1
+    hit:Bell_heavy_001 up=-7 at=0.01 +0
+    thump long=0.6 deep=34 +5
+    fall:rock_falling_01 at=0.35 up=-3 -4
+    fall:rock_falling_03 at=0.7 up=-2 -5
+titan earthquake loud=-13.5 room=open:0.1 | The Titan raises his fists
+    rumble long=1.05 tone=190 shape=0.2:1 +0
+    kit:creak2 up=-12 longer=1.0 drive=3 -3
+    riser long=1.0 tone=70:170 air=0.6 -3
+    rpg:stones_01 at=0.3 up=-4 low=6000 -8
+    rpg:stones_02 at=0.6 up=-5 low=6000 -6
+titan earthquake-hit x2 loud=-8.5 room=cave:0.13 | The ground breaks open
+    boom long=1.7 deep=27 bright=3400 +8
+    hit:Mining_002|hit:Mining_004 up=-5 +7
+    bang:bang_03|bang:cannon_01 up=-7 +3
+    fall:rock_breaking_02|fall:rock_breaking_01 at=0.03 up=-5 +1
+    rumble long=1.6 tone=150 at=0.15 shape=1:0.5:0 -4
+    fall:rock_falling_03|fall:rock_falling_01 at=0.4 up=-5 -6
+    fall:rock_falling_09 at=0.8 up=-6 -9
+titan titanium-shell loud=-10.5 room=steel:0.18 | Titanium closes around the Titan
+    hit:Plate_heavy_000 times=5 every=0.11 up=-2 high=60 +0
+    sfx:metal_12 at=0.45 up=-4 -4
+    wm:metal_slam_01 at=0.55 up=-4 +5
+    hit:Metal_heavy_001 at=0.55 up=-6 +2
+    clang at=0.56 long=1.3 deep=0.45 -3
+    hum at=0.6 long=1.4 tone=58:66 low=2800 shape=1:0.7:0 -10
+titan titanium-shell-hit x3 loud=-14.5 room=steel:0.25 | The blow rings on the shell
+    hit:Bell_heavy_003|hit:Bell_heavy_002|hit:Bell_heavy_000 up=-2 to=0.4 +0
+    hit:Metal_heavy_001|hit:Metal_heavy_003|hit:Metal_heavy_000 up=-1 +1
+    zap long=0.14 each=70 at=0.02 -11
+titan titanium-shell-burst x2 loud=-10.5 room=open:0.12 | Titanium shards fly
+    boom long=0.7 deep=42 bright=4000 +3
+    sfx2:metal_hit_01 up=-2 +1
+    rpg:blade_01|rpg:blade_03 times=4 every=0.05 up=-4 softer=0.85 at=0.02 -3
+    whoosh long=0.5 tone=1800:900:500 at=0.04 peak=0.25 -4
+titan titanium-shell-end loud=-12.5 room=open:0.12 | The shell falls off the Titan
+    sfx2:air_02 to=0.5 up=-3 -6
+    hum long=0.9 tone=66:30 low=2400 -9
+    sfx:metal_09 times=4 every=0.14 softer=0.9 up=-4 +1
+    wm:metal_falling_01 at=0.2 up=-6 -3
+titan magnetic-pull loud=-10.5 room=steel:0.15 | The Titan pulls in everything made of metal
+    hum long=1.9 tone=60:75:190:210 low=4200 drive=2 -3
+    riser long=1.05 tone=70:330 air=0.7 -4
+    rpg:chain_03 up=-9 at=0.3 -7
+    wm:keys_01 up=-7 times=5 every=0.17 at=0.15 -9
+    whoosh at=0.95 long=0.7 tone=300:1400:400 peak=0.5 +0
+titan magnetic-pull-hit x2 loud=-9.5 room=cave:0.14 | The magnet lets go
+    boom long=1.1 deep=36 bright=3600 +5
+    hit:Plate_heavy_002|hit:Plate_heavy_004 up=-3 +3
+    sfx:metal_08 up=-3 +2
+    zap long=0.7 each=70 -8
+titan anchor-throw loud=-10.5 room=open:0.12 | The Titan throws his anchor
+    whoosh long=0.7 tone=160:600:260 narrow=1 peak=0.35 +2
+    sfx:metal_06 up=-4 +0
+    thump long=0.3 deep=44 +2
+    rpg:chain_03 up=-8 at=0.08 times=2 every=0.42 -3
+    rpg:chain_01 up=-10 at=0.3 times=3 every=0.2 -5
+titan anchor-throw-hit x2 loud=-8.5 room=cave:0.18 | The anchor crashes down
+    boom long=1.3 deep=31 bright=2600 +6
+    wm:metal_slam_01 up=-6 +4
+    hit:Bell_heavy_001 up=-8 -1
+    fall:rock_breaking_02|fall:rock_breaking_01 up=-4 at=0.03 -1
+    rpg:chain_02 up=-9 at=0.15 times=2 every=0.15 -7
+    fall:rock_falling_01 at=0.25 up=-4 -6
+titan anchor-throw-back loud=-13.5 room=open:0.1 | The anchor flies back to the Titan
+    rpg:chain_02 up=-7 times=4 every=0.11 -1
+    whoosh long=0.5 tone=250:800 peak=0.75 +0
+    hit:Plate_heavy_000 at=0.48 +2
+    sfx:metal_09 at=0.48 up=-3 +0
+titan iron-rain loud=-10.5 room=cave:0.25 | Iron falls from the sky
+    sfx2:thunder_01 up=-2 to=3 out=1 +2
+    whoosh long=1.6 tone=2600:1100:500 narrow=3 peak=0.7 at=0.2 -7
+    hit:Bell_heavy_001 up=-12 at=0.1 -4
+titan iron-rain-hit x3 loud=-10.5 room=open:0.15 | An iron block hits the ground
+    hit:Plate_heavy_002|hit:Plate_heavy_004|hit:Plate_heavy_000 up=-4 +4
+    sfx:metal_08|sfx2:metal_hit_01|sfx:metal_07 up=-5 +2
+    boom long=0.7 deep=38 bright=2200 +4
+    fall:rock_falling_08|fall:rock_breaking_01|fall:rock_breaking_03 up=-4 at=0.03 -4
+# Two seconds until he bursts
+titan shattered-core loud=-10 room=cave:0.14 | The Titan's core is about to burst
+    riser long=2.0 tone=55:110:520 air=0.7 +1
+    hum long=2.0 tone=50:64:120 low=3600 drive=2 shape=0.3:1 -5
+    zap long=2.0 each=30 shape=0.2:1 -7
+    rumble long=2.0 tone=140 shape=0.2:1 -2
+    sfx2:loop_machine_01 to=2.6 bend=0.7:1.7 shape=0.2:1 -6
+titan shattered-core-crack x2 loud=-12.5 room=steel:0.2 | The Titan's core cracks
+    fall:rock_breaking_01|fall:rock_breaking_03 up=-3 +1
+    fall:glass_hit_02 up=-10 +0
+    hit:Metal_heavy_002 up=-4 +2
+    zap long=0.35 each=80 -8
+    thump long=0.35 deep=42 +3
+titan shattered-core-burst loud=-7.5 room=cave:0.18 | The Titan bursts apart
+    boom long=2.6 deep=24 bright=5500 +10
+    bang:cannon_02 up=-9 +5
+    bang:bang_06 up=-6 +4
+    hit:Mining_002 up=-6 +7
+    sfx:gong_02 up=-9 -4
+    sfx2:glass_02 up=-9 -3
+    fall:rock_breaking_02 up=-7 at=0.04 +1
+    zap long=1.2 each=70 at=0.05 -9
+    rumble long=2.2 tone=130 at=0.2 shape=1:0.4:0 -4
+    fall:rock_falling_03 up=-5 at=0.5 -6
+    fall:metal_falling_02 up=-6 at=0.7 -8
+titan shattered-core-fragment x2 loud=-10.5 room=steel:0.2 | A fragment of the Titan is destroyed
+    fall:rock_breaking_02|fall:rock_breaking_03 up=-4 +1
+    sfx:metal_08 up=-2 +2
+    boom long=0.7 deep=42 bright=3500 +3
+    chime long=1.1 tone=620 -5
+    zap long=0.5 each=60 -9
+titan shattered-core-reform loud=-10.5 room=steel:0.2 | The fragments fly together
+    hum long=0.75 tone=60:220 low=4000 drive=2 -4
+    whoosh long=0.62 tone=250:1800 peak=0.9 +0
+    hit:Plate_heavy_000 at=0.15 times=4 every=0.12 up=-3 +2
+titan spawner x2 loud=-12.5 room=open:0.15 | A loot spawner lands
+    hit:Plate_medium_000|hit:Plate_medium_002 +3
+    sfx:metal_09 up=-2 +1
+    chime long=1.2 tone=880 count=4 at=0.08 -5
+titan ultimate-beaten loud=-9.5 room=cave:0.15 | The Titan breaks down
+    hum long=1.6 tone=150:80:24 low=3200 drive=2 -6
+    chime long=1.8 tone=520 count=3 -7
+    boom at=0.35 long=1.4 deep=30 bright=2200 +8
+    hit:Mining_002 at=0.35 up=-4 +6
+    sfx:metal_08 at=0.36 up=-7 +3
+    c:monster_07 at=0.6 up=-5 longer=1.4 growl=1 drive=3 mid=5 -4
+    sfx2:air_01 at=0.7 to=1.8 up=-4 -13
+titan ultimate-unbeaten loud=-8.5 room=cave:0.15 | The Titan is whole again
+    boom long=1.8 deep=28 bright=3500 +8
+    hit:Mining_002 up=-5 +6
+    hit:Bell_heavy_001 up=-10 +0
+    clang long=1.6 deep=0.4 -3
+    hum long=2 tone=60:90 low=3400 drive=2 -9
+    zap long=0.9 each=60 -9
+
+# ---------------------------------------------- Frost Warden: ice, a cold blade, and nothing but breath
+
+frost_warden spawn loud=-9.5 room=ice:0.2 | The Frost Warden climbs out of the ice
+    boom long=1.4 deep=34 bright=3000 +5
+    hit:Mining_002 up=-2 +4
+    fall:glass_breaking_06 from=0.45 up=-7 +2
+    fall:glass_breaking_03 up=-5 at=0.02 +0
+    cracks long=1.2 count=22 at=0.15 -7
+    wind long=2.4 tone=620 at=0.2 -11
+    c:monster_20 at=0.6 up=-3 longer=1.1 whisper=0.8 -5
+    rpg:blade_02 at=1.0 up=-6 -5
+    chime long=2 tone=1100 count=4 at=0.5 -12
+frost_warden step x4 loud=-22.5 room=near:0.1 | The Frost Warden walks
+    hit:footstep_snow_000|hit:footstep_snow_003|hit:footstep_snow_001|hit:footstep_snow_004 up=-2 +2
+    cracks long=0.14 count=4 -6
+    hit:Plate_light_000|hit:Plate_light_002|hit:Plate_light_003|hit:Plate_light_004 up=-1 high=250 -5
+frost_warden stir x3 loud=-22.5 room=ice:0.3 | Ice crackles
+    cracks long=0.9 count=12 +0
+    chime long=1.2 tone=1900 count=3 -6
+    fall:glass_falling_01|fall:glass_hit_02|fall:glass_falling_04 up=-6 -5
+frost_warden hurt x4 loud=-15.5 room=ice:0.16 | The Frost Warden is hit
+    hit:Plate_light_001|hit:Plate_light_000|hit:Plate_light_003|hit:Plate_light_004 +2
+    sfx:glass_01|sfx:glass_03|sfx:glass_04|sfx:glass_05 up=-6 +0
+    cracks long=0.22 count=8 -3
+    c:monster_12|c:monster_09|c:grunt_08|c:monster_15 up=-3 whisper=0.6 at=0.03 -1
+frost_warden crit x2 loud=-12.5 room=ice:0.25 | A heavy hit on the Frost Warden
+    fall:glass_breaking_01|fall:glass_breaking_05 up=-5 +1
+    hit:Glass_heavy_000|hit:Glass_heavy_004 up=-3 +2
+    hit:Metal_light_003 up=-2 -2
+    c:die_03 up=-2 whisper=0.6 at=0.02 -2
+    thump long=0.22 deep=55 +2
+frost_warden attack x3 loud=-13.5 room=near:0.15 | The Frost Warden cuts
+    whoosh long=0.22 tone=900:3200:1200 narrow=1.2 +0
+    kit:knifeSlice2|kit:knifeSlice|kit:knifeSlice2 from=0.13 up=-6 -2
+    hit:Punch_medium_001|hit:Punch_medium_003|hit:Punch_medium_000 at=0.12 +2
+    fall:glass_hit_01|sfx:glass_04|fall:glass_hit_02 at=0.12 up=-5 -3
+frost_warden roar keep=roar_1,roar_2 | The Frost Warden screams
+frost_warden enrage loud=-10 room=ice:0.22 | The Frost Warden gets colder
+    boom long=1.4 deep=36 bright=4500 +5
+    fall:glass_breaking_04 up=-8 +2
+    fall:glass_breaking_06 from=0.45 up=-5 +0
+    cracks long=1.3 count=26 at=0.1 -7
+    wind long=2.2 tone=900 at=0.1 -9
+    chime long=2 tone=760 count=5 at=0.1 -9
+frost_warden blocked x3 loud=-15.5 room=ice:0.25 | The blow glances off the ice
+    hit:Glass_medium_000|hit:Glass_medium_002|hit:Glass_medium_003 up=-4 +1
+    fall:glass_hit_01|fall:glass_hit_02|sfx:glass_04 up=-7 -2
+    hit:Metal_light_000|hit:Metal_light_002|hit:Metal_light_004 up=-3 -4
+# He drives his sword into the ground after half a second, freezes over, and bursts apart after 1.85 s
+frost_warden death loud=-8.5 room=ice:0.18 | The Frost Warden freezes and bursts apart
+    boom long=0.9 deep=36 bright=4000 +2
+    fall:glass_breaking_05 up=-5 -1
+    c:monster_19 sharp up=-9 whisper=0.6 to=0.7 at=0.05 -6
+    rpg:blade_03 at=0.42 up=-7 -5
+    hit:Plate_medium_004 at=0.5 up=-2 +3
+    hit:Mining_003 at=0.5 +2
+    cracks long=0.95 count=34 growing at=0.9 shape=0.2:1 -6
+    riser long=0.95 tone=220:900 air=0.5 at=0.9 -14
+    boom at=1.85 long=1.4 deep=33 bright=6000 +8
+    hit:Mining_002 at=1.85 up=-3 +6
+    fall:glass_breaking_06 from=0.45 at=1.85 up=-6 +4
+    fall:glass_breaking_03 at=1.86 up=-4 +3
+    fall:glass_breaking_04 at=1.9 up=-7 +2
+    wind long=2 tone=480 at=1.95 -13
+    fall:glass_falling_02 at=2.15 up=-5 -4
+    sfx2:metal_01 at=2.3 up=-5 -9
+    fall:glass_falling_03 at=2.35 up=-4 -6
+    chime long=2 tone=640 count=3 at=2.2 -14
+frost_warden minion-spawn x2 loud=-15.5 room=ice:0.2 | A Frozen Guard rises
+    cracks long=0.7 count=16 -1
+    fall:glass_breaking_02|sfx:glass_03 up=-7 -2
+    wm:wood_falling_05|wm:wood_falling_01 up=2 at=0.15 -1
+    hit:footstep_snow_002 up=-4 +2
+frost_warden minion-attack x3 loud=-16.5 room=near:0.12 | A Frozen Guard strikes
+    whoosh long=0.17 tone=900:2600:1100 -2
+    rpg:blade_01|rpg:blade_03|rpg:blade_02 up=-4 -5
+    hit:Punch_medium_000|hit:Punch_medium_002|hit:Punch_medium_004 at=0.07 +2
+    fall:glass_hit_01 at=0.08 up=-3 -5
+frost_warden minion-hurt x3 loud=-17.5 room=near:0.12 | A Frozen Guard is hit
+    wm:wood_hit_03|wm:wood_hit_07|wm:wood_hit_06 up=3 +1
+    hit:Glass_light_000|hit:Glass_light_003|hit:Glass_light_004 -1
+    cracks long=0.14 count=5 -4
+# The bones rattle, drop in a heap after 0.6 s, and the skull rolls away
+frost_warden minion-death x2 loud=-14.5 room=ice:0.18 | A Frozen Guard falls to pieces
+    wm:wood_falling_02|wm:wood_falling_04 up=3 -2
+    cracks long=0.6 count=14 -3
+    fall:glass_breaking_02|fall:glass_breaking_05 at=0.4 up=-4 -1
+    wm:wood_falling_05|wm:wood_falling_01 at=0.55 up=1 +1
+    hit:Plate_light_001 at=0.65 +2
+    wm:wood_hit_07 at=0.82 times=4 every=0.12 softer=0.72 up=2 -3
+
+frost_warden glacier-spikes loud=-12.5 room=ice:0.2 | The Frost Warden raises his sword
+    riser long=0.85 tone=300:1100 air=0.8 -6
+    rpg:spell_02 up=-4 at=0.1 -3
+    rumble long=0.9 tone=160 -1
+    cracks long=0.9 count=16 growing -3
+frost_warden glacier-spikes-mark x2 loud=-16.5 room=ice:0.2 | The ground freezes
+    cracks long=0.5 count=9 +0
+    chime long=0.7 tone=1500 -5
+    hit:footstep_snow_002|hit:footstep_snow_004 +0
+frost_warden glacier-spikes-hit x3 loud=-10.5 room=ice:0.2 | Ice spikes burst out of the ground
+    fall:glass_breaking_01|fall:glass_breaking_04|fall:glass_breaking_05 up=-6 +2
+    hit:Mining_000|hit:Mining_002|hit:Mining_004 +4
+    whoosh long=0.3 tone=500:2400 peak=0.3 -2
+    cracks long=0.5 count=14 at=0.04 -2
+    rpg:stones_01|rpg:stones_02|rpg:stones_03 at=0.05 up=-3 -6
+frost_warden ice-rush loud=-13.5 room=ice:0.2 | The Frost Warden draws back his sword
+    kit:drawKnife1 up=-5 +0
+    breath long=0.4 inward -3
+    chime long=0.7 tone=1250 at=0.1 -7
+frost_warden ice-rush-dash x2 loud=-11.5 room=ice:0.2 | The Frost Warden rushes forward
+    whoosh long=0.5 tone=500:2600:700 narrow=1 peak=0.35 +2
+    sfx2:air_02 to=0.4 up=-2 -4
+    cracks long=0.45 count=12 -3
+    thump long=0.25 deep=50 +2
+frost_warden ice-rush-slash x3 loud=-11.5 room=near:0.2 | The Frost Warden slashes
+    whoosh long=0.22 tone=1200:4200:1500 peak=0.4 +0
+    kit:knifeSlice2|kit:knifeSlice|kit:knifeSlice2 from=0.15 up=-4 -1
+    hit:Punch_heavy_002|hit:Punch_heavy_001|hit:Punch_heavy_003 at=0.07 +1
+    sfx:glass_04|sfx:glass_05|fall:glass_hit_01 at=0.08 up=-4 -3
+frost_warden whiteout loud=-10.5 room=ice:0.35 | The Frost Warden vanishes in the snow
+    whoosh long=0.7 tone=2600:500 peak=0.25 +0
+    wind long=3.4 tone=700 -2
+    sfx2:air_01 up=-3 to=2 out=0.8 -5
+    breath long=1.1 at=0.15 large=0.8 -4
+    chime long=2 tone=900 count=4 at=0.3 -10
+frost_warden whiteout-back loud=-11.5 room=ice:0.25 | The Frost Warden is behind you
+    whoosh long=0.35 tone=500:3000 peak=0.85 +0
+    c:monster_13 up=-6 whisper=0.5 at=0.05 -2
+    fall:glass_breaking_02 at=0.32 up=-4 -1
+frost_warden whiteout-strike loud=-9.5 room=ice:0.22 | The Frost Warden strikes out of the snow
+    whoosh long=0.26 tone=700:3000:900 peak=0.4 +1
+    kit:knifeSlice2 from=0.12 up=-7 +0
+    hit:Punch_heavy_000 at=0.1 up=-2 +4
+    fall:glass_breaking_01 at=0.1 up=-5 +1
+    boom at=0.1 long=0.8 deep=38 bright=3500 +3
+frost_warden frozen-guard loud=-11.5 room=ice:0.35 | The Frost Warden raises his Frozen Guard
+    hit:Bell_heavy_000 up=-5 +0
+    riser long=0.9 tone=180:420 air=0.9 -5
+    cracks long=1.2 count=24 growing -1
+    c:monster_20 up=-6 whisper=0.7 at=0.1 -2
+    boom at=0.85 long=1.0 deep=38 bright=2600 +3
+frost_warden ice-prison loud=-11.5 room=ice:0.25 | Ice closes in
+    riser long=0.7 tone=400:1500 air=0.8 -5
+    cracks long=0.8 count=22 growing +0
+    rpg:spell_02 up=-3 -3
+frost_warden ice-prison-close loud=-10.5 room=ice:0.25 | An ice prison closes
+    hit:Glass_heavy_002 times=4 every=0.05 up=-6 +2
+    fall:glass_breaking_06 from=0.45 up=-9 +0
+    hit:Plate_heavy_002 up=-1 +3
+    cracks long=0.5 count=14 -2
+    chime long=1.4 tone=820 count=3 -7
+frost_warden ice-prison-break loud=-10.5 room=ice:0.25 | An ice prison breaks
+    fall:glass_breaking_03 up=-4 +2
+    fall:glass_breaking_04 up=-6 at=0.02 +1
+    boom long=0.7 deep=42 bright=5000 +2
+    fall:glass_falling_02 at=0.2 up=-3 -3
+    fall:glass_falling_04 at=0.45 up=-4 -5
+frost_warden frost-breath loud=-11.5 room=ice:0.2 | The Frost Warden breathes in
+    breath long=0.62 inward large=0.7 +2
+    c:breath_02 back up=-6 longer=1.3 -3
+    chime long=0.9 tone=1300 count=3 -8
+frost_warden frost-breath-blow x3 loud=-13.5 | Freezing breath
+    wind long=0.95 tone=1100 -2
+    wind long=0.95 tone=2300 -6
+    sfx2:air_02 from=0.1 up=-3 shape=0:1:1:0 -3
+    cracks long=0.9 count=12 -7
+frost_warden frostbite x2 loud=-17.5 | Frost creeps up your skin
+    cracks long=0.35 count=9 growing +0
+    chime long=0.6 tone=1700 -5
+frost_warden melt x2 loud=-18.5 | Frost melts
+    wet:bubble_02|wet:bubble_01 up=4 to=0.3 -2
+    rpg:spell_fire_07 up=2 low=3000 -3
+    sfx2:air_03 up=-4 -4
+frost_warden freeze loud=-10.5 room=ice:0.25 | Frozen solid
+    fall:glass_breaking_06 back up=-4 -3
+    cracks long=0.6 count=26 growing +1
+    hit:Glass_heavy_000 at=0.55 up=-5 +3
+    hit:Plate_medium_002 at=0.55 +2
+    chime at=0.55 long=1.3 tone=980 -5
+frost_warden thaw loud=-12.5 room=ice:0.2 | The ice around you breaks
+    fall:glass_breaking_05 up=-3 +0
+    fall:glass_falling_04 at=0.12 up=-2 -3
+    wet:splash_09 at=0.1 up=-2 -3
+# Two seconds until the cold begins
+frost_warden absolute-zero loud=-9.5 room=ice:0.4 | The air freezes
+    drone long=2.4 tone=55:49 bright=600 -3
+    riser long=2.0 tone=130:900 air=1 -4
+    cracks long=2.0 count=50 growing +0
+    wind long=2.6 tone=850 -4
+    chime long=2.4 tone=587 count=6 -6
+frost_warden absolute-zero-cold loud=-8.5 room=ice:0.22 | Absolute zero
+    boom long=2 deep=29 bright=7000 +8
+    hit:Mining_002 up=-4 +6
+    fall:glass_breaking_06 from=0.45 up=-8 +4
+    fall:glass_breaking_03 up=-7 +2
+    hit:Bell_heavy_001 up=-9 -3
+    whoosh long=1.4 tone=3200:350 peak=0.12 narrow=0.8 -2
+    wind long=2.8 tone=520 at=0.2 -9
+frost_warden absolute-zero-wind x2 loud=-14.5 | The blizzard howls
+    wind long=3 tone=560 -2
+    wind long=3 tone=1250 -7
+    cracks long=2.6 count=14 -11
+frost_warden absolute-zero-break loud=-9.5 room=ice:0.3 | The ice around the Frost Warden breaks
+    fall:glass_breaking_03 up=-7 +2
+    fall:glass_breaking_04 up=-8 at=0.02 +1
+    boom long=1.2 deep=36 bright=5000 +4
+    fall:glass_falling_02 at=0.25 up=-5 -2
+    fall:glass_falling_03 at=0.6 up=-4 -4
+frost_warden brazier x2 loud=-20.5 | A brazier burns
+    rpg:spell_fire_03|rpg:spell_fire_04 up=-3 low=5000 +0
+    rpg:spell_fire_05 up=-2 at=0.5 low=3500 -2
+frost_warden brazier-fuel loud=-13.5 room=near:0.1 | A brazier flares up
+    hit:Wood_medium_002 +0
+    rpg:spell_fire_01 up=-2 +0
+    rpg:spell_fire_06 at=0.1 up=-4 +1
+frost_warden brazier-out loud=-13.5 room=near:0.1 | A brazier goes out
+    rpg:spell_fire_07 up=-5 -2
+    sfx2:air_02 up=-5 +0
+    wet:splash_09 -6
+frost_warden ultimate-beaten loud=-10 room=ice:0.2 | The Frost Warden breaks down
+    chime long=2 tone=784 count=5 -7
+    c:die_02 sharp up=-8 longer=1.3 whisper=0.4 at=0.05 -3
+    hit:Plate_heavy_002 at=0.5 +4
+    hit:Mining_001 at=0.5 +5
+    fall:glass_breaking_01 at=0.5 up=-6 +1
+    fall:glass_falling_02 at=0.6 up=-4 -5
+frost_warden ultimate-unbeaten loud=-8.5 room=ice:0.25 | The cold wins
+    boom long=1.7 deep=30 bright=4500 +8
+    hit:Mining_002 up=-4 +6
+    fall:glass_breaking_06 from=0.45 up=-9 +2
+    hit:Bell_heavy_001 up=-10 -2
+    drone long=2.4 tone=65:49 bright=900 -6
+    cracks long=1.4 count=36 at=0.1 -7
+    c:monster_19 sharp up=-10 whisper=0.5 at=0.35 -4
+
+# ---------------------------------------------- Blood Reaver: axes, meat, and a boar's throat
+
+blood_reaver spawn loud=-8.5 room=cave:0.13 | The Blood Reaver climbs out of the ground
+    boom long=1.3 deep=32 bright=2600 +7
+    hit:Mining_002 up=-3 +5
+    fall:rock_breaking_02 at=0.03 up=-5 -1
+    fall:rock_falling_01 at=0.2 up=-4 -6
+    mud:mud_17 up=-7 at=0.05 -3
+    wet:slime_09 up=-6 at=0.3 -5
+    c:roar_05 at=0.45 up=-3 longer=1.1 growl=1 drive=4 mid=6 -1
+    heart at=1.0 deep=48 +0
+    hit:Metal_light_000 at=1.2 up=-4 times=2 every=0.2 -1
+blood_reaver step x4 loud=-21.5 room=near:0.1 | The Blood Reaver walks
+    hit:Soft_heavy_000|hit:Soft_heavy_001|hit:Soft_heavy_003|hit:Soft_heavy_004 up=-1 +5
+    mud:mud_08|mud:mud_13|mud:mud_20|mud:mud_12 up=-6 low=3000 -2
+    kit:handleSmallLeather|kit:dropLeather|kit:bookPlace1|kit:cloth4 up=-3 -6
+blood_reaver stir x3 loud=-21.5 room=open:0.15 | Blood bubbles out of the ground
+    wet:bubble_01|wet:bubble_03|wet:bubble_02 up=-7 +0
+    wet:slime_10|wet:slime_04|wet:slime_09 up=-3 -1
+    rumble long=0.6 -3
+blood_reaver hurt x4 loud=-14.5 room=near:0.12 | The Blood Reaver is hit
+    hit:Punch_heavy_001|hit:Punch_heavy_002|hit:Punch_heavy_003|hit:Punch_heavy_004 +4
+    wet:slime_07|mud:mud_05|mud:mud_23|wet:slime_02 up=-5 -3
+    kit:chop up=-2 +0
+    c:troll_03|c:hurt_05|c:troll_01|c:troll_02 sharp to=0.3 up=-5 growl=1 drive=3 mid=4 at=0.02 -1
+blood_reaver crit x2 loud=-11.5 room=near:0.16 | A heavy hit on the Blood Reaver
+    hit:Punch_heavy_000 up=-2 +6
+    kit:chop up=-4 +3
+    wm:wood_cracking_03|wm:wood_cracking_01 up=-6 -1
+    wet:splash_01|wet:splash_12 up=-7 to=0.4 -3
+    rpg:creature_roar_03 sharp to=0.35 up=-2 growl=1 drive=4 mid=5 at=0.03 -2
+blood_reaver attack x3 loud=-12.5 room=near:0.12 | The Blood Reaver chops
+    whoosh long=0.22 tone=350:1300:500 -5
+    c:grunt_01|c:grunt_03|c:troll_01 sharp to=0.25 up=-4 growl=1 drive=3 mid=5 -7
+    kit:chop at=0.11 up=-5 +4
+    hit:Punch_heavy_001|hit:Punch_heavy_003|hit:Punch_heavy_000 at=0.11 up=-2 +4
+    hit:Metal_heavy_001|hit:Metal_medium_003|hit:Metal_heavy_003 at=0.11 up=-3 -3
+    wet:slime_13|wet:slime_08|wet:splash_09 at=0.13 up=-4 -6
+blood_reaver roar keep=roar_1,roar_2 | The Blood Reaver roars
+blood_reaver enrage loud=-10 room=cave:0.12 | The Blood Reaver's blood boils
+    boom long=1.3 deep=32 bright=2400 +5
+    hit:Mining_002 up=-4 +4
+    heart deep=48 times=4 every=0.42 at=0.15 +1
+    drone long=1.8 tone=52:62 bright=800 drive=2 -8
+    wet:bubble_03 up=-10 longer=1.6 at=0.2 -7
+    kit:knifeSlice at=0.5 up=-6 -5
+    hit:Metal_light_003 at=0.72 up=-5 times=2 every=0.22 +1
+# The axes slip out of his hands after 0.65 and 1.05 s, then he drops to his knees, and falls on his face after 2.45 s
+blood_reaver death loud=-8.5 room=cave:0.12 | The Blood Reaver goes down
+    hit:Punch_heavy_000 up=-2 +5
+    kit:chop up=-5 +3
+    wet:splash_01 up=-7 -2
+    c:roar_06 up=-5 growl=1 drive=4 mid=6 at=0.02 bend=1:0.75 -2
+    hit:Metal_heavy_001 at=0.65 up=-4 +2
+    wm:metal_falling_02 at=0.66 up=-9 to=0.4 -7
+    hit:Metal_medium_003 at=0.86 up=-5 -5
+    hit:Metal_heavy_003 at=1.05 up=-4 +1
+    hit:Soft_heavy_000 at=1.1 up=-2 +5
+    hit:Mining_001 at=1.1 up=-4 +5
+    mud:mud_03 at=1.12 up=-6 -2
+    c:snore_02 at=1.4 to=0.45 up=-5 growl=0.8 drive=3 mid=5 -7
+    heart at=1.45 deep=46 -2
+    heart at=2.0 deep=40 -5
+    boom at=2.45 long=1.2 deep=30 bright=1800 +9
+    hit:Mining_002 at=2.45 up=-4 +7
+    hit:Soft_heavy_003 at=2.45 up=-5 +6
+    mud:mud_17 at=2.47 up=-8 +0
+    kit:dropLeather at=2.47 up=-4 +1
+    hit:Soft_heavy_001 at=2.66 up=-2 -3
+    wet:slime_09 at=3.4 up=-7 -9
+    wet:bubble_01 at=3.7 up=-8 -11
+blood_reaver minion-spawn x2 loud=-15.5 room=open:0.15 | A Blood Thrall rises
+    wet:slime_09|wet:slime_06 up=-6 +1
+    wet:bubble_03|wet:bubble_01 up=-5 -2
+    c:monster_08|c:monster_03 at=0.3 up=-4 growl=1 -2
+blood_reaver minion-attack x3 loud=-16.5 room=near:0.1 | A Blood Thrall strikes
+    whoosh long=0.16 tone=500:1500:700 -3
+    c:weird_09|c:hurt_04|c:weird_02 up=-4 growl=1 -5
+    wet:slime_02|wet:slime_07|mud:mud_10 at=0.06 up=-3 +0
+    hit:Punch_medium_000|hit:Punch_medium_003|hit:Punch_medium_004 at=0.06 +2
+blood_reaver minion-hurt x3 loud=-17.5 room=near:0.1 | A Blood Thrall is hit
+    hit:Soft_medium_000|hit:Soft_medium_002|hit:Soft_medium_004 +3
+    mud:mud_05|wet:slime_16|mud:mud_25 up=-4 +0
+    c:hurt_03|c:hurt_05|c:weird_07 up=-4 growl=0.8 at=0.02 -2
+# On its knees after half a second, then it melts
+blood_reaver minion-death x2 loud=-14.5 room=open:0.1 | A Blood Thrall melts away
+    c:die_03|c:grunt_07 up=-5 growl=1 bend=1:0.7 +0
+    hit:Soft_heavy_002 at=0.5 +3
+    wet:slime_05|wet:slime_03 at=0.6 up=-7 +0
+    wet:bubble_01 at=0.9 up=-6 -1
+    wet:bubble_03 at=1.2 up=-9 bend=1:0.7 -2
+
+blood_reaver leaping-slam loud=-12.5 | The Blood Reaver gets ready to jump
+    c:grunt_01 up=-3 growl=1 drive=4 mid=7 shape=0.4:1 +0
+    kit:dropLeather up=-2 +0
+    hit:Metal_light_002 up=-6 at=0.1 -4
+blood_reaver leaping-slam-jump loud=-10.5 room=open:0.12 | The Blood Reaver jumps
+    thump long=0.35 deep=46 +4
+    rpg:stones_04 up=-4 -5
+    whoosh long=0.7 tone=250:1200:400 narrow=1 peak=0.3 +2
+    c:roar_04 up=-3 growl=1 drive=3 +0
+blood_reaver leaping-slam-hit x2 loud=-8.5 room=cave:0.13 | The Blood Reaver crashes down
+    boom long=1.4 deep=29 bright=2800 +9
+    hit:Mining_002|hit:Mining_004 up=-4 +7
+    hit:Metal_heavy_001 up=-5 times=2 every=0.03 +2
+    fall:rock_breaking_02|fall:rock_breaking_01 at=0.03 up=-5 +1
+    wet:splash_04|wet:splash_11 at=0.05 up=-6 -5
+    fall:rock_falling_01 at=0.3 up=-4 -8
+blood_reaver whirlwind loud=-10.5 room=open:0.1 | The Blood Reaver spins
+    c:roar_04 up=-4 longer=1.5 growl=1 drive=3 +0
+    whoosh long=0.9 tone=200:900 peak=0.8 narrow=1 +1
+    rpg:blade_02 up=-6 at=0.1 -4
+blood_reaver whirlwind-spin x3 loud=-14.5 | Axes whirl
+    whoosh long=0.46 tone=300:1500:300 narrow=1.3 peak=0.5 +2
+    kit:knifeSlice|kit:knifeSlice2|kit:knifeSlice up=-8 -5
+blood_reaver butchers-combo-dash loud=-14 room=open:0.1 | The Blood Reaver rushes at someone
+    whoosh long=0.55 tone=160:800:300 peak=0.4 +2
+    kit:drawKnife2 up=-7 longer=1.1 +0
+    kit:drawKnife1 at=0.12 up=-9 -4
+    hit:Soft_heavy_000 at=0.02 up=-1 +3
+    hit:Soft_heavy_003 at=0.24 up=-1 +4
+# He says it himself: made from nothing, with a growl under it. In time with his first three swings
+blood_reaver butchers-combo loud=-9 room=near:0.13 | Blood Reaver: Chop! Chop! Chop!
+    chop long=0.18 tone=160:112 +2
+    chop at=0.55 long=0.18 tone=168:115 +2
+    chop at=1.1 long=0.23 tone=172:100 +3
+    c:troll_02 at=0.1 sharp to=0.17 up=-5 growl=1 drive=3 shape=0.4:1:0.6:0 -10
+    c:troll_01 at=0.65 sharp to=0.17 up=-5 growl=1 drive=3 shape=0.4:1:0.6:0 -10
+    c:troll_03 at=1.2 sharp to=0.22 up=-5 growl=1 drive=3 shape=0.4:1:0.6:0 -9
+blood_reaver butchers-combo-swing x3 loud=-11.5 room=near:0.15 | An axe comes down
+    whoosh long=0.2 tone=450:1800:700 peak=0.45 +0
+    kit:chop at=0.09 up=-3 +2
+    hit:Wood_heavy_000|hit:Wood_heavy_001|hit:Wood_heavy_003 at=0.09 +3
+    hit:Metal_medium_000|hit:Metal_medium_003|hit:Metal_heavy_001 at=0.09 up=-2 -4
+blood_reaver butchers-combo-heavy loud=-11.5 room=open:0.1 | The Blood Reaver lifts both axes
+    c:grunt_01 up=-4 longer=1.1 growl=1 drive=4 mid=7 shape=0.3:1 +0
+    riser long=0.7 tone=110:420 air=1 -4
+    kit:drawKnife3 up=-5 -2
+blood_reaver butchers-combo-hit x2 loud=-8.5 room=cave:0.12 | Both axes split the ground
+    boom long=1.1 deep=31 bright=3000 +8
+    hit:Mining_002|hit:Mining_000 up=-3 +6
+    kit:chop up=-7 +4
+    wm:wood_breaking_01|fall:wood_breaking_03 up=-6 -1
+    fall:rock_breaking_03|fall:rock_breaking_01 at=0.03 up=-4 +0
+    wet:splash_12 at=0.05 up=-6 -5
+blood_reaver axe-throw loud=-11.5 room=open:0.1 | The Blood Reaver throws his axes
+    c:troll_01 up=-5 growl=1 drive=3 +0
+    whoosh long=0.45 tone=400:1700:600 peak=0.35 +1
+    whoosh long=0.45 tone=500:2100:700 peak=0.35 at=0.08 +0
+    hit:Metal_light_004 up=-4 -5
+blood_reaver axe-throw-spin x2 loud=-17.5 | Axes fly
+    whoosh long=0.3 tone=600:2000:600 narrow=1.6 peak=0.5 +1
+    rpg:blade_01|rpg:blade_03 up=-7 at=0.08 -7
+blood_reaver axe-throw-catch loud=-13.5 room=near:0.12 | The Blood Reaver catches his axes
+    hit:Punch_medium_002 +2
+    hit:Metal_medium_003 up=-2 times=2 every=0.07 +0
+    kit:handleSmallLeather2 -4
+    c:grunt_03 up=-5 growl=1 drive=2 at=0.05 -2
+blood_reaver blood-thralls loud=-10.5 room=cave:0.22 | The Blood Reaver calls his Blood Thralls
+    c:roar_05 up=-5 longer=1.2 growl=1 drive=3 +0
+    drone long=1.8 tone=58:46 bright=700 -4
+    heart at=0.1 deep=42 times=2 every=0.6 +3
+    wet:slime_09 at=0.3 up=-9 longer=1.5 +0
+blood_reaver frenzy x2 loud=-19.5 | Frenzy grows
+    thump long=0.2 deep=60 punch=2 +2
+    hit:Metal_light_003|hit:Metal_light_001 up=-5 -5
+    wet:slime_16 up=-3 -4
+blood_reaver frenzy-lost loud=-14.5 room=near:0.1 | The Blood Reaver calms down
+    c:snore_02 to=0.5 up=-4 growl=0.5 -1
+    whoosh long=0.6 tone=700:200 peak=0.2 -3
+    heart deep=36 +2
+blood_reaver frenzy-full loud=-9.5 room=cave:0.1 | Full Frenzy
+    rpg:creature_roar_02 up=-2 growl=1 drive=4 mid=6 +1
+    c:scream_02 up=-9 growl=0.8 drive=2 -8
+    hit:Metal_light_003 up=-4 times=3 every=0.13 +0
+    heart deep=50 times=3 every=0.4 -1
+blood_reaver blood-moon loud=-9 room=cave:0.2 | The Blood Moon rises
+    hit:Bell_heavy_001 up=-10 +5
+    thump long=0.7 deep=40 +4
+    drone long=3.4 tone=55:55:73 bright=1500 high=80 -3
+    wind long=3.2 tone=330 -12
+    heart deep=52 times=4 every=0.75 at=0.35 -1
+    c:monster_20 at=0.6 up=-5 longer=1.3 growl=1 drive=4 mid=8 -3
+    hit:Bell_heavy_001 up=-10 at=1.3 +4
+    thump long=0.7 deep=40 at=1.3 +3
+    c:howl at=1.6 up=-7 longer=2 -9
+blood_reaver blood-moon-heart loud=-13.5 room=cave:0.15 | A heart beats
+    heart deep=64 +1
+    hit:Punch_medium_000 up=-4 +1
+    hit:Soft_heavy_002 up=4 -1
+    hit:Punch_medium_002 at=0.23 up=-5 -3
+    wet:slime_04 up=-5 -7
+blood_reaver ultimate-beaten loud=-9.5 room=cave:0.14 | The Blood Moon breaks
+    fall:glass_breaking_06 from=0.45 up=-10 +2
+    boom long=0.9 deep=38 bright=4000 +4
+    wet:splash_04 up=-3 -2
+    chime long=1.8 tone=440 count=3 -9
+    c:die_03 sharp up=-6 longer=1.3 growl=1 drive=4 mid=5 at=0.12 -3
+    hit:Mining_001 at=0.6 up=-4 +6
+    hit:Soft_heavy_000 at=0.6 up=-3 +4
+blood_reaver ultimate-unbeaten loud=-9 room=cave:0.15 | The Blood Moon feeds the Blood Reaver
+    boom long=1.5 deep=29 bright=2400 +7
+    hit:Mining_002 up=-5 +5
+    hit:Bell_heavy_001 up=-12 +0
+    drone long=2.2 tone=62:46 bright=900 drive=2 -8
+    c:troll_03 at=0.35 times=5 every=0.24 softer=0.93 sharp up=-7 growl=1 drive=4 mid=6 -1
+    heart at=0.5 deep=48 times=3 every=0.6 -2
+
+# ---------------------------------------------- Beastmaster: a hunter, his War Beast, and his wolves
+
+beastmaster spawn loud=-8.5 room=open:0.15 | The Beastmaster rides in
+    boom long=1.2 deep=32 bright=2200 +7
+    hit:Mining_001 times=2 every=0.14 at=0.05 +4
+    fall:rock_falling_01 up=-5 at=0.05 -4
+    snort long=0.55 large=0.6 at=0.15 -4
+    c:roar_06 at=0.55 up=-6 longer=1.2 growl=1 drive=4 mid=9 +1
+    horn long=1.1 tone=156:156:175 at=1.45 -5
+beastmaster step x4 loud=-20.5 room=open:0.08 | The War Beast walks
+    hit:Soft_heavy_001|hit:Soft_heavy_003|hit:Soft_heavy_000|hit:Soft_heavy_004 up=1 high=80 -4
+    hit:Wood_heavy_000|hit:Wood_heavy_001|hit:Wood_heavy_003|hit:Wood_heavy_004 high=110 +2
+    hit:Wood_medium_000|hit:Wood_medium_001|hit:Wood_medium_003|hit:Wood_medium_004 up=-3 +2
+    mud:mud_12|mud:mud_08|mud:mud_13|mud:mud_20 up=-3 low=4000 -1
+beastmaster stir x3 loud=-22.5 room=open:0.15 | Something moves in the grass
+    mud:mud_02|mud:mud_04|mud:mud_19 up=-4 low=3000 +0
+    kit:cloth1|kit:cloth3|kit:bookFlip2 up=-3 high=300 -2
+    wm:wood_cracking_04|fall:wood_breaking_04|wm:wood_cracking_03 at=0.1 up=-4 -6
+beastmaster hurt x4 loud=-15.5 room=near:0.12 | The Beastmaster is hit
+    hit:Punch_medium_000|hit:Punch_medium_001|hit:Punch_medium_003|hit:Punch_medium_004 +3
+    kit:handleSmallLeather2|kit:dropLeather|kit:handleSmallLeather|kit:bookPlace2 up=-2 -1
+    c:human_06|c:human_02|c:human_05|c:human_07 up=-5 to=0.35 drive=1.5 at=0.02 -1
+beastmaster crit x2 loud=-12.5 room=near:0.16 | A heavy hit
+    hit:Punch_heavy_002|hit:Punch_heavy_004 up=-2 +4
+    hit:Wood_heavy_001|hit:Wood_heavy_003 up=-2 +1
+    fall:wood_breaking_03|wm:wood_cracking_02 up=-3 -2
+    hit:Metal_light_001 up=-3 -5
+beastmaster attack x3 loud=-14.5 room=near:0.12 | The Beastmaster strikes
+    whoosh long=0.2 tone=600:2400:900 peak=0.45 +0
+    c:human_03|c:human_01|c:human_02 from=0.1 to=0.3 up=-4 drive=1.5 -5
+    rpg:blade_01|wm:wood_hit_08|kit:dropLeather at=0.07 up=-4 -3
+    hit:Punch_heavy_002|hit:Wood_heavy_001|hit:Punch_heavy_004 at=0.09 +3
+beastmaster roar keep=roar_1,roar_2 | The War Beast roars
+beastmaster enrage loud=-9.5 room=open:0.15 | The War Beast goes wild
+    boom long=1.2 deep=31 bright=2200 +6
+    hit:Mining_002 up=-4 +5
+    snort long=0.5 large=0.55 at=0.12 -3
+    rpg:creature_roar_01 at=0.35 up=3 growl=1 drive=5 mid=9 +2
+    c:roar_06 at=0.4 up=-6 growl=1 drive=4 mid=7 -1
+    hit:Wood_heavy_000 at=0.35 times=5 every=0.17 up=-2 -1
+# He spins, his spear lands after 0.9 s, on his knees after 1.4 s, on his back after 2 s. Far away his wolves howl
+beastmaster death loud=-9.5 room=open:0.15 | The Beastmaster falls
+    hit:Punch_heavy_001 +5
+    c:human_04 sharp up=-5 drive=1.5 at=0.02 -2
+    whoosh long=0.5 tone=500:1400:500 at=0.1 -10
+    wm:wood_hit_08 at=0.9 up=-1 +0
+    wm:wood_falling_03 at=0.92 up=-2 -4
+    c:grunt_02 at=1.05 up=-3 to=0.35 mid=4 -8
+    hit:Soft_heavy_002 at=1.4 +2
+    hit:Punch_medium_000 at=1.4 up=-3 +2
+    kit:dropLeather at=1.41 up=-3 +0
+    c:howl at=1.6 up=-5 longer=2.6 -13
+    hit:Mining_001 at=2.0 up=-2 +6
+    hit:Soft_heavy_000 at=2.0 up=-3 +5
+    hit:Wood_heavy_003 at=2.01 up=-2 +3
+    kit:dropLeather at=2.02 up=-4 +1
+    hit:Soft_medium_002 at=2.2 -4
+    c:howl at=2.4 up=-7 longer=2.4 -15
+    kit:cloth1 at=3.4 up=-5 high=200 -14
+beastmaster minion-spawn x2 loud=-15.5 room=open:0.2 | A War Wolf joins the hunt
+    c:howl|c:monster_12 up=1 longer=1.3 +0
+    mud:mud_12|mud:mud_13 up=-3 times=2 every=0.12 -4
+beastmaster minion-attack x3 loud=-16.5 room=near:0.1 | A War Wolf bites
+    c:barking_01|c:barking_02|c:monster_03 up=-2 growl=0.7 drive=2 +1
+    rpg:creature_misc_02 at=0.1 up=-5 -3
+    hit:Punch_medium_000|hit:Punch_medium_001|hit:Punch_medium_003 at=0.1 +0
+beastmaster minion-hurt x3 loud=-17.5 room=near:0.1 | A War Wolf yelps
+    hit:Punch_medium_001|hit:Punch_medium_004|hit:Punch_medium_002 +1
+    c:hurt_03|c:cute_06|c:weird_08 up=1 +0
+beastmaster minion-death x2 loud=-14.5 room=open:0.12 | A War Wolf goes down
+    hit:Punch_medium_003 +2
+    c:hurt_05|c:cute_03 up=2 bend=1.15:0.7 longer=1.2 +0
+    hit:Soft_medium_000 at=0.62 up=-2 +3
+    mud:mud_04 at=0.65 up=-3 -1
+beastmaster beast-hurt x4 loud=-14.5 room=open:0.1 | The War Beast is hit
+    hit:Punch_heavy_000|hit:Punch_heavy_001|hit:Punch_heavy_003|hit:Punch_heavy_004 +4
+    hit:Wood_medium_000|hit:Wood_medium_002|hit:Wood_medium_003|hit:Wood_medium_004 up=-2 +3
+    c:hurt_04|c:grunt_03|c:troll_01|c:monster_06 sharp to=0.4 up=-6 growl=0.8 drive=5 high=130 mid=12 at=0.02 +1
+beastmaster beast-attack x3 loud=-11 room=open:0.12 | The War Beast attacks
+    snort long=0.3 large=0.65 -6
+    whoosh long=0.26 tone=200:800:300 -6
+    c:grunt_02|c:grunt_01|c:troll_01 sharp to=0.3 up=-7 growl=1 drive=4 mid=7 -5
+    hit:Punch_heavy_000|hit:Punch_heavy_002|hit:Punch_heavy_003 at=0.12 up=-3 +6
+    hit:Mining_002|hit:Mining_000|hit:Mining_004 at=0.12 up=-2 +4
+    hit:Wood_heavy_002|hit:Wood_heavy_001|hit:Wood_heavy_004 at=0.12 up=-3 +3
+# It stumbles, rears up after 1 s, and topples onto its side after 1.7 s
+beastmaster beast-death loud=-8.5 room=open:0.15 | The War Beast falls
+    hit:Punch_heavy_000 up=-4 +4
+    hit:Mining_003 at=0.25 up=-3 +4
+    hit:Soft_heavy_001 at=0.27 +2
+    rpg:creature_roar_03 at=0.3 up=-7 longer=1.2 growl=0.8 drive=4 mid=7 bend=0.85:1.15:0.8 -1
+    cry long=1.25 tone=70:125:105:48 open=0.2:1:0.7:0.2 large=0.5 at=0.35 -1
+    boom at=1.7 long=1.6 deep=27 bright=1800 +10
+    hit:Mining_002 at=1.7 up=-4 +8
+    hit:Soft_heavy_003 at=1.7 up=-5 +6
+    hit:Wood_heavy_000 at=1.71 up=-4 +4
+    kit:dropLeather at=1.72 up=-5 +2
+    fall:rock_falling_01 at=1.85 up=-5 -7
+    hit:Soft_heavy_004 at=1.92 up=-2 -2
+    snort long=0.9 large=0.5 at=2.3 -8
+    mud:mud_02 at=3.7 up=-6 low=3000 -13
+beastmaster rider-died keep=beast_howl | The War Beast howls for its master
+beastmaster beast-died loud=-11 room=open:0.25 | The Beastmaster screams for his beast
+    c:human_04 up=-5 longer=2 growl=0.3 drive=2 mid=4 +1
+    c:human_08 at=0.04 up=-7 longer=2.2 growl=0.5 drive=2 -2
+    c:howl at=0.9 up=-5 longer=2.2 -9
+
+beastmaster trample loud=-13 room=open:0.1 | The War Beast lowers its horns
+    c:grunt_02 up=-7 longer=1.3 growl=1 drive=4 mid=8 +0
+    mud:mud_04 at=0.25 up=-4 +0
+    mud:mud_02 at=0.6 up=-5 +1
+beastmaster rampage loud=-11 room=open:0.12 | The War Beast runs wild
+    rpg:creature_roar_01 up=4 growl=1 drive=5 mid=9 +2
+    c:roar_06 up=-5 to=0.6 growl=1 drive=4 mid=6 -2
+    hit:Mining_001 up=-3 times=2 every=0.2 +2
+    mud:mud_02 at=0.3 up=-6 -2
+beastmaster charge x2 loud=-13.5 room=open:0.1 | The War Beast paws the ground
+    snort long=0.5 large=0.55 +2
+    snort long=0.4 large=0.55 at=0.55 +0
+    mud:mud_04|mud:mud_19 at=0.1 up=-6 +1
+beastmaster charge-gallop x3 loud=-14 room=open:0.08 | Hooves thunder
+    hit:Soft_heavy_000|hit:Soft_heavy_001|hit:Soft_heavy_003 times=2 every=0.1 softer=0.8 high=80 -4
+    hit:Wood_heavy_000|hit:Wood_heavy_002|hit:Wood_heavy_004 times=2 every=0.1 softer=0.8 high=110 +2
+    hit:Wood_medium_000|hit:Wood_medium_002|hit:Wood_medium_004 times=2 every=0.1 softer=0.8 up=-3 +2
+    mud:mud_12|mud:mud_13|mud:mud_20 at=0.02 up=-3 +0
+beastmaster charge-stop loud=-12.5 room=open:0.12 | The War Beast comes to a stop
+    mud:mud_19 up=-7 longer=1.4 +1
+    rpg:stones_03 up=-4 -1
+    hit:Mining_003 at=0.05 up=-2 +4
+    snort long=0.5 large=0.55 at=0.4 -1
+beastmaster charge-hit x2 loud=-10 room=near:0.14 | The War Beast runs someone over
+    hit:Punch_heavy_000|hit:Punch_heavy_002 up=-2 +5
+    hit:Mining_002|hit:Mining_000 up=-1 +4
+    hit:Wood_medium_002|hit:Wood_medium_004 up=-4 +3
+    wm:wood_cracking_02|fall:wood_breaking_03 up=-4 +0
+    kit:chop up=-6 +1
+beastmaster roar-breath loud=-12 room=open:0.1 | The War Beast draws a deep breath
+    breath long=0.72 inward large=0.5 +2
+    c:grunt_02 up=-9 longer=1.1 growl=1 drive=4 mid=8 shape=0.2:1 -4
+    rumble long=0.7 tone=170 shape=0.1:1 -5
+beastmaster bolt-volley loud=-15.5 room=near:0.12 | The Beastmaster loads his crossbow
+    kit:creak1 up=-2 -1
+    wm:wood_misc_04 at=0.25 +0
+    kit:metalLatch at=0.42 up=-4 +0
+beastmaster bolt-volley-shoot x2 loud=-11.5 room=open:0.12 | Bolts fly
+    sfx:spring_02 to=0.25 up=3 -2
+    wm:wood_hit_04 +1
+    thump long=0.18 deep=60 +2
+    whoosh long=0.35 tone=3200:1000 peak=0.12 times=5 every=0.025 -2
+beastmaster bolt-volley-hit x3 loud=-15.5 room=near:0.1 | A bolt hits
+    wm:wood_hit_05|wm:wood_hit_06|wm:wood_hit_09 +0
+    hit:Soft_medium_000|hit:Soft_medium_001|hit:Soft_medium_003 +2
+    sfx:wooden_02|sfx:wooden_03|sfx:wooden_02 up=5 to=0.12 -6
+beastmaster wolf-pack loud=-11.5 room=open:0.3 | The Beastmaster whistles for his wolves
+    whistle long=0.24 tone=1750:2500 +0
+    whistle long=0.45 tone=2500:2650:1800 at=0.3 +0
+    c:howl at=0.9 up=-2 longer=2.4 -2
+    c:howl at=1.35 up=1 longer=2 -5
+beastmaster spear-rush loud=-14.5 room=near:0.1 | The Beastmaster lifts his spear
+    kit:drawKnife2 from=0.05 up=-3 -1
+    c:human_02 from=0.05 to=0.35 up=-4 drive=1.5 -1
+    kit:handleSmallLeather up=-2 -2
+beastmaster spear-rush-lunge loud=-12.5 room=open:0.1 | The Beastmaster lunges
+    whoosh long=0.42 tone=400:1900:700 peak=0.35 +1
+    hit:Soft_heavy_002 +3
+    mud:mud_08 up=-3 -2
+beastmaster spear-rush-stab x3 loud=-12.5 room=near:0.14 | A spear stab
+    whoosh long=0.16 tone=900:3200:1400 +0
+    rpg:blade_01|rpg:blade_03|rpg:blade_02 up=-4 -4
+    hit:Punch_heavy_002|hit:Punch_heavy_003|hit:Punch_heavy_004 at=0.06 +2
+    wm:wood_hit_08 at=0.06 +0
+beastmaster stampede loud=-9 room=open:0.2 | The herd is coming
+    horn long=1.5 tone=117:117:117 +2
+    horn long=1.7 tone=117:156:156 at=1.1 +3
+    rumble long=3.2 tone=190 shape=0.1:1:0.6 -9
+    hit:Wood_heavy_001 at=0.3 times=22 every=0.12 softer=1.05 high=110 -12
+    hit:Wood_medium_002 at=0.36 times=22 every=0.12 softer=1.05 up=-3 -11
+    c:roar_06 at=1.8 up=-5 growl=1 drive=4 mid=9 -5
+beastmaster stampede-line x2 loud=-13 room=open:0.18 | More beasts are lining up
+    horn long=0.8 tone=156 +2
+    snort long=0.45 large=0.6 at=0.2 -1
+    hit:Wood_heavy_001 at=0.35 times=5 every=0.13 high=110 -4
+beastmaster stampede-run x3 loud=-13 room=open:0.1 | The herd runs
+    hit:Soft_heavy_000|hit:Soft_heavy_001|hit:Soft_heavy_003 times=4 every=0.062 softer=0.95 high=80 -5
+    hit:Wood_heavy_001|hit:Wood_heavy_002|hit:Wood_heavy_004 times=4 every=0.068 softer=0.92 high=120 +1
+    hit:Wood_medium_001|hit:Wood_medium_002|hit:Wood_medium_004 times=4 every=0.068 at=0.03 softer=0.92 up=-3 +2
+    mud:mud_12|mud:mud_13|mud:mud_20 times=2 every=0.13 up=-3 +0
+beastmaster stampede-golden loud=-10.5 room=open:0.2 | The golden beast is hit
+    hit:Punch_heavy_001 +2
+    hit:Bell_heavy_000 up=5 +0
+    chime long=1.5 tone=660 count=4 -2
+    rpg:item_coins_02 at=0.06 up=-2 -5
+beastmaster ultimate-beaten loud=-9.5 room=open:0.15 | The War Beast breaks down
+    chime long=1.8 tone=660 count=5 -7
+    rpg:creature_roar_03 sharp up=-7 growl=0.8 drive=4 mid=7 bend=1.1:0.75 -2
+    boom at=0.5 long=1.3 deep=29 bright=1800 +9
+    hit:Mining_002 at=0.5 up=-4 +7
+    hit:Wood_heavy_003 at=0.5 up=-3 +3
+    kit:dropLeather at=0.52 up=-5 +1
+    snort long=0.8 large=0.55 at=1.2 -6
+beastmaster ultimate-unbeaten loud=-9.5 room=open:0.18 | The herd has run over everything
+    horn long=1.8 tone=117:156 +2
+    c:roar_06 at=0.3 up=-6 longer=1.2 growl=1 drive=4 mid=9 +0
+    hit:Wood_heavy_001 times=12 every=0.13 softer=0.88 high=110 +2
+    hit:Wood_medium_001 at=0.04 times=12 every=0.13 softer=0.88 up=-3 +2

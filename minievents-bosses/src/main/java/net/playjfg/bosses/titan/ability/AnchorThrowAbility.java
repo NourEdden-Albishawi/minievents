@@ -4,16 +4,13 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Chain;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.item.BossItems;
-import net.playjfg.bosses.core.fx.DisplayFx;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.ItemDisplay;
@@ -40,6 +37,7 @@ public final class AnchorThrowAbility implements BossAbility {
     private final BossesConfig.AnchorThrow settings;
 
     private @Nullable ItemDisplay anchor;
+    private @Nullable Chain chain;
     private Location from;
     private Location landing;
 
@@ -76,9 +74,12 @@ public final class AnchorThrowAbility implements BossAbility {
             display.setTeleportDuration(1);
             display.setTransformation(transform(scale, 0));
         });
+        chain = new Chain(fight.fx(), from, 12, 1.3f, TitaniumFx.CHAIN);
         fight.animate("throw", 0);
         fight.announce(settings.message, Placeholder.unparsed("player", target.getName()));
-        boss.getWorld().playSound(from, Sound.ITEM_TRIDENT_THROW, 2f, 0.5f);
+        int flight = Math.max(2, settings.flightTicks);
+        fight.marks().circle(landing, Math.max(0.5, settings.impactRadius), flight, TitaniumFx.WARNING);
+        fight.marks().closing(landing, Math.max(0.5, settings.impactRadius), flight, TitaniumFx.WARNING);
     }
 
     private @NotNull ItemStack anchorLook() {
@@ -142,34 +143,30 @@ public final class AnchorThrowAbility implements BossAbility {
             display.setTransformation(transform(scale, (float) Math.PI));
             impact(fight);
         } else if (ticks > stayEnd) {
+            if (ticks == stayEnd + 1) {
+                fight.sound("anchor-throw-back", landing);
+                fight.fx().burst(landing, 6, 1.8, Look.ground(landing));
+            }
             double t = Math.min(1, (double) (ticks - stayEnd) / (retractEnd - stayEnd));
             Vector pos = landing.toVector().multiply(1 - t).add(hand.toVector().multiply(t));
             move(display, pos.toLocation(landing.getWorld()));
-            if (ticks % 3 == 0) boss.getWorld().playSound(display.getLocation(), Sound.BLOCK_CHAIN_STEP, 1f, 0.6f);
         }
-
-        if (ticks % 2 == 0) Fx.line(hand, display.getLocation(), 0.4, Fx.CHAIN);
-
+        Chain links = chain;
+        if (links != null && ticks % 2 == 0) links.update(hand, display.getLocation(), 2);
         if (ticks >= retractEnd) {
-            fight.stopAnimation("throw");
-            fight.removeLater(display, 0);
-            anchor = null;
+            cancel(fight);
             return true;
         }
         return false;
     }
 
     private void impact(@NotNull BossFight fight) {
-        landing.getWorld().playSound(landing, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.6f);
-        landing.getWorld().playSound(landing, Sound.BLOCK_ANVIL_LAND, 2f, 0.5f);
-        landing.getWorld().spawnParticle(Particle.EXPLOSION, landing, 2, 0.5, 0.2, 0.5, 0);
-        if (Bukkit.isOwnedByCurrentRegion(landing)) {
-            var ground = landing.clone().subtract(0, 1, 0).getBlock().getBlockData();
-            landing.getWorld().spawnParticle(Particle.BLOCK, landing, 40, 1.5, 0.2, 1.5, ground);
-            DisplayFx.debris(fight, landing, ground.getMaterial().isAir() ? Material.STONE.createBlockData() : ground, 10, 2.5);
-        }
-
         double radius = Math.max(0.5, settings.impactRadius);
+        fight.sound("anchor-throw-hit", landing);
+        fight.fx().flash(landing.clone().add(0, 0.5, 0), 1.8f, TitaniumFx.LIGHT, TitaniumFx.PLATE);
+        fight.fx().burst(landing.clone().add(0, 0.3, 0), 14, 3.2, 2.6, Look.ground(landing));
+        fight.ground().cracks(landing, 6, radius + 1, 45, TitaniumFx.CRACK, null);
+        fight.ground().wave(landing, 1, radius + 1.5, 0.8, 0.8, 30);
         int duration = Math.max(0, settings.slownessSeconds) * 20;
         int amplifier = Math.max(0, settings.slownessLevel - 1);
         for (Player player : fight.fighters(settings.range + radius)) {
@@ -183,8 +180,11 @@ public final class AnchorThrowAbility implements BossAbility {
     public void cancel(@NotNull BossFight fight) {
         fight.stopAnimation("throw");
         ItemDisplay display = anchor;
+        Chain links = chain;
         anchor = null;
+        chain = null;
         if (display != null) fight.removeLater(display, 0);
+        if (links != null) links.remove();
     }
 
     private static void move(@NotNull ItemDisplay display, @NotNull Location to) {

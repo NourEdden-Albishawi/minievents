@@ -7,16 +7,15 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Orbit;
 import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,8 +35,6 @@ import java.util.stream.IntStream;
  */
 public final class StampedeAbility implements BossAbility {
 
-    private static final Particle.DustOptions DANGER = new Particle.DustOptions(Color.fromRGB(0xD01010), 1.6f);
-    private static final Particle.DustOptions SAFE = new Particle.DustOptions(Color.fromRGB(0x35D04A), 1.8f);
     /** A strip shorter than this is left out, for example between two walls. */
     private static final int MIN_LENGTH = 5;
     /** Without AI a mob floats, so the stun waits for the ground, but not longer than this. */
@@ -58,6 +55,7 @@ public final class StampedeAbility implements BossAbility {
     private boolean trampling;
     /** Ticks since they were stunned, or -1 before that. */
     private int stunTicks = -1;
+    private @Nullable Orbit stars;
 
     /** @param attacks normal attacks that go on during it, without their cooldowns */
     public StampedeAbility(@NotNull BossesConfig.Stampede settings, @NotNull List<BossAbility> attacks) {
@@ -90,10 +88,11 @@ public final class StampedeAbility implements BossAbility {
         stunTicks = -1;
         nextAttackAt = 40;
         fight.animateBoth("roar");
+        fight.roar();
         Mob boss = fight.boss();
         if (boss == null) return;
-        boss.getWorld().playSound(boss.getLocation(), Sound.ITEM_GOAT_HORN_SOUND_2, 3f, 0.7f);
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 3f, 0.5f);
+        BeastFx.blast(fight, boss.getLocation(), 13, BeastFx.AMBER);
+        fight.ground().cracks(boss.getLocation(), 8, 11, 80, BeastFx.DIRT, BeastFx.AMBER);
     }
 
     @Override
@@ -107,7 +106,8 @@ public final class StampedeAbility implements BossAbility {
 
         int duration = Math.max(1, settings.durationSeconds) * 20;
         int every = Math.max(10, (int) Math.round(settings.lineSeconds * 20));
-        if (ticks % every == 1 && ticks <= duration - every / 2) startLine(boss.getLocation());
+        if (ticks % every == 1 && ticks <= duration - every / 2) startLine(fight, boss.getLocation());
+        if (ticks % 20 == 10) fight.ground().shake(boss.getLocation(), 11, 0.3, 14); // the herd comes closer
 
         lines.removeIf(line -> line.tick(fight));
         if (struck >= needed()) {
@@ -126,7 +126,7 @@ public final class StampedeAbility implements BossAbility {
     // ---- Lines ----
 
     /** Strips side by side through the middle of the fight, one of them left empty. */
-    private void startLine(@NotNull Location middle) {
+    private void startLine(@NotNull BossFight fight, @NotNull Location middle) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         double angle = random.nextDouble(Math.PI * 2);
         Vector direction = new Vector(Math.cos(angle), 0, Math.sin(angle));
@@ -154,7 +154,7 @@ public final class StampedeAbility implements BossAbility {
         line.gap = strips[gap];
         line.goldLane = gold < 0 ? null : strips[gold];
         lines.add(line);
-        middle.getWorld().playSound(middle, Sound.ENTITY_RAVAGER_AMBIENT, 3f, 0.6f);
+        fight.sound("stampede-line", middle);
     }
 
     /** A random usable strip from {@code from} up to but not including {@code to}, or -1. */
@@ -174,8 +174,11 @@ public final class StampedeAbility implements BossAbility {
 
         /** @return true once every ghost is gone */
         private boolean tick(@NotNull BossFight fight) {
+            int windup = Math.max(1, settings.windupTicks);
             if (age++ == 0) {
+                if (gap != null) gap.draw(fight, windup, BeastFx.GREEN);
                 for (Lane lane : lanes) {
+                    lane.draw(fight, windup, BeastFx.DANGER);
                     GhostRavager ghost = GhostRavager.spawn(fight, lane, settings.scale, lane == goldLane);
                     if (ghost != null) ghosts.add(ghost);
                 }
@@ -186,10 +189,8 @@ public final class StampedeAbility implements BossAbility {
                 return true;
             });
 
-            int windup = Math.max(1, settings.windupTicks);
             if (age <= windup) {
-                if (age % 6 == 1) mark();
-                if (age % 4 == 0) ghosts.forEach(GhostRavager::idle);
+                if (age % 5 == 0) ghosts.forEach(GhostRavager::idle);
                 return ghosts.isEmpty();
             }
             double speed = Math.clamp(settings.speed, 0.2, 3);
@@ -205,19 +206,8 @@ public final class StampedeAbility implements BossAbility {
                 ghost.vanish(fight);
                 return true;
             });
-            if (age % 4 == 0 && !ghosts.isEmpty()) {
-                Location at = ghosts.get(ghosts.size() / 2).location();
-                at.getWorld().playSound(at, Sound.ENTITY_RAVAGER_STEP, 3f, 0.6f);
-            }
+            if (age % 5 == 1 && !ghosts.isEmpty()) fight.sound("stampede-run", ghosts.get(ghosts.size() / 2).location());
             return ghosts.isEmpty();
-        }
-
-        private void mark() {
-            for (Lane lane : lanes) {
-                lane.draw();
-                lane.drawMiddle(DANGER);
-            }
-            if (gap != null) gap.drawMiddle(SAFE);
         }
 
         private void clear(@NotNull BossFight fight) {
@@ -231,8 +221,10 @@ public final class StampedeAbility implements BossAbility {
         ghost.vanish(fight);
         Location at = ghost.location().add(0, 1.5, 0);
         if (Bukkit.isOwnedByCurrentRegion(at)) {
-            at.getWorld().playSound(at, Sound.BLOCK_BELL_USE, 3f, 0.8f + 0.2f * struck);
-            DisplayFx.debris(fight, at, Material.GOLD_BLOCK.createBlockData(), 10, 3);
+            fight.sound("stampede-golden", at, 0.85 + 0.12 * struck);
+            fight.fx().flash(at, 2.4f, BeastFx.GOLD, BeastFx.GLINT);
+            fight.fx().beam(ghost.location(), 20, 0.9f, 16, BeastFx.AMBER, BeastFx.GOLD);
+            fight.fx().burst(at, 14, 3, 3, BeastFx.GOLD, Look.item(new ItemStack(Material.GOLD_NUGGET)));
         }
         fight.announce(settings.goldenHit, TagResolver.resolver(
                 Placeholder.unparsed("hits", String.valueOf(Math.min(struck, needed()))),
@@ -255,6 +247,7 @@ public final class StampedeAbility implements BossAbility {
         BossAbility next = ready.get(ThreadLocalRandom.current().nextInt(ready.size()));
         attack = next;
         attackTicks = 0;
+        fight.sound(next.sound());
         next.start(fight);
     }
 
@@ -267,7 +260,9 @@ public final class StampedeAbility implements BossAbility {
         fight.announce(settings.reached, TagResolver.empty());
         fight.animateBoth("stun");
         stunTicks = 0;
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_RAVAGER_STUNNED, 3f, 0.7f);
+        fight.sound("ultimate-beaten");
+        BeastFx.hooves(fight, boss.getLocation(), 12, 3);
+        stars = new Orbit(fight.fx(), boss.getLocation(), Look.item(new ItemStack(Material.NETHER_STAR)), 4, 0.7f, 0.7f, 0.7f);
     }
 
     private boolean tickStun(@NotNull BossFight fight, @NotNull Mob boss) {
@@ -277,12 +272,9 @@ public final class StampedeAbility implements BossAbility {
             boss.getPathfinder().stopPathfinding();
             if (boss.isOnGround() || stunTicks > MAX_FALL_TICKS) fight.freeze(true);
         }
-        if (stunTicks % 4 == 0) {
-            Location head = boss.getLocation().add(0, boss.getHeight() + 0.3, 0);
-            for (int i = 0; i < 3; i++) {
-                double angle = stunTicks * 0.3 + Math.PI * 2 / 3 * i;
-                head.getWorld().spawnParticle(Particle.WAX_ON, head.clone().add(Math.cos(angle) * 1.3, 0, Math.sin(angle) * 1.3), 1, 0, 0, 0, 0);
-            }
+        Orbit dizzy = stars;
+        if (dizzy != null && stunTicks % 2 == 0) {
+            dizzy.update(boss.getLocation(), stunTicks * 0.17, boss.getWidth() * 0.6, boss.getHeight() + 0.5 + 0.15 * Math.sin(stunTicks * 0.2), 2);
         }
         if (stunTicks < Math.max(1, settings.stunSeconds) * 20) return false;
         wakeUp(fight);
@@ -292,6 +284,7 @@ public final class StampedeAbility implements BossAbility {
 
     private void wakeUp(@NotNull BossFight fight) {
         stunTicks = -1;
+        removeStars();
         fight.stopBoth("stun");
         fight.setDamageMultiplier(1);
         fight.freeze(false);
@@ -303,8 +296,15 @@ public final class StampedeAbility implements BossAbility {
         fight.heal(fight.maxHealth() * Math.max(0, settings.healPercent) / 100.0);
         double heal = settings.healPercent;
         fight.announce(settings.failed, Placeholder.unparsed("heal", heal == Math.floor(heal) ? String.valueOf((long) heal) : String.valueOf(heal)));
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_RAVAGER_CELEBRATE, 3f, 0.7f);
+        fight.sound("ultimate-unbeaten");
+        BeastFx.blast(fight, boss.getLocation(), 16, BeastFx.RAGE);
         enrage(fight);
+    }
+
+    private void removeStars() {
+        Orbit dizzy = stars;
+        stars = null;
+        if (dizzy != null) dizzy.remove();
     }
 
     private void enrage(@NotNull BossFight fight) {
@@ -319,6 +319,7 @@ public final class StampedeAbility implements BossAbility {
         if (current != null) current.cancel(fight);
         for (Line line : lines) line.clear(fight);
         lines.clear();
+        removeStars();
         hideBar();
     }
 

@@ -4,19 +4,18 @@ import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossMoves;
-import net.playjfg.bosses.core.fx.DisplayFx;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.reaver.Frenzy;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /** Rushes a player with quick swings, then one heavy swing along a marked strip that can be sidestepped. */
@@ -44,6 +43,7 @@ public final class ButchersComboAbility implements BossAbility {
     }
 
     @Override public @NotNull String id() { return "butchers-combo"; }
+    @Override public @NotNull String sound() { return "butchers-combo-dash"; }
     @Override public boolean enabled() { return settings.enabled; }
     @Override public int cooldownSeconds() { return settings.cooldownSeconds; }
     @Override public @Nullable String message() { return settings.message; }
@@ -62,8 +62,6 @@ public final class ButchersComboAbility implements BossAbility {
         swingsDone = 0;
         fight.holdTarget(true);
         fight.animate("dash", 0);
-        Mob boss = fight.boss();
-        if (boss != null) boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_PIGLIN_BRUTE_ANGRY, 2f, 0.7f);
     }
 
     @Override
@@ -82,6 +80,8 @@ public final class ButchersComboAbility implements BossAbility {
         if (phase == Phase.DASH) {
             if (toward.length() > CLOSE && phaseTicks <= MAX_DASH_TICKS) {
                 BossMoves.push(boss, toward, settings.dashSpeed, 1.5);
+                fight.ground().cover(boss.getLocation(), 1, 24, 3, BloodFx.BLOOD, BloodFx.DARK);
+                fight.fx().burst(boss.getLocation().add(0, 0.3, 0), 2, 1, 0.8, BloodFx.BLOOD, Look.ground(boss.getLocation()));
                 return false;
             }
             phase = Phase.SWINGS;
@@ -95,7 +95,8 @@ public final class ButchersComboAbility implements BossAbility {
             fight.animate("heavy", Math.max(1, settings.heavyWindupTicks));
             heavy = toward.lengthSquared() < 0.01 ? boss.getLocation().getDirection().setY(0).normalize() : toward.normalize();
             boss.setVelocity(new Vector());
-            boss.getWorld().playSound(boss.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 1.5f, 0.6f);
+            fight.sound("butchers-combo-heavy", boss.getLocation());
+            markStrip(fight, boss.getLocation());
             return false;
         }
         swing(fight, boss, toward);
@@ -104,14 +105,17 @@ public final class ButchersComboAbility implements BossAbility {
     }
 
     private void swing(@NotNull BossFight fight, @NotNull Mob boss, @NotNull Vector facing) {
+        // "Chop! Chop! Chop!", in time with the swings.
+        if (swingsDone == 0) fight.sound("butchers-combo");
         // Left and right in turn.
-        fight.animate(swingsDone % 2 == 0 ? "combo_a" : "combo_b", 0);
+        boolean right = swingsDone % 2 == 0;
+        fight.animate(right ? "combo_a" : "combo_b", 0);
         if (swingsDone++ % 2 == 0) boss.swingMainHand();
         else boss.swingOffHand();
         Location at = boss.getLocation();
-        at.getWorld().playSound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.5f, 0.7f + 0.1f * swingsDone);
-        Vector ahead = facing.lengthSquared() < 0.01 ? new Vector() : facing.clone().normalize().multiply(2);
-        at.getWorld().spawnParticle(Particle.SWEEP_ATTACK, at.clone().add(ahead).add(0, boss.getHeight() * 0.35, 0), 3, 0.6, 0.3, 0.6, 0);
+        fight.sound("butchers-combo-swing", at, 0.9 + 0.08 * swingsDone);
+        fight.fx().slash(at.clone().add(0, boss.getHeight() * 0.42, 0), facing.lengthSquared() < 0.01 ? at.getDirection() : facing,
+                settings.reach * 0.8, right ? 0.6 : -0.6, !right, right ? BloodFx.GLOW : BloodFx.GLASS);
         for (Player player : fight.fighters(settings.reach)) {
             if (BossMoves.inFront(boss, facing, player)) fight.hurt(player, frenzy.scale(settings.damage));
         }
@@ -120,29 +124,11 @@ public final class ButchersComboAbility implements BossAbility {
     private boolean tickHeavy(@NotNull BossFight fight, @NotNull Mob boss) {
         BossMoves.face(boss, heavy);
         Location at = boss.getLocation();
-        Vector side = new Vector(-heavy.getZ(), 0, heavy.getX()).multiply(settings.heavyWidth / 2);
-        Vector length = heavy.clone().multiply(settings.heavyLength);
-
-        if (phaseTicks < Math.max(1, settings.heavyWindupTicks)) {
-            if (phaseTicks % 3 == 1) {
-                Location low = at.clone().add(0, 0.15, 0);
-                Location left = low.clone().add(side), right = low.clone().subtract(side);
-                Fx.line(left, left.clone().add(length), 0.4, Fx.BLOOD);
-                Fx.line(right, right.clone().add(length), 0.4, Fx.BLOOD);
-                Fx.line(left.clone().add(length), right.clone().add(length), 0.4, Fx.BLOOD);
-            }
-            return false;
-        }
+        if (phaseTicks < Math.max(1, settings.heavyWindupTicks)) return false;
 
         boss.swingMainHand();
         boss.swingOffHand();
-        at.getWorld().playSound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 2f, 0.7f);
-        for (double d = 1.5; d <= settings.heavyLength; d += 1.5) {
-            Location spot = at.clone().add(heavy.clone().multiply(d));
-            at.getWorld().spawnParticle(Particle.CRIT, spot.clone().add(0, 0.5, 0), 12, 0.5, 0.3, 0.5, 0.2);
-        }
-        DisplayFx.debris(fight, at.clone().add(heavy.clone().multiply(settings.heavyLength * 0.6)),
-                Material.REDSTONE_BLOCK.createBlockData(), 8, 2);
+        showHeavy(fight, at, boss.getHeight());
         for (Player player : fight.fighters(settings.heavyLength + 2)) {
             Vector to = BossMoves.toward(boss, player.getLocation());
             double along = to.dot(heavy);
@@ -152,6 +138,39 @@ public final class ButchersComboAbility implements BossAbility {
             fight.hurt(player, frenzy.scale(settings.heavyDamage));
         }
         return end(fight);
+    }
+
+    /** The strip where the heavy swing goes, with arrows that run along it. */
+    private void markStrip(@NotNull BossFight fight, @NotNull Location at) {
+        Vector side = new Vector(-heavy.getZ(), 0, heavy.getX()).multiply(settings.heavyWidth / 2);
+        int ticks = Math.max(1, settings.heavyWindupTicks);
+        List<Location> edge = new ArrayList<>();
+        for (double d = 0; d <= settings.heavyLength; d++) edge.add(along(at, d).add(side));
+        side.multiply(-1);
+        for (double d = Math.floor(settings.heavyLength); d >= 0; d--) edge.add(along(at, d).add(side));
+        fight.marks().line(edge, ticks, 0.16f, BloodFx.MARK);
+        List<Location> middle = new ArrayList<>();
+        for (double d = 1; d <= settings.heavyLength; d++) middle.add(along(at, d));
+        if (middle.size() > 2) fight.marks().arrows(middle, 2, ticks, (float) settings.heavyWidth * 0.5f, BloodFx.MARK);
+    }
+
+    /** So far down the strip, on the ground. */
+    private @NotNull Location along(@NotNull Location at, double distance) {
+        Location spot = at.clone().add(heavy.clone().multiply(distance)), ground = Ground.at(spot, 2, 3);
+        if (ground != null) spot.setY(ground.getY());
+        return spot;
+    }
+
+    /** Both axes come down, and blood shoots out of the ground all along the strip. */
+    private void showHeavy(@NotNull BossFight fight, @NotNull Location at, double height) {
+        fight.sound("butchers-combo-hit", along(at, settings.heavyLength / 2));
+        fight.fx().slash(at.clone().add(0, height * 0.4, 0), heavy, settings.heavyLength * 0.6, 1.35, false, BloodFx.GLOW);
+        for (double d = 1; d <= settings.heavyLength; d++) {
+            Location spot = along(at, d);
+            fight.ground().spike(spot, (float) (1 + 0.16 * d), 0.6f, 0.4, (int) (d * 0.7), 10, BloodFx.DARK, BloodFx.THICK, BloodFx.BLOOD);
+            if ((int) d % 3 == 2) fight.ground().shake(spot, settings.heavyWidth * 0.8, 0.6, 6);
+        }
+        BloodFx.splash(fight, along(at, settings.heavyLength * 0.7).add(0, 0.4, 0), 12, 3);
     }
 
     private static boolean end(@NotNull BossFight fight) {

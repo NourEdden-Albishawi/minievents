@@ -1,6 +1,10 @@
 {"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "titan_summoning_core"}},
-"on_true": {"type": "minecraft:model", "model": "jfg:item/titan_summoning_core"},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/summoning_eye"},
+"on_false": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "boss_summoning_core"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/summoning_eye"},
+"on_false": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "summoning_eye"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/summoning_eye"},
 "on_false": {
     "type": "minecraft:model",
     "model": "minecraft:block/heavy_core"
-  }}}
+  }}}}}

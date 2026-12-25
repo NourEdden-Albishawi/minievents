@@ -18,8 +18,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** All settings. Each boss is saved in its own file, see {@link ConfigFiles}. */
-@Header("MiniEvents bosses: settings for all of them. Each boss, with its items, has its own file in the bosses folder.")
+/** All settings. They're saved in several files, see {@link ConfigFiles}. */
+@Header("MiniEvents bosses: the menus, the stats database and the resource pack. The other files:")
+@Header("  bosses/<boss>.yml = each boss's fight, spawns and rewards      custom-items.yml = every custom item")
+@Header("  shards-reactor.yml = what the Shards Reactor makes             messages.yml = everything the plugin says")
 @Header("Changes apply on /boss reload.")
 public class BossesConfig extends OkaeriConfig {
 
@@ -31,6 +33,84 @@ public class BossesConfig extends OkaeriConfig {
     public BloodReaver bloodReaver = new BloodReaver();
     @Exclude
     public Beastmaster beastmaster = new Beastmaster();
+    @Exclude
+    public CustomItems customItems = new CustomItems();
+    @Exclude
+    public ReactorSettings reactor = new ReactorSettings();
+    @Exclude
+    public Texts.Summoning summoning = new Texts.Summoning();
+    @Exclude
+    public Texts.Placeholders placeholders = new Texts.Placeholders();
+    @Exclude
+    public Texts.Commands commands = new Texts.Commands();
+
+    @Comment("Player stats: bosses beaten, damage, bosses summoned... Saved after every fight without holding up the server.")
+    @Comment("Changes here need a restart.")
+    public DatabaseSettings database = new DatabaseSettings();
+
+    @Comment("Every menu. name and lore are MiniMessage, icon is an item id like BEACON.")
+    public Menus menus = new Menus();
+
+    public BossesConfig() {
+        linkItems();
+    }
+
+    /** The bosses' items are the ones in custom-items.yml. */
+    void linkItems() {
+        titan.items = customItems.titan;
+        frostWarden.items = customItems.frostWarden;
+        bloodReaver.items = customItems.bloodReaver;
+        beastmaster.items = customItems.beastmaster;
+    }
+
+    @Comment("What counts as hitting a boss or one of its minions. A mob's own box is a lot smaller than the mob looks.")
+    public Hitboxes hitboxes = new Hitboxes();
+
+    public static class Hitboxes extends OkaeriConfig {
+        @CustomKey("fit-model")
+        @Comment("true = every part a player sees can be hit: arms, legs, head and weapons of the 3D model, or of the normal mob")
+        @Comment("for players without the resource pack. false = only the mob's own box.")
+        public boolean fitModel = true;
+        @Comment("How many blocks around every part still count.")
+        public double margin = 0.15;
+        @Comment("The same for arrows and tridents. false = they only hit the mob's own box.")
+        public boolean arrows = true;
+        @CustomKey("max-ping")
+        @Comment("Players see a moving boss a moment late. A click counts where the player saw it, for pings up to this many milliseconds.")
+        @Comment("0 = only where the boss is at that moment.")
+        public int maxPing = 300;
+    }
+
+    @Comment("For big servers. Everything a boss does is sent to every player around it, so in a crowd each of them gets a bit less.")
+    @Comment("Only most-targets changes what the attacks do.")
+    public Performance performance = new Performance();
+
+    public static class Performance extends OkaeriConfig {
+        @Comment("From so many players near a boss on it's a crowd. 0 = never.")
+        public int crowd = 50;
+        @CustomKey("crowd-effects-percent")
+        @Comment("How many pieces the effects are made of in a crowd. 100 = as many as always.")
+        public int crowdEffectsPercent = 60;
+        @CustomKey("most-targets")
+        @Comment("Attacks that go for every player at once, like Iron Rain and Glacier Spikes, pick so many of them at random. 0 = always everyone.")
+        public int mostTargets = 20;
+        @CustomKey("screen-frost-players")
+        @Comment("Players chilled by the Frost Warden have frost on their screens, while there are at most so many of them. The game sends it")
+        @Comment("to everyone near them, 40 times a second for each chilled player. With more, only the text above the hotbar shows it. 0 = never.")
+        public int screenFrostPlayers = 15;
+        @CustomKey("model-ticks")
+        @Comment("Ticks between two movements of a 3D model, 1 to 5. In between the players' games move it smoothly.")
+        public int modelTicks = 2;
+        @CustomKey("crowd-model-ticks")
+        public int crowdModelTicks = 3;
+        @CustomKey("fewer-model-packets")
+        @Comment("true = half as much is sent for every 3D model. Its parts' entities are above the build limit then, and are only shown down here.")
+        @Comment("false = they move with the boss. Try that if someone with a modded game can't see the models.")
+        public boolean fewerModelPackets = true;
+        @CustomKey("health-ticks")
+        @Comment("After a hit, boss bars and name tags show the new health within so many ticks. All hits in between count as one.")
+        public int healthTicks = 4;
+    }
 
     @CustomKey("resource-pack")
     @Comment("The optional boss resource pack. Players turn it on or off for themselves with /boss pack.")
@@ -43,54 +123,47 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("SHA-1 of the zip. Change it with every new version, or players keep the old one.")
         public String sha1 = "";
         @CustomKey("boss-models")
-        @Comment("Animated 3D bosses for players with the pack. false = they see the normal mobs too, only the items change.")
+        @Comment("Animated 3D bosses for players with the pack. false = they see the normal mobs too, only the items and the sounds change.")
         public boolean bossModels = true;
         @Comment("plain text shown in Minecraft's own download question. \"\" = none")
-        public String prompt = "Custom looks for the world bosses and their items. Optional!";
+        @Exclude @Text
+        public String prompt = "Custom looks and sounds for the world bosses and their items. Optional!";
         @CustomKey("offer-once")
         @Comment("sent one time to each player when they join. \"\" = never")
+        @Exclude @Text
         public String offerOnce = "<gray>This server has an <white>optional</white> boss resource pack. <click:run_command:'/boss pack'><hover:show_text:'<gray>Click to turn it on'><green><bold>[TURN ON]</bold></green></hover></click> <dark_gray>(/boss pack)";
         @CustomKey("loaded-message")
+        @Exclude @Text
         public String loadedMessage = "<green>Boss resource pack is on. <gray>Use <white>/boss pack</white> to turn it off.";
         @CustomKey("disabled-message")
+        @Exclude @Text
         public String disabledMessage = "<gray>Boss resource pack is off. <gray>Use <white>/boss pack</white> to turn it on again.";
         @CustomKey("declined-message")
+        @Exclude @Text
         public String declinedMessage = "<gray>Boss resource pack declined. If Minecraft never asked you, set <white>Server Resource Packs</white> to <white>Prompt</white> for this server in your server list, then use <white>/boss pack</white>.";
         @CustomKey("failed-message")
+        @Exclude @Text
         public String failedMessage = "<red>The boss resource pack couldn't be loaded.";
         @CustomKey("unavailable-message")
+        @Exclude @Text
         public String unavailableMessage = "<red>The boss resource pack isn't available yet.";
     }
 
-    /**
-     * The Titan Stand is called Titan Reactor now. Texts saved by an older version get the new name once; anything
-     * else in them stays as it is. The item id is still titan_stand.
-     *
-     * @return true if the config has to be saved
-     */
-    public boolean renameTitanStand() {
-        if (titan.settingsVersion >= 2) return false;
-        titan.settingsVersion = 2;
-        Items items = titan.items;
-        for (ItemSettings item : List.of(items.titanStand, items.titanHelmet, items.titanChestplate, items.titanLeggings,
-                items.titanBoots, frostWarden.items.coolantCell)) {
-            item.displayName = renamed(item.displayName);
-            item.lore = item.lore.stream().map(BossesConfig::renamed).toList();
-        }
-        Generator generator = items.generator;
-        generator.nameTag = renamed(generator.nameTag);
-        generator.collected = renamed(generator.collected);
-        generator.nothingStored = renamed(generator.nothingStored);
-        generator.notOwner = renamed(generator.notOwner);
-        generator.placed = renamed(generator.placed);
-        Coolant coolant = frostWarden.items.coolant;
-        coolant.installed = renamed(coolant.installed);
-        coolant.alreadyInstalled = renamed(coolant.alreadyInstalled);
-        return true;
+    /** The new name, and new instructions where a text still has the old ones. */
+    static String renamed(String text) {
+        return text == null ? null : text.replace("Titan Stand", "Shards Reactor").replace("Titan Reactor", "Shards Reactor")
+                .replace("Boss Summoning Core", "Summoning Eye")
+                .replace("Dress it in <white>Titan armor</white> for more.", "Put <white>boss armor</white> in it for more.")
+                .replace("Sneak + right-click to collect.", "Right-click to open it.")
+                .replace("Dress it in <white>Titan armor</white> and <white>sneak + right-click</white> to collect shards.",
+                        "<white>Right-click</white> it to add boss armor and collect shards.")
+                .replace("<gray>Put it on a <white>Shards Reactor</white>:", "<gray>Put it in a <white>Shards Reactor</white>:");
     }
 
-    private static String renamed(String text) {
-        return text == null ? null : text.replace("Titan Stand", "Titan Reactor");
+    /** A boss's piece of the armor for the Shards Reactor. */
+    private static ItemSettings armor(String material, String name) {
+        return new ItemSettings(material, name, List.of("<gray>Put it in a <white>Shards Reactor</white>:",
+                "<dark_gray>• <aqua>+<rate> shards</aqua><gray>/min"));
     }
 
     @Header("The Titan: a boss made of solid titanium that reflects its own strength.")
@@ -99,7 +172,7 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("settings-version")
         @Comment("Used by the plugin to update old default values once. Don't change it.")
-        public int settingsVersion = 1;
+        public int settingsVersion = 3;
 
         @Comment("How the event runs.")
         public Schedule schedule = new Schedule();
@@ -115,7 +188,6 @@ public class BossesConfig extends OkaeriConfig {
         public Rewards rewards = new Rewards();
 
         @Comment("The boss picks a random ready ability, uses it, waits gap-seconds, then picks again.")
-        @Comment("message: sent to players near the boss when it starts. \"\" = none. <boss> works.")
         public Abilities abilities = new Abilities();
 
         @CustomKey("shattered-core")
@@ -125,25 +197,33 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("Iron Rain falls and loot spawners appear during it, and the boss is enraged afterwards.")
         public ShatteredCore shatteredCore = new ShatteredCore();
 
-        @Comment("Custom items. Each is tagged jfg:item_id = <id> so other JFG plugins can read it.")
+        /** Saved in custom-items.yml, see {@link CustomItems}. */
+        @Exclude
         public Items items = new Items();
 
-        @Comment("Extra block/item display effects (debris, shards, orbiting plates).")
+        @Comment("All effects are blocks and items that fly around for a moment. Nothing in the world is ever changed.")
         public Visuals visuals = new Visuals();
 
-        @Comment("Boss bar and name tags. For the TAB scoreboard, use the PlaceholderAPI placeholders:")
-        @Comment("%titan_active% (true/false), %titan_x%, %titan_y%, %titan_z%, %titan_world%, %titan_health%,")
-        @Comment("%titan_max%, %titan_percent%, %titan_left%, %titan_damage%, %titan_rank%")
+        @Comment("What the place around the boss does by itself while the fight goes on.")
+        public Arena arena = new Arena();
+
+        @Comment("Every sound of the boss and its minions. Each has a name; abilities use the name of their section.")
+        public Sounds sounds = new Sounds("titan");
+
+        @Comment("The texts of the boss bar, name tags and scoreboard are in messages.yml.")
         public Hud hud = new Hud();
 
         @Comment("MiniMessage format. Set a message list to [] to turn it off.")
         @Comment("Placeholders: <boss>, <spawn>, <x>, <y>, <z>, <player>, <place>, <damage>")
+        @Exclude @Text
         public Messages messages = new Messages();
 
         @Override public @NotNull Schedule schedule() { return schedule; }
         @Override public @NotNull Boss boss() { return boss; }
         @Override public @NotNull Rewards rewards() { return rewards; }
         @Override public @NotNull Visuals visuals() { return visuals; }
+        @Override public @NotNull Arena arena() { return arena; }
+        @Override public @NotNull Sounds sounds() { return sounds; }
         @Override public @NotNull Hud hud() { return hud; }
         @Override public @NotNull Messages messages() { return messages; }
         @Override public @Nullable Map<String, SpawnPoint> spawns() { return spawns; }
@@ -176,19 +256,9 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("After the rising message, wait this long (silently) before the boss spawns, so players can get there.")
         public int risingDelaySeconds = 30;
 
-        @CustomKey("hit-sounds")
-        @Comment({"Played at the boss each time a player damages it, as sound:volume:pitch.",
-                "Sound ids: https://minecraft.wiki/w/Sounds.json (for example block.anvil.land)"})
-        public List<String> hitSounds = List.of("entity.iron_golem.hurt:1.2:0.6", "block.anvil.land:0.35:1.8",
-                "block.chain.hit:1.0:0.7");
-
         @CustomKey("hit-pitch-rise")
         @Comment("how much higher the hit sounds get as the boss loses health (0 = off, 0.5 = up to 50% higher)")
         public double hitPitchRise = 0.4;
-
-        @CustomKey("crit-sounds")
-        @Comment("extra sounds on critical hits")
-        public List<String> critSounds = List.of("entity.player.attack.crit:1.0:0.8", "block.anvil.use:0.5:1.4");
 
         @Comment("How big the boss is. 1.0 is the mob's normal size.")
         public double scale = 2.0;
@@ -249,6 +319,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 45;
+        @Exclude @Text
         public String message = "<boss> <gray>calls its <white>Fighter Slaves</white>!";
 
         @CustomKey("min-count")
@@ -272,6 +343,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 15;
+        @Exclude @Text
         public String message = "<boss> <gray>slams the ground. <red>Jump over the wave!";
 
         @CustomKey("windup-ticks")
@@ -297,6 +369,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 30;
+        @Exclude @Text
         public String message = "<boss> <gray>hardens its titanium shell. <red>Stop hitting it!";
 
         @CustomKey("duration-seconds")
@@ -330,6 +403,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 25;
+        @Exclude @Text
         public String message = "<boss> <gray>magnetizes! <red>Your armor pulls you in!";
 
         public double radius = 12;
@@ -352,6 +426,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 20;
+        @Exclude @Text
         public String message = "<boss> <gray>hurls its anchor at <white><player></white>!";
 
         @Comment("targets the top damager if they're this close, otherwise the farthest player in range")
@@ -387,6 +462,7 @@ public class BossesConfig extends OkaeriConfig {
         @CustomKey("health-percent")
         public double healthPercent = 30;
 
+        @Exclude @Text
         public String message = "<dark_red><bold>!</bold></dark_red> <boss> <red>SHATTERS! <gray>Destroy every <aqua>core fragment</aqua> before it reforms!";
 
         @CustomKey("break-ticks")
@@ -411,6 +487,7 @@ public class BossesConfig extends OkaeriConfig {
         public String glowColor = "#7FD4FF";
         @CustomKey("fragment-name-tag")
         @Comment("Placeholders: <health>, <max>, <percent>")
+        @Exclude @Text
         public String fragmentNameTag = "<aqua>Core Fragment <dark_gray>| <red>❤ <white><health><gray>/<max>";
 
         @CustomKey("duration-seconds")
@@ -430,12 +507,16 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("action-bar")
         @Comment("shown to nearby players during the phase. Placeholders: <left>, <total>, <time>. \"\" = off")
+        @Exclude @Text
         public String actionBar = "<aqua>Core fragments: <white><left></white>/<total> <dark_gray>| <gray>Reforms in <white><time>s";
 
         @CustomKey("fragment-destroyed")
+        @Exclude @Text
         public String fragmentDestroyed = "<yellow><player> <gray>shattered a core fragment! <white><left></white> left.";
         @CustomKey("all-destroyed")
+        @Exclude @Text
         public String allDestroyed = "<boss> <green>collapses, stunned! <gray>Hit it now!";
+        @Exclude @Text
         public String reformed = "<boss> <red>reforms and heals <white><heal>%</white>!";
 
         @CustomKey("iron-rain")
@@ -451,7 +532,7 @@ public class BossesConfig extends OkaeriConfig {
         @CustomKey("duration-seconds")
         public int durationSeconds = 8;
         @CustomKey("interval-ticks")
-        @Comment("how often a new anvil is aimed at every player in range")
+        @Comment("how often a new anvil is aimed at every player in range (not more than most-targets in config.yml)")
         public int intervalTicks = 20;
         public double radius = 24;
         @CustomKey("warning-ticks")
@@ -466,6 +547,7 @@ public class BossesConfig extends OkaeriConfig {
 
     public static class LootSpawners extends OkaeriConfig {
         public boolean enabled = true;
+        @Exclude @Text
         public String message = "<gray>Titanium spawners burst from the ground! <white>Mine them</white> <gray>if you dare...";
 
         @CustomKey("min-count")
@@ -500,6 +582,7 @@ public class BossesConfig extends OkaeriConfig {
     }
 
     public static class Enrage extends OkaeriConfig {
+        @Exclude @Text
         public String message = "<boss> <red>is enraged! <gray>It attacks faster.";
         @CustomKey("cooldown-percent")
         @Comment("ability cooldowns become this percent of normal (70 = 30% shorter)")
@@ -600,30 +683,12 @@ public class BossesConfig extends OkaeriConfig {
     }
 
     public static class Rewards extends OkaeriConfig {
-        @Comment("Replace these with your crate plugin's key commands.")
+        @Comment({"The only reward: bosses don't drop or give items themselves. Replace these with your crate plugin's commands.",
+                "%player% = the winner, %damage% = their damage. As many commands per place as you like, [] = none.",
+                "Boss items can be given too: boss giveitem %player% <item> [amount]"})
         public List<String> first = List.of("crate key give %player% boss 2");
         public List<String> second = List.of("crate key give %player% boss 1", "crate key give %player% prime 1");
         public List<String> third = List.of("crate key give %player% boss 1");
-
-        @CustomKey("item-chances")
-        @Comment({"Custom item drop chances (0.0 to 1.0) for 1st, 2nd and 3rd place, by item id.",
-                "Any item id from /boss giveitem works. Use 0 for never."})
-        public Map<String, List<Double>> itemChances = defaultChances();
-
-        private static Map<String, List<Double>> defaultChances() {
-            Map<String, List<Double>> chances = new LinkedHashMap<>();
-            chances.put("titans_heart", List.of(1.0, 0.25, 0.25));
-            chances.put("titanium_plating", List.of(0.5, 0.35, 0.2));
-            chances.put("titan_trophy", List.of(1.0, 0.0, 0.0));
-            chances.put("titanium_banner_hat", List.of(0.25, 0.1, 0.05));
-            chances.put("titan_summoning_core", List.of(0.05, 0.0, 0.0));
-            chances.put("titan_stand", List.of(0.15, 0.1, 0.05));
-            chances.put("titan_helmet", List.of(0.1, 0.05, 0.03));
-            chances.put("titan_chestplate", List.of(0.05, 0.03, 0.01));
-            chances.put("titan_leggings", List.of(0.08, 0.04, 0.02));
-            chances.put("titan_boots", List.of(0.08, 0.04, 0.02));
-            return chances;
-        }
 
         public List<String> forPlace(int index) {
             return switch (index) {
@@ -632,12 +697,6 @@ public class BossesConfig extends OkaeriConfig {
                 case 2 -> third;
                 default -> List.of();
             };
-        }
-
-        public static double chance(List<Double> chances, int index) {
-            if (chances == null || index < 0 || index >= chances.size()) return 0;
-            Double chance = chances.get(index);
-            return chance == null ? 0 : Math.clamp(chance, 0.0, 1.0);
         }
     }
 
@@ -665,17 +724,6 @@ public class BossesConfig extends OkaeriConfig {
 
         public Plating plating = new Plating();
 
-        @CustomKey("titan-trophy")
-        @Comment("Cosmetic head for the winners. Placeholders: <player>, <place>, <damage>, <date>")
-        public ItemSettings titanTrophy = new ItemSettings("PLAYER_HEAD",
-                "<gradient:#8e9aa6:#e8f4ff><bold>Titan Trophy</bold></gradient>",
-                List.of("<gray>Slayer: <yellow><player>",
-                        "<gray>Place: <white>#<place> <gray>with <white><damage></white> damage",
-                        "<gray>Date: <white><date>"));
-
-        @CustomKey("trophy-date-format")
-        public String trophyDateFormat = "yyyy-MM-dd";
-
         @CustomKey("titanium-scrap")
         @Comment("Dropped by Fighter Slaves. Used in the Titan crafting recipes.")
         public ItemSettings titaniumScrap = new ItemSettings("IRON_NUGGET",
@@ -685,17 +733,6 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("scrap-drop")
         public ScrapDrop scrapDrop = new ScrapDrop();
-
-        @CustomKey("titan-summoning-core")
-        @Comment("Right-click near a Titan spawn point to summon the Titan there.")
-        public ItemSettings titanSummoningCore = new ItemSettings("HEAVY_CORE",
-                "<gradient:#ff6b6b:#e8f4ff><bold>Titan Summoning Core</bold></gradient>",
-                List.of("<gray>Right-click within <white><distance></white> blocks",
-                        "<gray>of a Titan arena to awaken the Titan.",
-                        "",
-                        "<dark_gray>Single use."));
-
-        public Summoning summoning = new Summoning();
 
         @CustomKey("titanium-banner-hat")
         @Comment("Cosmetic banner you wear on your head.")
@@ -712,32 +749,15 @@ public class BossesConfig extends OkaeriConfig {
         public List<String> bannerPatterns = List.of("gradient:gray", "stripe_middle:white",
                 "border:black", "circle:light_blue", "flower:white");
 
-        @CustomKey("titan-stand")
-        @Comment("Place it and dress it in Titan armor to generate shards. Placeholder: <rate>")
-        public ItemSettings titanStand = new ItemSettings("ARMOR_STAND",
-                "<gradient:#8e9aa6:#e8f4ff><bold>Titan Reactor</bold></gradient>",
-                List.of("<gray>Generates <aqua><rate> shards</aqua><gray>/min on its own.",
-                        "<gray>Dress it in <white>Titan armor</white> for more.",
-                        "",
-                        "<dark_gray>Sneak + right-click to collect."));
-
-        @CustomKey("titan-helmet")
-        public ItemSettings titanHelmet = armor("IRON_HELMET", "Titan Helmet");
         @CustomKey("titan-chestplate")
-        public ItemSettings titanChestplate = armor("IRON_CHESTPLATE", "Titan Chestplate");
-        @CustomKey("titan-leggings")
-        public ItemSettings titanLeggings = armor("IRON_LEGGINGS", "Titan Leggings");
-        @CustomKey("titan-boots")
-        public ItemSettings titanBoots = armor("IRON_BOOTS", "Titan Boots");
+        @Comment("The Titan's piece of the armor. The others: helmet = Frost Warden, leggings = Blood Reaver, boots = Beastmaster.")
+        public ItemSettings titanChestplate = armor("IRON_CHESTPLATE", "<gradient:#8e9aa6:#e8f4ff>Titan Chestplate</gradient>");
+        @CustomKey("titan-chestplate-trim")
+        @Comment({"How it looks when worn, as pattern:material. \"\" = plain. Players with the resource pack also see a custom texture.",
+                "Patterns: https://minecraft.wiki/w/Armor_trim"})
+        public String titanChestplateTrim = "flow:diamond";
 
-        public Generator generator = new Generator();
         public Recipes recipes = new Recipes();
-
-        private static ItemSettings armor(String material, String name) {
-            return new ItemSettings(material, "<gradient:#8e9aa6:#e8f4ff>" + name + "</gradient>",
-                    List.of("<gray>Put it on a <white>Titan Reactor</white>:",
-                            "<dark_gray>• <aqua>+<rate> shards</aqua><gray>/min"));
-        }
     }
 
     public static class ScrapDrop extends OkaeriConfig {
@@ -755,77 +775,13 @@ public class BossesConfig extends OkaeriConfig {
         }
     }
 
-    public static class Summoning extends OkaeriConfig {
-        @CustomKey("max-distance")
-        @Comment("how close to a saved Titan spawn the player must be")
-        public double maxDistance = 48;
-        public String summoned = "<gradient:#ff6b6b:#e8f4ff><bold>TITAN</bold></gradient> <dark_gray>» <yellow><player> <gray>used a Summoning Core at <white><spawn></white>!";
-        @CustomKey("too-far")
-        public String tooFar = "<red>You must be within <white><distance></white> blocks of a Titan arena.";
-        @CustomKey("already-running")
-        public String alreadyRunning = "<red>The Titan is already awake.";
-        @CustomKey("unavailable")
-        public String unavailable = "<red>The Titan can't be summoned right now.";
-    }
-
-    public static class Generator extends OkaeriConfig {
-        @Comment("shards per minute for the stand and for each Titan armor piece on it")
-        @CustomKey("stand-rate")
-        public int standRate = 2;
-        @CustomKey("helmet-rate")
-        public int helmetRate = 3;
-        @CustomKey("chestplate-rate")
-        public int chestplateRate = 10;
-        @CustomKey("leggings-rate")
-        public int leggingsRate = 5;
-        @CustomKey("boots-rate")
-        public int bootsRate = 5;
-
-        @CustomKey("interval-seconds")
-        @Comment("how often shards are generated (rates are scaled to stay per minute)")
-        public int intervalSeconds = 60;
-
-        @CustomKey("pay-command")
-        @Comment("console command that gives shards. Placeholders: %player%, %amount%")
-        public String payCommand = "shards give %player% %amount%";
-
-        @CustomKey("auto-deposit")
-        @Comment({"true: pay the owner straight away while they're online (stored while offline).",
-                "false: shards pile up in the stand until the owner collects them."})
-        public boolean autoDeposit = false;
-
-        @CustomKey("max-stored")
-        @Comment("the reactor stops filling up at this many shards")
-        public int maxStored = 1500;
-
-        @CustomKey("custom-look")
-        @Comment({"true: it looks like a reactor. A 3D model for players with the resource pack, a simpler one made of blocks for everyone else.",
-                "false: a normal armor stand."})
-        public boolean customLook = true;
-
-        @CustomKey("name-tag")
-        @Comment("Placeholders: <owner>, <rate>, <stored>, <max>")
-        public String nameTag = "<gradient:#8e9aa6:#e8f4ff>Titan Reactor</gradient> <dark_gray>| <aqua><rate>/min <dark_gray>| <white><stored></white><gray>/<max>";
-
-        public String collected = "<gray>Collected <aqua><amount> shards</aqua> from your Titan Reactor.";
-        @CustomKey("nothing-stored")
-        public String nothingStored = "<gray>Your Titan Reactor has nothing to collect yet.";
-        @CustomKey("not-owner")
-        public String notOwner = "<red>This Titan Reactor belongs to <white><owner></white>.";
-        public String placed = "<gray>Titan Reactor placed. Dress it in <white>Titan armor</white> and <white>sneak + right-click</white> to collect shards.";
-    }
-
     public static class Recipes extends OkaeriConfig {
         @Comment("Crafting recipes. S = Titanium Scrap, H = Titan's Heart. Changes apply on /boss reload.")
         public boolean enabled = true;
         @CustomKey("titanium-plating")
         public boolean titaniumPlating = true;
-        @CustomKey("titan-stand")
-        public boolean titanStand = true;
-        @CustomKey("titan-armor")
-        public boolean titanArmor = true;
-        @CustomKey("titan-summoning-core")
-        public boolean titanSummoningCore = true;
+        @CustomKey("titan-chestplate")
+        public boolean titanChestplate = true;
         @CustomKey("titanium-banner-hat")
         public boolean titaniumBannerHat = true;
     }
@@ -844,8 +800,10 @@ public class BossesConfig extends OkaeriConfig {
         public String loreLine = "<gradient:#b8c6d1:#ffffff>✦ Titanium Plated</gradient> <dark_gray>(PvE)";
 
         @CustomKey("applied-message")
+        @Exclude @Text
         public String appliedMessage = "<gray>Your chestplate is now <white>Titanium Plated</white>.";
         @CustomKey("already-message")
+        @Exclude @Text
         public String alreadyMessage = "<red>That chestplate is already plated.";
     }
 
@@ -878,7 +836,7 @@ public class BossesConfig extends OkaeriConfig {
         public List<String> start = List.of(
                 "",
                 "<gray><bold>WORLD BOSS</bold> <boss> <gray>has risen at <white><spawn></white> <gray>(<white><x>, <y>, <z></white>)!",
-                "<gray>Deal the most damage to earn <yellow>Boss Keys</yellow> and a <white>Titan's Heart</white>.",
+                "<gray>Deal the most damage to earn <yellow>Boss Keys</yellow>.",
                 ""
         );
 
@@ -894,12 +852,6 @@ public class BossesConfig extends OkaeriConfig {
                 "<boss> <gray>grew bored and sank back into the earth. No rewards were given."
         );
 
-        @CustomKey("item-received")
-        @Comment("<item> = the item's name")
-        public String itemReceived = "<gray>You received <item><gray>!";
-
-        @CustomKey("cannot-place")
-        public String cannotPlace = "<red>Titan items can't be placed.";
 
         @Comment({"Broadcast when a boss starts rising, rising-delay-seconds before it spawns.",
                 "The click runs /boss join so players can teleport to the arena."})
@@ -936,11 +888,15 @@ public class BossesConfig extends OkaeriConfig {
     }
 
     public static class Visuals extends OkaeriConfig {
-        @Comment("false = particles and sounds only")
+        @Comment("false = only what players have to see, like where an attack is going to land")
         public boolean enabled = true;
 
+        @CustomKey("max-displays")
+        @Comment("Never more flying blocks and items than this at once. Lower it if the effects lag.")
+        public int maxDisplays = 260;
+
         @CustomKey("debris-percent")
-        @Comment("how many debris pieces fly out of impacts, in percent. Lower it if the effects lag.")
+        @Comment("how many pieces an effect is made of, in percent")
         public int debrisPercent = 100;
 
         @CustomKey("death-shatter")
@@ -948,21 +904,74 @@ public class BossesConfig extends OkaeriConfig {
         public boolean deathShatter = true;
     }
 
+    /** What the arena does by itself, see {@link net.playjfg.bosses.core.Arena}. */
+    public static class Arena extends OkaeriConfig {
+        @Comment("Now and then something happens near the boss: the ground shakes or cracks, blocks float up, frost or blood spreads...")
+        public boolean enabled = true;
+
+        @Comment("its steps leave marks on the ground")
+        public boolean steps = true;
+
+        @Comment("how far from the boss it happens, in blocks")
+        public double radius = 13;
+
+        @CustomKey("seconds-min")
+        @Comment("a random time between these two until the next one")
+        public int secondsMin = 3;
+        @CustomKey("seconds-max")
+        public int secondsMax = 6;
+    }
+
+    /** The sounds of a boss. The defaults are in sounds.txt, see {@link SoundList}. */
+    public static class Sounds extends OkaeriConfig {
+        @Comment("false = the boss and its minions make no sounds at all")
+        public boolean enabled = true;
+
+        @Comment({"1 = normal, 0.5 = half as loud.",
+                "Players can change it for themselves too: Options > Music & Sounds > Hostile Creatures."})
+        public double volume = 1;
+
+        @Comment("How far away players with the resource pack hear it, in blocks. Above 48 it's always at full volume.")
+        public double range = 48;
+
+        @CustomKey("with-pack")
+        @Comment({"What players with the resource pack hear, as sound or sound:volume:pitch.",
+                "All sounds of a list are played at the same time. With a fourth number, one comes that many ticks later. [] = nothing."})
+        public Map<String, List<String>> withPack = new LinkedHashMap<>();
+
+        @CustomKey("without-pack")
+        @Comment({"The same for everyone else, mixed from Minecraft's own sounds.",
+                "Sound ids: https://minecraft.wiki/w/Sounds.json (for example block.anvil.land)"})
+        public Map<String, List<String>> withoutPack = new LinkedHashMap<>();
+
+        public Sounds() {
+        }
+
+        private Sounds(String boss) {
+            withPack = SoundList.withPack(boss);
+            withoutPack = SoundList.withoutPack(boss);
+        }
+    }
+
     public static class Hud extends OkaeriConfig {
         @Comment("Each player sees their own bar.")
         @Comment("Placeholders: <boss>, <health>, <max>, <percent>, <left>, <x>, <y>, <z>, <damage>, <rank>")
+        @Exclude @Text
         public String bar = "<boss> <gray>| <red>❤ <health></red><gray>/<max> <gray>| <white><x>, <y>, <z> <gray>| <yellow>⚔ <damage>";
 
         @CustomKey("boss-name-tag")
         @Comment("Name above the boss. Same placeholders as the bar, minus <damage> and <rank>.")
+        @Exclude @Text
         public String bossNameTag = "<boss> <dark_gray>| <red>❤ <white><health><gray>/<max>";
 
         @CustomKey("slave-name-tag")
         @Comment("Name above each of the boss's minions. Placeholders: <health>, <max>, <percent>")
+        @Exclude @Text
         public String slaveNameTag = "<gray>Fighter Slave <dark_gray>| <red>❤ <white><health><gray>/<max>";
 
         @CustomKey("no-damage-text")
         @Comment("what <damage> and <rank> show before a player has hit the boss")
+        @Exclude @Text
         public String noDamageText = "0";
 
         public Scoreboard scoreboard = new Scoreboard();
@@ -970,11 +979,13 @@ public class BossesConfig extends OkaeriConfig {
 
     public static class Scoreboard extends OkaeriConfig {
         @Comment({"Shown through the TAB plugin while the boss is alive, only to players in the boss's world.",
-                "It overrides TAB's normal scoreboard and gives it back when the fight ends or the player leaves the world.",
-                "Uses TAB formatting (&-codes, &#RRGGBB) and PlaceholderAPI: %titan_health%, %titan_max%, %titan_percent%,",
-                "%titan_left%, %titan_x%, %titan_y%, %titan_z%, %titan_world%, %titan_damage%, %titan_rank%, %titan_spawn%"})
+                "It overrides TAB's normal scoreboard and gives it back when the fight ends or the player leaves the world."})
         public boolean enabled = true;
+        @Comment({"The TAB scoreboard. Uses TAB formatting (&-codes, &#RRGGBB) and PlaceholderAPI. %bosses_...% is whichever boss is up:",
+                "health, max, percent, left, x, y, z, world, spawn, damage, rank"})
+        @Exclude @Text
         public String title = "&#8e9aa6&lTITAN BOSS";
+        @Exclude @Text
         public List<String> lines = List.of(
                 "&7&m                    ",
                 "&fHealth: &c%titan_health%&7/%titan_max%",
@@ -1011,7 +1022,7 @@ public class BossesConfig extends OkaeriConfig {
 
         @Comment("Top 3 by damage. Commands run from console.")
         @Comment("%player% = the player's name, %damage% = how much damage they did.")
-        public Rewards rewards = wardenRewards();
+        public Rewards rewards = new Rewards();
 
         public WardenBody body = new WardenBody();
 
@@ -1019,7 +1030,6 @@ public class BossesConfig extends OkaeriConfig {
         public FrostbiteSettings frostbite = new FrostbiteSettings();
 
         @Comment("The boss picks a random ready ability, uses it, waits gap-seconds, then picks again.")
-        @Comment("message: sent to players near the boss when it starts. \"\" = none. <boss> works.")
         @Comment("stacks: how much Frostbite it adds.")
         public WardenAbilities abilities = new WardenAbilities();
 
@@ -1030,24 +1040,33 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("Either way it is enraged afterwards.")
         public AbsoluteZero absoluteZero = new AbsoluteZero();
 
-        @Comment("Custom items. Each is tagged jfg:item_id = <id> so other JFG plugins can read it.")
+        /** Saved in custom-items.yml, see {@link CustomItems}. */
+        @Exclude
         public WardenItems items = new WardenItems();
 
-        @Comment("Extra block/item display effects (crown, ice blocks, debris).")
+        @Comment("All effects are blocks and items that fly around for a moment. Nothing in the world is ever changed.")
         public Visuals visuals = new Visuals();
 
-        @Comment("Boss bar, name tags and scoreboard. PlaceholderAPI: %bosses_active%, %bosses_health% and so on")
-        @Comment("show whichever boss is up right now (same names as the %titan_...% ones).")
+        @Comment("What the place around the boss does by itself while the fight goes on.")
+        public Arena arena = new Arena();
+
+        @Comment("Every sound of the boss and its minions. Each has a name; abilities use the name of their section.")
+        public Sounds sounds = new Sounds("frost_warden");
+
+        @Comment("The texts of the boss bar, name tags and scoreboard are in messages.yml.")
         public Hud hud = wardenHud();
 
         @Comment("MiniMessage format. Set a message list to [] to turn it off.")
         @Comment("Placeholders: <boss>, <spawn>, <x>, <y>, <z>, <player>, <place>, <damage>")
+        @Exclude @Text
         public Messages messages = wardenMessages();
 
         @Override public @NotNull Schedule schedule() { return schedule; }
         @Override public @NotNull Boss boss() { return boss; }
         @Override public @NotNull Rewards rewards() { return rewards; }
         @Override public @NotNull Visuals visuals() { return visuals; }
+        @Override public @NotNull Arena arena() { return arena; }
+        @Override public @NotNull Sounds sounds() { return sounds; }
         @Override public @NotNull Hud hud() { return hud; }
         @Override public @NotNull Messages messages() { return messages; }
         @Override public @Nullable Map<String, SpawnPoint> spawns() { return spawns; }
@@ -1083,21 +1102,6 @@ public class BossesConfig extends OkaeriConfig {
             a.whiteout.enabled = now.whiteout.enabled;
             a.icePrison.enabled = now.icePrison.enabled;
             return true;
-        }
-
-        /**
-         * Adds death messages and item chances that are newer than the server's file, since the config
-         * library keeps a saved list as it is. To turn one off, set it to "" or 0 instead of deleting it.
-         *
-         * @return true if something was added
-         */
-        public boolean addMissingEntries() {
-            Map<String, String> deaths = withDefaults(wardenDeathMessages(), messages.deathMessages);
-            Map<String, List<Double>> chances = withDefaults(wardenChances(), rewards.itemChances);
-            boolean changed = !deaths.equals(messages.deathMessages) || !chances.equals(rewards.itemChances);
-            messages.deathMessages = deaths;
-            rewards.itemChances = chances;
-            return changed;
         }
     }
 
@@ -1147,9 +1151,10 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 8;
+        @Exclude @Text
         public String message = "<boss> <gray>calls up <aqua>Glacier Spikes</aqua>. <red>Get out of the circle!";
 
-        @Comment("marks every player this close to the boss")
+        @Comment("marks every player this close to the boss (not more than most-targets in config.yml)")
         public double range = 20;
         @Comment("size of each circle")
         public double radius = 2;
@@ -1166,6 +1171,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 10;
+        @Exclude @Text
         public String message = "<boss> <gray>charges with an <aqua>Ice Rush</aqua>!";
 
         @Comment("rushes at a random player this close")
@@ -1189,6 +1195,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = false;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 30;
+        @Exclude @Text
         public String message = "<boss> <gray>vanishes into a <white>Whiteout</white>. <red>Watch for footprints!";
 
         @CustomKey("duration-seconds")
@@ -1211,6 +1218,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 35;
+        @Exclude @Text
         public String message = "<boss> <gray>raises its <aqua>Frozen Guard</aqua>!";
 
         public int count = 6;
@@ -1237,8 +1245,10 @@ public class BossesConfig extends OkaeriConfig {
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 35;
         @Comment("<player> = who got trapped")
+        @Exclude @Text
         public String message = "<boss> <gray>locks <yellow><player></yellow> in an <aqua>Ice Prison</aqua>. <red>Break the ice!";
         @Comment("sent when teammates break it before it melts")
+        @Exclude @Text
         public String broken = "<yellow><player></yellow> <gray>was freed from the ice!";
 
         @Comment("The player with the most damage is trapped, if they're this close to the boss.")
@@ -1256,6 +1266,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean prisonerCanBreak = false;
         @CustomKey("name-tag")
         @Comment("Placeholders: <health>, <max>, <percent>")
+        @Exclude @Text
         public String nameTag = "<aqua>❄ Ice Prison <dark_gray>| <red>❤ <white><health><gray>/<max>";
     }
 
@@ -1263,6 +1274,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 12;
+        @Exclude @Text
         public String message = "<boss> <gray>breathes in... <red>Get out of the way!";
 
         @CustomKey("windup-ticks")
@@ -1286,6 +1298,7 @@ public class BossesConfig extends OkaeriConfig {
         @CustomKey("health-percent")
         public double healthPercent = 25;
 
+        @Exclude @Text
         public String message = "<dark_aqua><bold>!</bold></dark_aqua> <boss> <aqua>unleashes ABSOLUTE ZERO! <gray>Keep the <gold>braziers</gold> burning!";
 
         @CustomKey("duration-seconds")
@@ -1322,8 +1335,10 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("brazier-tag")
         @Comment("Text above a burning brazier. Placeholder: <time>")
+        @Exclude @Text
         public String brazierTag = "<gold>♨ <white><time>s</white><newline><gray>Right-click with an <gold>Ember</gold> or <white>coal</white>";
         @CustomKey("brazier-out-tag")
+        @Exclude @Text
         public String brazierOutTag = "<dark_gray>Burnt out";
 
         @CustomKey("guard-wave-seconds")
@@ -1342,11 +1357,15 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("action-bar")
         @Comment("shown to nearby players, after their Frostbite if they have any. Placeholders: <time>, <lit>, <total>. \"\" = off")
+        @Exclude @Text
         public String actionBar = "<aqua>Absolute Zero <white><time>s</white> <dark_gray>| <gold>♨ <white><lit></white><gray>/<total>";
         @CustomKey("brazier-out")
         @Comment("Placeholder: <lit> = how many still burn")
+        @Exclude @Text
         public String brazierOut = "<red>A brazier has gone out! <gray><white><lit></white> still burning.";
+        @Exclude @Text
         public String survived = "<boss><gray>'s ice <green>shatters! <gray>It's stunned, hit it now!";
+        @Exclude @Text
         public String failed = "<red>The last fire dies. <boss> <gray>heals <white><heal>%</white> and the cold takes everyone!";
 
         public Enrage enrage = new Enrage();
@@ -1380,7 +1399,7 @@ public class BossesConfig extends OkaeriConfig {
                 "<gradient:#5fb8ff:#e6fbff><bold>Frozen Core</bold></gradient>",
                 List.of("<gray>The Frost Warden's heart. It never thaws.",
                         "<gray>Used to upgrade <white>power tools<gray>",
-                        "<gray>and to craft a <aqua>Coolant Cell</aqua>.",
+                        "<gray>and to craft the <aqua>Frost Warden Helmet</aqua>.",
                         "",
                         "<dark_gray>Cannot be crafted."));
 
@@ -1394,27 +1413,12 @@ public class BossesConfig extends OkaeriConfig {
 
         public Lantern lantern = new Lantern();
 
-        @CustomKey("coolant-cell")
-        @Comment("Right-click a Titan Reactor with it. One per stand. It drops again when the stand is broken.")
-        public ItemSettings coolantCell = looksLike("minecraft:blue_ice", "PRISMARINE_CRYSTALS",
-                "<gradient:#5fb8ff:#e6fbff><bold>Coolant Cell</bold></gradient>",
-                List.of("<gray>Right-click your <white>Titan Reactor</white> to cool it:",
-                        "<dark_gray>• <aqua>+<bonus>%</aqua> <gray>shards per minute",
-                        "",
-                        "<dark_gray>One per stand."));
-
-        public Coolant coolant = new Coolant();
-
-        @CustomKey("warden-trophy")
-        @Comment("Cosmetic head for the winners. Placeholders: <player>, <place>, <damage>, <date>")
-        public ItemSettings wardenTrophy = new ItemSettings("PLAYER_HEAD",
-                "<gradient:#5fb8ff:#e6fbff><bold>Frost Warden Trophy</bold></gradient>",
-                List.of("<gray>Slayer: <yellow><player>",
-                        "<gray>Place: <white>#<place> <gray>with <white><damage></white> damage",
-                        "<gray>Date: <white><date>"));
-
-        @CustomKey("trophy-date-format")
-        public String trophyDateFormat = "yyyy-MM-dd";
+        @CustomKey("warden-helmet")
+        @Comment("The Frost Warden's piece of the armor for the Shards Reactor (shards-reactor.yml). Placeholder: <rate>")
+        public ItemSettings wardenHelmet = armor("IRON_HELMET", "<gradient:#5fb8ff:#e6fbff>Frost Warden Helmet</gradient>");
+        @CustomKey("warden-helmet-trim")
+        @Comment("How it looks when worn, as pattern:material. \"\" = plain.")
+        public String wardenHelmetTrim = "ward:lapis";
 
         public WardenRecipes recipes = new WardenRecipes();
     }
@@ -1428,26 +1432,14 @@ public class BossesConfig extends OkaeriConfig {
         public boolean powderSnowImmunity = true;
     }
 
-    public static class Coolant extends OkaeriConfig {
-        @CustomKey("bonus-percent")
-        @Comment("extra shards per minute on the stand it's in, rounded to whole shards (25 becomes 30)")
-        public double bonusPercent = 20;
-
-        @CustomKey("name-tag-suffix")
-        @Comment("added to the name of a cooled stand")
-        public String nameTagSuffix = " <aqua>❄";
-        public String installed = "<gray>Your Titan Reactor is now cooled: <aqua>+<bonus>% shards</aqua>.";
-        @CustomKey("already-installed")
-        public String alreadyInstalled = "<red>That Titan Reactor already has a Coolant Cell.";
-    }
 
     public static class WardenRecipes extends OkaeriConfig {
-        @Comment("Crafting recipes, made from Frost Shards. The Coolant Cell also needs a Frozen Core. Changes apply on /boss reload.")
+        @Comment("Crafting recipes, made from Frost Shards. The helmet also needs a Frozen Core. Changes apply on /boss reload.")
         public boolean enabled = true;
         @CustomKey("frost-lantern")
         public boolean frostLantern = true;
-        @CustomKey("coolant-cell")
-        public boolean coolantCell = true;
+        @CustomKey("warden-helmet")
+        public boolean wardenHelmet = true;
     }
 
     public static class FrostbiteSettings extends OkaeriConfig {
@@ -1489,13 +1481,16 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("action-bar")
         @Comment("Placeholders: <stacks>, <max>")
+        @Exclude @Text
         public String actionBar = "<aqua>❄ Frostbite <white><stacks></white><gray>/<max>";
 
         @CustomKey("warming-text")
         @Comment("shown instead while near heat")
+        @Exclude @Text
         public String warmingText = "<aqua>❄ Frostbite <white><stacks></white><gray>/<max> <gold>♨ Warming up";
 
         @CustomKey("frozen-text")
+        @Exclude @Text
         public String frozenText = "<aqua><bold>❄ FROZEN ❄</bold>";
     }
 
@@ -1509,32 +1504,10 @@ public class BossesConfig extends OkaeriConfig {
         Boss boss = new Boss();
         boss.name = "<gradient:#5fb8ff:#e6fbff><bold>Frost Warden</bold></gradient>";
         boss.health = 6000;
-        boss.hitSounds = List.of("entity.stray.hurt:1.2:0.6", "block.glass.hit:1.0:0.8", "block.glass.break:0.3:1.5");
-        boss.critSounds = List.of("entity.player.attack.crit:1.0:0.8", "block.amethyst_cluster.break:0.9:1.2");
         boss.scale = 2.5;
         boss.attackDamage = 18;
         boss.movementSpeed = 0.27;
         return boss;
-    }
-
-    private static Rewards wardenRewards() {
-        Rewards rewards = new Rewards();
-        rewards.itemChances = wardenChances();
-        return rewards;
-    }
-
-    private static Map<String, List<Double>> wardenChances() {
-        Map<String, List<Double>> chances = new LinkedHashMap<>();
-        chances.put("frozen_core", List.of(1.0, 0.25, 0.25));
-        chances.put("warden_trophy", List.of(1.0, 0.0, 0.0));
-        chances.put("frost_lantern", List.of(0.25, 0.1, 0.05));
-        return chances;
-    }
-
-    /** Default entries the saved map doesn't have yet, plus everything it does have. */
-    private static <V> Map<String, V> withDefaults(Map<String, V> defaults, @Nullable Map<String, V> saved) {
-        if (saved != null) defaults.putAll(saved);
-        return defaults;
     }
 
     private static Hud wardenHud() {
@@ -1550,7 +1523,7 @@ public class BossesConfig extends OkaeriConfig {
         messages.start = List.of(
                 "",
                 "<gray><bold>WORLD BOSS</bold> <boss> <gray>has risen at <white><spawn></white> <gray>(<white><x>, <y>, <z></white>)!",
-                "<gray>Stay near <gold>fire</gold> to shake off <aqua>Frostbite</aqua>. Top damage earns <yellow>Boss Keys</yellow> and a <aqua>Frozen Core</aqua>.",
+                "<gray>Stay near <gold>fire</gold> to shake off <aqua>Frostbite</aqua>. Top damage earns <yellow>Boss Keys</yellow>.",
                 "");
         messages.killed = List.of("", "<boss> <gray>has been shattered!");
         messages.escaped = List.of("<boss> <gray>faded into the blizzard. No rewards were given.");
@@ -1594,7 +1567,7 @@ public class BossesConfig extends OkaeriConfig {
 
         @Comment("Top 3 by damage. Commands run from console.")
         @Comment("%player% = the player's name, %damage% = how much damage they did.")
-        public Rewards rewards = reaverRewards();
+        public Rewards rewards = new Rewards();
 
         public ReaverBody body = new ReaverBody();
 
@@ -1602,7 +1575,6 @@ public class BossesConfig extends OkaeriConfig {
         public FrenzySettings frenzy = new FrenzySettings();
 
         @Comment("The boss picks a random ready ability, uses it, waits gap-seconds, then picks again.")
-        @Comment("message: sent to players near the boss when it starts. \"\" = none. <boss> works.")
         @Comment("Damage is without Frenzy. Every attack that lands adds a stack; hitting several players at once counts as one.")
         public ReaverAbilities abilities = new ReaverAbilities();
 
@@ -1613,24 +1585,33 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("Either way he is enraged afterwards, and missing only costs him half his Frenzy from then on.")
         public BloodMoon bloodMoon = new BloodMoon();
 
-        @Comment("Custom items. Each is tagged jfg:item_id = <id> so other JFG plugins can read it.")
+        /** Saved in custom-items.yml, see {@link CustomItems}. */
+        @Exclude
         public ReaverItems items = new ReaverItems();
 
-        @Comment("Extra block/item display effects (debris).")
+        @Comment("All effects are blocks and items that fly around for a moment. Nothing in the world is ever changed.")
         public Visuals visuals = new Visuals();
 
-        @Comment("Boss bar, name tags and scoreboard. <frenzy> works in the bar and the name tag.")
-        @Comment("PlaceholderAPI: %bosses_health%, %bosses_frenzy% and so on, while he is up.")
+        @Comment("What the place around the boss does by itself while the fight goes on.")
+        public Arena arena = new Arena();
+
+        @Comment("Every sound of the boss and its minions. Each has a name; abilities use the name of their section.")
+        public Sounds sounds = new Sounds("blood_reaver");
+
+        @Comment("The texts of the boss bar, name tags and scoreboard are in messages.yml. <frenzy> works in the bar and the name tag.")
         public Hud hud = reaverHud();
 
         @Comment("MiniMessage format. Set a message list to [] to turn it off.")
         @Comment("Placeholders: <boss>, <spawn>, <x>, <y>, <z>, <player>, <place>, <damage>")
+        @Exclude @Text
         public Messages messages = reaverMessages();
 
         @Override public @NotNull Schedule schedule() { return schedule; }
         @Override public @NotNull Boss boss() { return boss; }
         @Override public @NotNull Rewards rewards() { return rewards; }
         @Override public @NotNull Visuals visuals() { return visuals; }
+        @Override public @NotNull Arena arena() { return arena; }
+        @Override public @NotNull Sounds sounds() { return sounds; }
         @Override public @NotNull Hud hud() { return hud; }
         @Override public @NotNull Messages messages() { return messages; }
         @Override public @Nullable Map<String, SpawnPoint> spawns() { return spawns; }
@@ -1639,25 +1620,15 @@ public class BossesConfig extends OkaeriConfig {
         @Override public int gapSeconds() { return abilities.gapSeconds; }
         @Override public double ultimateHealthPercent() { return bloodMoon.healthPercent; }
         @Override public double minionTargetRange() { return abilities.bloodThralls.targetRange; }
-
-        /** Same as the Frost Warden's: adds map entries that are newer than the server's file. */
-        public boolean addMissingEntries() {
-            Map<String, String> deaths = withDefaults(reaverDeathMessages(), messages.deathMessages);
-            Map<String, List<Double>> chances = withDefaults(reaverChances(), rewards.itemChances);
-            boolean changed = !deaths.equals(messages.deathMessages) || !chances.equals(rewards.itemChances);
-            messages.deathMessages = deaths;
-            rewards.itemChances = chances;
-            return changed;
-        }
     }
 
     public static class ReaverBody extends OkaeriConfig {
         @Comment("What he holds in both hands. Only for looks: his damage is boss.attack-damage. \"\" = nothing.")
         public String weapon = "NETHERITE_AXE";
 
-        @CustomKey("axe-particles")
-        @Comment("red particles around the axes that get thicker and brighter with Frenzy")
-        public boolean axeParticles = true;
+        @CustomKey("dripping-axes")
+        @Comment("blood drips from his axes, more of it with every Frenzy stack")
+        public boolean drippingAxes = true;
     }
 
     public static class FrenzySettings extends OkaeriConfig {
@@ -1688,6 +1659,7 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("full-message")
         @Comment("sent to players near him when he reaches max stacks. \"\" = none. <boss> works.")
+        @Exclude @Text
         public String fullMessage = "<boss> <gray>is in a <red><bold>full Frenzy</bold></red>! Dodge his hits to calm him.";
     }
 
@@ -1716,6 +1688,7 @@ public class BossesConfig extends OkaeriConfig {
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 9;
         @Comment("<player> = who he jumps at")
+        @Exclude @Text
         public String message = "<boss> <gray>leaps at <yellow><player></yellow>!";
 
         @Comment("jumps at the farthest player within this many blocks")
@@ -1738,6 +1711,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 14;
+        @Exclude @Text
         public String message = "<boss> <gray>spins into a <red>Whirlwind</red>. <red>Back off!";
 
         @Comment("only used when a player is this close")
@@ -1755,6 +1729,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 11;
+        @Exclude @Text
         public String message = "<boss> <gray>hurls his <red>axes</red>! They come back.";
 
         @Comment("how far the axes fly. They turn around early at a wall.")
@@ -1773,6 +1748,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 12;
+        @Exclude @Text
         public String message = "<boss> <gray>starts a <red>Butcher's Combo</red>. <red>Sidestep the last swing!";
 
         @Comment("rushes at a random player this close")
@@ -1801,6 +1777,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 35;
+        @Exclude @Text
         public String message = "<boss> <gray>calls his <red>Blood Thralls</red>!";
 
         public int count = 4;
@@ -1827,6 +1804,7 @@ public class BossesConfig extends OkaeriConfig {
         @CustomKey("health-percent")
         public double healthPercent = 30;
 
+        @Exclude @Text
         public String message = "<dark_red><bold>!</bold></dark_red> <boss> <red>calls the BLOOD MOON! <gray>Bring him down before it sets!";
 
         @CustomKey("duration-seconds")
@@ -1853,6 +1831,7 @@ public class BossesConfig extends OkaeriConfig {
         public double moonSize = 6;
 
         @Comment("Second boss bar with the damage goal. Placeholders: <dealt>, <goal>, <time>")
+        @Exclude @Text
         public String bar = "<red>☽ Blood Moon <gray>| <white><dealt></white>/<goal> damage <gray>| <white><time>s";
 
         @CustomKey("stun-seconds")
@@ -1865,7 +1844,9 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("if they don't, he heals this percent of his max health")
         public double healPercent = 10;
 
+        @Exclude @Text
         public String reached = "<boss> <green>collapses! <gray>Hit him now!";
+        @Exclude @Text
         public String failed = "<red>The Blood Moon sets. <boss> <gray>heals <white><heal>%</white>!";
 
         public Enrage enrage = new Enrage();
@@ -1902,16 +1883,12 @@ public class BossesConfig extends OkaeriConfig {
 
         public Whetstone whetstone = new Whetstone();
 
-        @CustomKey("reaver-trophy")
-        @Comment("Cosmetic head for the winners. Placeholders: <player>, <place>, <damage>, <date>")
-        public ItemSettings reaverTrophy = new ItemSettings("PLAYER_HEAD",
-                "<gradient:#8b0000:#ff3b3b><bold>Blood Reaver Trophy</bold></gradient>",
-                List.of("<gray>Slayer: <yellow><player>",
-                        "<gray>Place: <white>#<place> <gray>with <white><damage></white> damage",
-                        "<gray>Date: <white><date>"));
-
-        @CustomKey("trophy-date-format")
-        public String trophyDateFormat = "yyyy-MM-dd";
+        @CustomKey("reaver-leggings")
+        @Comment("The Blood Reaver's piece of the armor for the Shards Reactor (shards-reactor.yml). Placeholder: <rate>")
+        public ItemSettings reaverLeggings = armor("IRON_LEGGINGS", "<gradient:#8b0000:#ff3b3b>Blood Reaver Leggings</gradient>");
+        @CustomKey("reaver-leggings-trim")
+        @Comment("How it looks when worn, as pattern:material. \"\" = plain.")
+        public String reaverLeggingsTrim = "snout:redstone";
 
         public ReaverRecipes recipes = new ReaverRecipes();
     }
@@ -1926,27 +1903,24 @@ public class BossesConfig extends OkaeriConfig {
         public String loreLine = "<gradient:#8b0000:#ff3b3b>✦ Reaver Sharpened</gradient> <dark_gray>(boss minions)";
 
         @CustomKey("applied-message")
+        @Exclude @Text
         public String appliedMessage = "<gray>Your weapon is now <red>Reaver Sharpened</red>.";
         @CustomKey("already-message")
+        @Exclude @Text
         public String alreadyMessage = "<red>That weapon is already sharpened.";
     }
 
     public static class ReaverRecipes extends OkaeriConfig {
-        @Comment("Crafting recipe: a Bloodstone surrounded by Blood Shards. Changes apply on /boss reload.")
+        @Comment("Crafting recipes from Blood Shards and a Bloodstone. Changes apply on /boss reload.")
         public boolean enabled = true;
         @CustomKey("reavers-whetstone")
         public boolean reaversWhetstone = true;
-    }
-
-    private static Map<String, List<Double>> reaverChances() {
-        Map<String, List<Double>> chances = new LinkedHashMap<>();
-        chances.put("bloodstone", List.of(1.0, 0.25, 0.25));
-        chances.put("reaver_trophy", List.of(1.0, 0.0, 0.0));
-        return chances;
+        @CustomKey("reaver-leggings")
+        public boolean reaverLeggings = true;
     }
 
     /** An item that only looks like another one, so it can't be placed or used as it. */
-    private static ItemSettings looksLike(String model, String material, String name, List<String> lore) {
+    static ItemSettings looksLike(String model, String material, String name, List<String> lore) {
         ItemSettings settings = new ItemSettings(material, name, lore);
         settings.itemModel = model;
         return settings;
@@ -1962,18 +1936,10 @@ public class BossesConfig extends OkaeriConfig {
         Boss boss = new Boss();
         boss.name = "<gradient:#8b0000:#ff3b3b><bold>Blood Reaver</bold></gradient>";
         boss.health = 6500;
-        boss.hitSounds = List.of("entity.zombified_piglin.hurt:1.2:0.6", "entity.player.attack.strong:0.8:0.7");
-        boss.critSounds = List.of("entity.player.attack.crit:1.0:0.8", "entity.piglin_brute.hurt:0.8:0.7");
         boss.scale = 2.3;
         boss.attackDamage = 16;
         boss.movementSpeed = 0.25;
         return boss;
-    }
-
-    private static Rewards reaverRewards() {
-        Rewards rewards = new Rewards();
-        rewards.itemChances = reaverChances();
-        return rewards;
     }
 
     private static Hud reaverHud() {
@@ -1992,7 +1958,7 @@ public class BossesConfig extends OkaeriConfig {
         messages.start = List.of(
                 "",
                 "<gray><bold>WORLD BOSS</bold> <boss> <gray>has risen at <white><spawn></white> <gray>(<white><x>, <y>, <z></white>)!",
-                "<gray>Every hit he lands feeds his <red>Frenzy</red>, so <white>dodge</white>. Top damage earns <yellow>Boss Keys</yellow> and a <red>Bloodstone</red>.",
+                "<gray>Every hit he lands feeds his <red>Frenzy</red>, so <white>dodge</white>. Top damage earns <yellow>Boss Keys</yellow>.",
                 "");
         messages.killed = List.of("", "<boss> <gray>has bled out!");
         messages.escaped = List.of("<boss> <gray>lost interest and walked away. No rewards were given.");
@@ -2039,7 +2005,7 @@ public class BossesConfig extends OkaeriConfig {
 
         @Comment("Top 3 by damage to the rider and the beast together. Commands run from console.")
         @Comment("%player% = the player's name, %damage% = how much damage they did.")
-        public Rewards rewards = beastmasterRewards();
+        public Rewards rewards = new Rewards();
 
         public BeastmasterBody body = new BeastmasterBody();
 
@@ -2048,7 +2014,6 @@ public class BossesConfig extends OkaeriConfig {
         public FirstKill firstKill = new FirstKill();
 
         @Comment("The boss picks a random ready ability, uses it, waits gap-seconds, then picks again.")
-        @Comment("message: sent to players near the boss when it starts. \"\" = none. <boss> works.")
         @Comment("Together: trample, roar, bolt-volley, wolf-pack. Rider alone: wolf-pack, spear-rush. Beast alone: roar, rampage.")
         public BeastmasterAbilities abilities = new BeastmasterAbilities();
 
@@ -2058,13 +2023,20 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("Either way they are enraged afterwards.")
         public Stampede stampede = new Stampede();
 
-        @Comment("Custom items. Each is tagged jfg:item_id = <id> so other JFG plugins can read it.")
+        /** Saved in custom-items.yml, see {@link CustomItems}. */
+        @Exclude
         public BeastmasterItems items = new BeastmasterItems();
 
-        @Comment("Extra block/item display effects (debris).")
+        @Comment("All effects are blocks and items that fly around for a moment. Nothing in the world is ever changed.")
         public Visuals visuals = new Visuals();
 
-        @Comment("Boss bars, name tags and scoreboard. The rider and the beast each get their own bar and name tag:")
+        @Comment("What the place around the boss does by itself while the fight goes on.")
+        public Arena arena = new Arena();
+
+        @Comment("Every sound of the boss and its minions. Each has a name; abilities use the name of their section.")
+        public Sounds sounds = new Sounds("beastmaster");
+
+        @Comment("The texts of the boss bars, name tags and scoreboard are in messages.yml. The rider and the beast each get their own bar and name tag:")
         @Comment("in those, <boss>, <health>, <max> and <percent> are the rider's or the beast's own.")
         @Comment("Everywhere: <rider_health>, <rider_max>, <beast_health>, <beast_max>.")
         @Comment("PlaceholderAPI, while he is up: %bosses_rider_health%, %bosses_beast_health% and so on. %bosses_health% is both together.")
@@ -2073,6 +2045,7 @@ public class BossesConfig extends OkaeriConfig {
 
         @Comment("MiniMessage format. Set a message list to [] to turn it off.")
         @Comment("Placeholders: <boss>, <spawn>, <x>, <y>, <z>, <player>, <place>, <damage>")
+        @Exclude @Text
         public Messages messages = beastmasterMessages();
 
         @Override public @NotNull Schedule schedule() { return schedule; }
@@ -2080,6 +2053,8 @@ public class BossesConfig extends OkaeriConfig {
         @Override public @NotNull Mount mount() { return beast; }
         @Override public @NotNull Rewards rewards() { return rewards; }
         @Override public @NotNull Visuals visuals() { return visuals; }
+        @Override public @NotNull Arena arena() { return arena; }
+        @Override public @NotNull Sounds sounds() { return sounds; }
         @Override public @NotNull Hud hud() { return hud; }
         @Override public @NotNull Messages messages() { return messages; }
         @Override public @Nullable Map<String, SpawnPoint> spawns() { return spawns; }
@@ -2088,16 +2063,6 @@ public class BossesConfig extends OkaeriConfig {
         @Override public int gapSeconds() { return abilities.gapSeconds; }
         @Override public double ultimateHealthPercent() { return stampede.healthPercent; }
         @Override public double minionTargetRange() { return abilities.wolfPack.targetRange; }
-
-        /** Same as the Frost Warden's: adds map entries that are newer than the server's file. */
-        public boolean addMissingEntries() {
-            Map<String, String> deaths = withDefaults(beastmasterDeathMessages(), messages.deathMessages);
-            Map<String, List<Double>> chances = withDefaults(beastmasterChances(), rewards.itemChances);
-            boolean changed = !deaths.equals(messages.deathMessages) || !chances.equals(rewards.itemChances);
-            messages.deathMessages = deaths;
-            rewards.itemChances = chances;
-            return changed;
-        }
     }
 
     /** A second boss that the first one rides. */
@@ -2106,10 +2071,6 @@ public class BossesConfig extends OkaeriConfig {
         public String name = "<gradient:#6b4a2b:#d9a066><bold>War Beast</bold></gradient>";
 
         public double health = 4000;
-
-        @CustomKey("hit-sounds")
-        @Comment("same format as boss.hit-sounds")
-        public List<String> hitSounds = List.of("entity.ravager.hurt:1.2:0.7", "entity.player.attack.strong:0.8:0.6");
 
         @Comment("1.0 is a normal ravager.")
         public double scale = 1.5;
@@ -2154,9 +2115,11 @@ public class BossesConfig extends OkaeriConfig {
 
         @CustomKey("beast-died-message")
         @Comment("sent to players near the fight. \"\" = none. <boss> = the rider, <beast> = the beast's name.")
+        @Exclude @Text
         public String beastDiedMessage = "<beast> <gray>is dead! <boss> <gray>draws his <white>spear</white> and comes for you.";
 
         @CustomKey("rider-died-message")
+        @Exclude @Text
         public String riderDiedMessage = "<boss> <gray>is dead! <beast> <gray>goes <red><bold>Rabid</bold></red>.";
     }
 
@@ -2184,6 +2147,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 10;
+        @Exclude @Text
         public String message = "<boss><gray>'s beast is about to <red>Trample</red>. <red>Leave the lane!";
 
         @Comment("charges at a random player this close")
@@ -2205,6 +2169,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 14;
+        @Exclude @Text
         public String message = "";
 
         public double radius = 7;
@@ -2221,6 +2186,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 8;
+        @Exclude @Text
         public String message = "";
 
         @Comment("aims at a random player this close")
@@ -2246,6 +2212,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 35;
+        @Exclude @Text
         public String message = "<boss> <gray>whistles for his <white>Wolf Pack</white>!";
 
         public int count = 5;
@@ -2269,6 +2236,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 8;
+        @Exclude @Text
         public String message = "<boss> <gray>starts a <white>Spear Rush</white>!";
 
         @Comment("lunges at a random player this close")
@@ -2291,6 +2259,7 @@ public class BossesConfig extends OkaeriConfig {
         public boolean enabled = true;
         @CustomKey("cooldown-seconds")
         public int cooldownSeconds = 12;
+        @Exclude @Text
         public String message = "<red>The beast goes on a <bold>Rampage</bold>. Keep moving!";
 
         @Comment("goes for players this close, a new one each charge")
@@ -2315,6 +2284,7 @@ public class BossesConfig extends OkaeriConfig {
         public double healthPercent = 40;
 
         @Comment("<needed> = golden-hits")
+        @Exclude @Text
         public String message = "<dark_red><bold>!</bold></dark_red> <red>A ghost STAMPEDE! <gray>Stand on the <green>green line</green> and hit <gold><needed> golden ravagers</gold>!";
 
         @CustomKey("duration-seconds")
@@ -2350,8 +2320,10 @@ public class BossesConfig extends OkaeriConfig {
         public int goldenHits = 3;
         @CustomKey("golden-hit-message")
         @Comment("Placeholders: <hits>, <needed>")
+        @Exclude @Text
         public String goldenHit = "<gold>A golden ravager falls! <gray><white><hits></white>/<needed>";
         @Comment("Extra boss bar. Placeholders: <hits>, <needed>, <time>")
+        @Exclude @Text
         public String bar = "<gold>Stampede <gray>| <white><hits></white>/<needed> golden ravagers <gray>| <white><time>s";
 
         @CustomKey("stun-seconds")
@@ -2364,7 +2336,9 @@ public class BossesConfig extends OkaeriConfig {
         @Comment("if they don't, each one still alive heals this percent of its max health")
         public double healPercent = 10;
 
+        @Exclude @Text
         public String reached = "<green>The stampede breaks! <gray>They are <white>stunned</white>, attack now!";
+        @Exclude @Text
         public String failed = "<red>The stampede is over. <gray>Whoever is left heals <white><heal>%</white>!";
 
         public Enrage enrage = beastmasterEnrage();
@@ -2413,16 +2387,12 @@ public class BossesConfig extends OkaeriConfig {
 
         public Whistle whistle = new Whistle();
 
-        @CustomKey("beastmaster-trophy")
-        @Comment("Cosmetic head for the winners. Placeholders: <player>, <place>, <damage>, <date>")
-        public ItemSettings beastmasterTrophy = new ItemSettings("PLAYER_HEAD",
-                "<gradient:#3f7d3a:#b6e36b><bold>Beastmaster Trophy</bold></gradient>",
-                List.of("<gray>Slayer: <yellow><player>",
-                        "<gray>Place: <white>#<place> <gray>with <white><damage></white> damage",
-                        "<gray>Date: <white><date>"));
-
-        @CustomKey("trophy-date-format")
-        public String trophyDateFormat = "yyyy-MM-dd";
+        @CustomKey("beastmaster-boots")
+        @Comment("The Beastmaster's piece of the armor for the Shards Reactor (shards-reactor.yml). Placeholder: <rate>")
+        public ItemSettings beastmasterBoots = armor("IRON_BOOTS", "<gradient:#6b4a2b:#d9a066>Beastmaster Boots</gradient>");
+        @CustomKey("beastmaster-boots-trim")
+        @Comment("How it looks when worn, as pattern:material. \"\" = plain.")
+        public String beastmasterBootsTrim = "dune:resin";
 
         public BeastmasterRecipes recipes = new BeastmasterRecipes();
     }
@@ -2438,6 +2408,7 @@ public class BossesConfig extends OkaeriConfig {
         public double scale = 0.3;
         @CustomKey("pet-name")
         @Comment("shown when looking at it. \"\" = none. Placeholder: <player>")
+        @Exclude @Text
         public String petName = "<#d9a066><player>'s Little Beast";
         @CustomKey("follow-distance")
         @Comment("it walks up to you when it's farther away than this")
@@ -2463,6 +2434,8 @@ public class BossesConfig extends OkaeriConfig {
         @CustomKey("beast-whistle")
         @Comment("a Goat Horn with a Beast Heart above it, surrounded by Thick Hide")
         public boolean beastWhistle = true;
+        @CustomKey("beastmaster-boots")
+        public boolean beastmasterBoots = true;
     }
 
     private static Enrage beastmasterEnrage() {
@@ -2481,26 +2454,10 @@ public class BossesConfig extends OkaeriConfig {
         Boss boss = new Boss();
         boss.name = "<gradient:#3f7d3a:#b6e36b><bold>Beastmaster</bold></gradient>";
         boss.health = 4000;
-        boss.hitSounds = List.of("entity.pillager.hurt:1.2:0.7", "entity.player.attack.strong:0.8:0.8");
-        boss.critSounds = List.of("entity.player.attack.crit:1.0:0.8");
         boss.scale = 1.6;
         boss.attackDamage = 16;
         boss.movementSpeed = 0.28;
         return boss;
-    }
-
-    private static Rewards beastmasterRewards() {
-        Rewards rewards = new Rewards();
-        rewards.itemChances = beastmasterChances();
-        return rewards;
-    }
-
-    private static Map<String, List<Double>> beastmasterChances() {
-        Map<String, List<Double>> chances = new LinkedHashMap<>();
-        chances.put("beast_heart", List.of(1.0, 0.25, 0.25));
-        chances.put("beastmaster_trophy", List.of(1.0, 0.0, 0.0));
-        chances.put("beast_whistle", List.of(0.1, 0.05, 0.03));
-        return chances;
     }
 
     private static Hud beastmasterHud() {
@@ -2520,7 +2477,7 @@ public class BossesConfig extends OkaeriConfig {
         messages.start = List.of(
                 "",
                 "<gray><bold>WORLD BOSS</bold> <boss> <gray>has risen at <white><spawn></white> <gray>(<white><x>, <y>, <z></white>)!",
-                "<gray>He rides a <#d9a066>giant ravager</#d9a066>, and <white>both</white> must die. Top damage earns <yellow>Boss Keys</yellow> and a <#d9a066>Beast Heart</#d9a066>.",
+                "<gray>He rides a <#d9a066>giant ravager</#d9a066>, and <white>both</white> must die. Top damage earns <yellow>Boss Keys</yellow>.",
                 "");
         messages.killed = List.of("", "<boss> <gray>and his beast have been slain!");
         messages.escaped = List.of("<boss> <gray>gave up the hunt and left. No rewards were given.");

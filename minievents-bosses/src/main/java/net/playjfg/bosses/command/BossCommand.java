@@ -1,10 +1,12 @@
 package net.playjfg.bosses.command;
 
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.BossesPlugin;
 import net.playjfg.bosses.config.BossesConfig;
+import net.playjfg.bosses.config.Texts;
+import net.playjfg.bosses.item.BossItemMenu;
 import net.playjfg.bosses.item.BossItemType;
 import net.playjfg.bosses.item.BossItems;
 import net.playjfg.bosses.core.BossFight;
@@ -23,7 +25,6 @@ import net.playjfg.minievents.libs.cloud.context.CommandContext;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,13 +50,15 @@ public final class BossCommand {
     private final BossesPlugin plugin;
     private final BossRegistry bosses;
     private final BossItems items;
+    private final BossItemMenu itemMenu;
     private final ResourcePackListener pack;
 
     public BossCommand(@NotNull BossesPlugin plugin, @NotNull BossRegistry bosses, @NotNull BossItems items,
-                       @NotNull ResourcePackListener pack) {
+                       @NotNull BossItemMenu itemMenu, @NotNull ResourcePackListener pack) {
         this.plugin = plugin;
         this.bosses = bosses;
         this.items = items;
+        this.itemMenu = itemMenu;
         this.pack = pack;
     }
 
@@ -138,10 +141,7 @@ public final class BossCommand {
     @Command("boss")
     @Permission(ADMIN)
     public void help(@NotNull CommandSourceStack source) {
-        reply(source, "<gray>Bosses <dark_gray>» <white>/boss start|stop|join <boss>, setspawn|delspawn <boss> <name>, spawns <boss>,");
-        reply(source, "<white>setwarp <boss> <spawn>, setpoint <boss> <spawn> <kind>, points <boss> <spawn>,");
-        reply(source, "<white>clearpoints <boss> <spawn> <kind|all>, giveitem <player> <item> [amount], reload");
-        reply(source, "<gray>Bosses: <white>" + String.join(", ", bosses.ids()));
+        for (String line : texts().help) reply(source, line, tag("bosses", String.join(", ", bosses.ids())));
     }
 
     @Command("boss start <boss> [spawn]")
@@ -151,16 +151,16 @@ public final class BossCommand {
                       @Nullable @Argument(value = "spawn", suggestions = "boss-spawns") String spawn) {
         BossModule boss = boss(source, bossId);
         if (boss == null) return;
-        String name = boss.name();
+        Texts.Commands texts = texts();
         String message = switch (boss.startNow(spawn)) {
-            case STARTED -> "<green>The " + name + " is rising" + (spawn == null ? " at a random spawn." : " at <white>" + spawn + "<green>.");
-            case MODULE_OFF -> "<red>The " + name + " is turned off. Turn it on in /minievent modules.";
-            case ALREADY_RUNNING -> "<red>A boss fight is already running. Only one boss can be up at a time.";
-            case NO_SPAWNS -> "<red>No spawns are set. Use /boss setspawn " + boss.id() + " <name>.";
-            case SPAWN_NOT_FOUND -> "<red>Unknown spawn <white>" + spawn + "<red>. Check /boss spawns " + boss.id() + ".";
-            case WORLD_MISSING -> "<red>That spawn's world isn't loaded. Check the boss's file in the bosses folder.";
+            case STARTED -> spawn == null ? texts.startedRandom : texts.started;
+            case MODULE_OFF -> texts.moduleOff;
+            case ALREADY_RUNNING -> texts.alreadyRunning;
+            case NO_SPAWNS -> texts.noSpawns;
+            case SPAWN_NOT_FOUND -> texts.unknownSpawn;
+            case WORLD_MISSING -> texts.worldMissing;
         };
-        reply(source, message);
+        reply(source, message, about(boss), tag("spawn", spawn == null ? "" : spawn));
     }
 
     @Command("boss stop <boss>")
@@ -170,9 +170,7 @@ public final class BossCommand {
         BossModule boss = boss(source, bossId);
         if (boss == null) return;
         int stopped = MiniEventsAPI.getManager().stopAllByType(boss.id(), EndReason.CANCELLED);
-        reply(source, stopped > 0
-                ? "<yellow>The " + boss.name() + " was removed. No rewards were given."
-                : "<red>No " + boss.name() + " fight is running.");
+        reply(source, stopped > 0 ? texts().stopped : texts().notRunning, about(boss));
     }
 
     @Command("boss setspawn <boss> <name>")
@@ -184,7 +182,7 @@ public final class BossCommand {
         BossModule boss = player == null ? null : boss(source, bossId);
         if (boss == null) return;
         plugin.saveSpawn(boss, name, player.getLocation());
-        reply(source, "<green>" + boss.name() + " spawn <white>" + name.toLowerCase(Locale.ROOT) + " <green>saved at your position.");
+        reply(source, texts().spawnSaved, about(boss), tag("spawn", name.toLowerCase(Locale.ROOT)));
     }
 
     @Command("boss delspawn <boss> <name>")
@@ -194,9 +192,8 @@ public final class BossCommand {
                             @NotNull @Argument(value = "name", suggestions = "boss-spawns") String name) {
         BossModule boss = boss(source, bossId);
         if (boss == null) return;
-        reply(source, plugin.deleteSpawn(boss, name)
-                ? "<yellow>" + boss.name() + " spawn <white>" + name.toLowerCase(Locale.ROOT) + " <yellow>deleted."
-                : "<red>Unknown spawn <white>" + name + "<red>.");
+        reply(source, plugin.deleteSpawn(boss, name) ? texts().spawnDeleted : texts().unknownSpawn, about(boss),
+                tag("spawn", name.toLowerCase(Locale.ROOT)));
     }
 
     @Command("boss spawns <boss>")
@@ -207,17 +204,17 @@ public final class BossCommand {
         if (boss == null) return;
         Map<String, BossesConfig.SpawnPoint> spawns = boss.settings().spawns();
         if (spawns == null || spawns.isEmpty()) {
-            reply(source, "<red>No " + boss.name() + " spawns are set.");
+            reply(source, texts().spawnListEmpty, about(boss));
             return;
         }
-        reply(source, "<gray>" + boss.name() + " spawns (<white>" + spawns.size() + "<gray>):");
+        reply(source, texts().spawnList, about(boss), tag("count", String.valueOf(spawns.size())));
         for (var entry : spawns.entrySet()) {
             BossesConfig.SpawnPoint p = entry.getValue();
             String points = boss.pointKinds().stream()
                     .map(kind -> p.entries(kind).size() + " " + kind).collect(Collectors.joining(", "));
-            reply(source, " <dark_gray>- <white>" + entry.getKey() + " <gray>in " + p.world
-                    + " at " + (int) Math.floor(p.x) + ", " + (int) Math.floor(p.y) + ", " + (int) Math.floor(p.z)
-                    + (points.isEmpty() ? "" : " <dark_gray>(" + points + " points)"));
+            reply(source, texts().spawnLine, about(boss), tag("spawn", entry.getKey()), tag("world", p.world),
+                    tag("x", String.valueOf((int) Math.floor(p.x))), tag("y", String.valueOf((int) Math.floor(p.y))),
+                    tag("z", String.valueOf((int) Math.floor(p.z))), tag("points", points.isEmpty() ? "" : "(" + points + ")"));
         }
     }
 
@@ -232,7 +229,7 @@ public final class BossCommand {
         Location at = player.getLocation();
         plugin.editSpawn(boss, spawn, point -> point.warp = String.format(Locale.ROOT, "%.2f,%.2f,%.2f,%.1f,%.1f",
                 at.getX(), at.getY(), at.getZ(), at.getYaw(), at.getPitch()));
-        reply(source, "<green>/boss join now teleports players here for spawn <white>" + spawn.toLowerCase(Locale.ROOT) + "<green>.");
+        reply(source, texts().warpSaved, about(boss), tag("spawn", spawn.toLowerCase(Locale.ROOT)));
     }
 
     @Command("boss setpoint <boss> <spawn> <kind>")
@@ -255,8 +252,8 @@ public final class BossCommand {
             if (!list.contains(entry)) list.add(entry);
             total[0] = list.size();
         });
-        reply(source, "<green>Added a <white>" + type + "</white> point at <white>" + entry.replace(",", ", ")
-                + "</white> for <white>" + spawn.toLowerCase(Locale.ROOT) + "</white> <gray>(" + total[0] + " now).");
+        reply(source, texts().pointAdded, about(boss), tag("kind", type), tag("at", entry.replace(",", ", ")),
+                tag("spawn", spawn.toLowerCase(Locale.ROOT)), tag("count", String.valueOf(total[0])));
     }
 
     @Command("boss points <boss> <spawn>")
@@ -269,10 +266,10 @@ public final class BossCommand {
         if (point == null) return;
         for (String kind : boss.pointKinds()) {
             List<String> entries = point.entries(kind);
-            reply(source, "<gray>" + Character.toUpperCase(kind.charAt(0)) + kind.substring(1) + " points: <white>"
-                    + (entries.isEmpty() ? "none (random)" : String.join(" | ", entries)));
+            reply(source, texts().pointLine, about(boss), tag("kind", Character.toUpperCase(kind.charAt(0)) + kind.substring(1)),
+                    tag("points", entries.isEmpty() ? texts().noPoints : String.join(" | ", entries)));
         }
-        reply(source, "<gray>Join warp: <white>" + (point.warp == null || point.warp.isBlank() ? "the spawn itself" : point.warp));
+        reply(source, texts().warpLine, about(boss), tag("warp", point.warp == null || point.warp.isBlank() ? texts().noWarp : point.warp));
     }
 
     @Command("boss clearpoints <boss> <spawn> <kind>")
@@ -290,9 +287,17 @@ public final class BossCommand {
                 if (type.equals(ALL) || type.equals(each)) point.entries(each).clear();
             }
         });
-        reply(source, "<yellow>Cleared <white>" + type + "</white> points for <white>" + spawn.toLowerCase(Locale.ROOT) + "</white>. Random spots are used again.");
+        reply(source, texts().pointsCleared, about(boss), tag("kind", type), tag("spawn", spawn.toLowerCase(Locale.ROOT)));
     }
 
+    @Command("boss giveitem")
+    @Permission(ADMIN)
+    public void itemMenu(@NotNull CommandSourceStack source) {
+        Player player = player(source);
+        if (player != null) player.getScheduler().run(plugin, task -> itemMenu.open(player), null);
+    }
+
+    /** For the console, rewards and crates. */
     @Command("boss giveitem <player> <item> [amount]")
     @Permission(ADMIN)
     public void giveItem(@NotNull CommandSourceStack source,
@@ -301,26 +306,25 @@ public final class BossCommand {
                          @Nullable @Argument("amount") Integer amount) {
         Player target = Bukkit.getPlayerExact(playerName);
         if (target == null) {
-            reply(source, "<red>Player <white>" + playerName + " <red>is not online.");
+            reply(source, texts().playerOffline, tag("player", playerName));
             return;
         }
         BossItemType type = BossItemType.fromId(itemId);
         if (type == null) {
-            reply(source, "<red>Unknown item <white>" + itemId + "<red>. Items: <white>" + String.join(", ", BossItemType.ids()));
+            reply(source, texts().unknownItem, tag("item", itemId), tag("items", String.join(", ", BossItemType.ids())));
             return;
         }
         int count = Math.clamp(amount == null ? 1 : amount, 1, 36 * 64);
-        ItemStack item = type.isTrophy() ? items.createTrophy(type, target.getName(), 1, "0") : items.create(type);
-        items.give(target, item, count);
-        reply(source, "<green>Gave <white>" + count + "x " + type.id() + " <green>to <white>" + target.getName() + "<green>.");
+        items.give(target, items.create(type), count);
+        reply(source, texts().itemGiven, tag("amount", String.valueOf(count)), tag("item", type.id()), tag("player", target.getName()));
     }
 
     @Command("boss reload")
     @Permission(ADMIN)
     public void reload(@NotNull CommandSourceStack source) {
         plugin.reloadBosses(error -> {
-            if (error == null) reply(source, "<green>Boss configs reloaded.");
-            else reply(source, "<red>Reload failed, kept the old settings: <white>" + MiniMessage.miniMessage().escapeTags(String.valueOf(error.getMessage())));
+            if (error == null) reply(source, texts().reloaded);
+            else reply(source, texts().reloadFailed, tag("error", String.valueOf(error.getMessage())));
         });
     }
 
@@ -328,35 +332,36 @@ public final class BossCommand {
 
     private @Nullable BossModule boss(@NotNull CommandSourceStack source, @NotNull String id) {
         BossModule boss = bosses.get(id);
-        if (boss == null) reply(source, "<red>Unknown boss <white>" + id + "<red>. Bosses: <white>" + String.join(", ", bosses.ids()));
+        if (boss == null) reply(source, texts().unknownBoss, tag("id", id), tag("bosses", String.join(", ", bosses.ids())));
         return boss;
     }
 
-    private static boolean knownKind(@NotNull CommandSourceStack source, @NotNull BossModule boss, @NotNull String kind) {
+    private boolean knownKind(@NotNull CommandSourceStack source, @NotNull BossModule boss, @NotNull String kind) {
         if (boss.pointKinds().contains(kind)) return true;
-        reply(source, "<red>Unknown kind <white>" + kind + "<red>. The " + boss.name() + " has: <white>" + (boss.pointKinds().isEmpty() ? "none" : String.join(", ", boss.pointKinds())));
+        reply(source, texts().unknownKind, about(boss), tag("kind", kind),
+                tag("kinds", boss.pointKinds().isEmpty() ? texts().noKinds : String.join(", ", boss.pointKinds())));
         return false;
     }
 
-    private static @Nullable Player player(@NotNull CommandSourceStack source) {
+    private @Nullable Player player(@NotNull CommandSourceStack source) {
         if (source.getSender() instanceof Player player) return player;
-        reply(source, "<red>Only players can do this.");
+        reply(source, texts().onlyPlayers);
         return null;
     }
 
-    private static @Nullable BossesConfig.SpawnPoint spawn(@NotNull CommandSourceStack source, @NotNull BossModule boss, @NotNull String name) {
+    private @Nullable BossesConfig.SpawnPoint spawn(@NotNull CommandSourceStack source, @NotNull BossModule boss, @NotNull String name) {
         Map<String, BossesConfig.SpawnPoint> spawns = boss.settings().spawns();
         BossesConfig.SpawnPoint point = spawns == null ? null : spawns.get(name.toLowerCase(Locale.ROOT));
-        if (point == null) reply(source, "<red>Unknown spawn <white>" + name + "<red>. Check /boss spawns " + boss.id() + ".");
+        if (point == null) reply(source, texts().unknownSpawn, about(boss), tag("spawn", name));
         return point;
     }
 
     /** Points belong to a spawn's world, so the admin has to stand in it. */
-    private static boolean sameWorld(@NotNull CommandSourceStack source, @NotNull Player player, @NotNull BossModule boss, @NotNull String spawn) {
+    private boolean sameWorld(@NotNull CommandSourceStack source, @NotNull Player player, @NotNull BossModule boss, @NotNull String spawn) {
         BossesConfig.SpawnPoint point = spawn(source, boss, spawn);
         if (point == null) return false;
         if (player.getWorld().getName().equals(point.world)) return true;
-        reply(source, "<red>Stand in <white>" + point.world + "</white> (that spawn's world) to set its points.");
+        reply(source, texts().wrongWorld, about(boss), tag("world", point.world));
         return false;
     }
 
@@ -365,7 +370,19 @@ public final class BossCommand {
         return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(lower)).toList();
     }
 
-    private static void reply(@NotNull CommandSourceStack source, @NotNull String miniMessage) {
-        MessageService.send(source.getSender(), miniMessage);
+    private @NotNull Texts.Commands texts() {
+        return plugin.settings().commands;
+    }
+
+    private static @NotNull TagResolver tag(@NotNull String name, @NotNull String value) {
+        return Placeholder.unparsed(name, value);
+    }
+
+    private static @NotNull TagResolver about(@NotNull BossModule boss) {
+        return TagResolver.resolver(tag("name", boss.name()), tag("id", boss.id()));
+    }
+
+    private static void reply(@NotNull CommandSourceStack source, @NotNull String miniMessage, @NotNull TagResolver... tags) {
+        MessageService.send(source.getSender(), miniMessage, tags);
     }
 }

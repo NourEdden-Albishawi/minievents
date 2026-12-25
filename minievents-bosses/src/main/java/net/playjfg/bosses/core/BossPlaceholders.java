@@ -7,29 +7,24 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
-import java.util.function.Supplier;
 
 /**
- * Fight placeholders for TAB (or any PlaceholderAPI plugin). Damage and rank are per player.
- * %titan_...% is always the Titan; %bosses_...% is whichever boss is up. (PlaceholderAPI doesn't allow
- * "_" in the first part, so a boss like frost_warden can't have its own %frost_warden_...%.)
- *
- *   active  true while a fight is rising or running, otherwise false
- *   x y z world spawn  where the boss is
- *   health max percent left  the boss's health and time left
- *   damage rank  the viewing player's damage and place
+ * %bosses_...% in PlaceholderAPI, see {@link PlaceholderValues} for what there is. A boss whose id is one word also has its
+ * own, so %titan_health% is the same as %bosses_titan_health%. (PlaceholderAPI doesn't allow "_" in the first part.)
  */
 public final class BossPlaceholders extends PlaceholderExpansion {
 
     private final Plugin plugin;
     private final String identifier;
-    private final Supplier<BossFight> fights;
+    private final PlaceholderValues values;
+    private final @Nullable BossModule boss;
 
-    /** @param fights the fight to show, or null when there is none */
-    public BossPlaceholders(@NotNull Plugin plugin, @NotNull String identifier, @NotNull Supplier<BossFight> fights) {
+    /** @param boss the only boss it's about, or null for all of them */
+    public BossPlaceholders(@NotNull Plugin plugin, @NotNull String identifier, @NotNull PlaceholderValues values, @Nullable BossModule boss) {
         this.plugin = plugin;
         this.identifier = identifier;
-        this.fights = fights;
+        this.values = values;
+        this.boss = boss;
     }
 
     @Override public @NotNull String getIdentifier() { return identifier; }
@@ -39,11 +34,6 @@ public final class BossPlaceholders extends PlaceholderExpansion {
 
     @Override
     public @Nullable String onRequest(@Nullable OfflinePlayer player, @NotNull String params) {
-        String key = params.toLowerCase(Locale.ROOT);
-        BossFight fight = fights.get();
-
-        if (key.equals("active")) return fight != null ? "true" : "false";
-        if (fight == null) return "-";
-        return fight.placeholder(key, player == null ? null : player.getUniqueId());
+        return values.get(boss, player == null ? null : player.getUniqueId(), params.toLowerCase(Locale.ROOT));
     }
 }

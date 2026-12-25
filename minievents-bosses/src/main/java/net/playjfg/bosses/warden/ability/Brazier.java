@@ -3,12 +3,13 @@ package net.playjfg.bosses.warden.ability;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Orbit;
+import net.playjfg.bosses.core.fx.Piece;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.minievents.api.message.MessageService;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Lightable;
 import org.bukkit.entity.BlockDisplay;
@@ -16,24 +17,30 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** One fire that keeps players warm during Absolute Zero. Made of display entities, so the arena isn't changed. */
 final class Brazier {
 
-    private static final Particle.DustOptions WARM = new Particle.DustOptions(Color.fromRGB(0xFFA033), 1.3f);
+    private static final Look WARM = Look.bright(Material.ORANGE_CONCRETE), EMBER = Look.bright(Material.SHROOMLIGHT);
+    private static final Look STONE = Look.of(Material.POLISHED_BLACKSTONE), FLAMES = Look.bright(Material.FIRE);
+    private static final Look SMOKE = Look.of(Material.GRAY_CONCRETE_POWDER), DARK_SMOKE = Look.of(Material.BLACK_CONCRETE_POWDER);
 
     private final BossFight fight;
     private final BossesConfig.AbsoluteZero settings;
     private final Location at;
     private final Interaction hitbox;
-    private final @Nullable BlockDisplay base;
+    private final Piece base, bowl, flames;
     private final @Nullable BlockDisplay fire;
     private final @Nullable TextDisplay tag;
+    /** Shows how far the warmth reaches. */
+    private final Orbit ring;
     /** Ticks of fire left. 0 = out for good. */
     private final AtomicInteger burnLeft;
 
@@ -43,15 +50,15 @@ final class Brazier {
         this.at = at;
         this.hitbox = hitbox;
         this.burnLeft = new AtomicInteger(Math.max(1, settings.burnSeconds) * 20);
-        this.base = fight.spawnTracked(at, BlockDisplay.class, d -> {
-            d.setBlock(Material.POLISHED_BLACKSTONE.createBlockData());
-            d.setTransformationMatrix(new Matrix4f().scale(1.1f, 0.6f, 1.1f).translate(-0.5f, 0, -0.5f));
-        });
-        this.fire = fight.spawnTracked(at, BlockDisplay.class, d -> {
-            d.setBlock(campfire(true));
-            d.setBrightness(new Display.Brightness(15, 15));
-            d.setTransformationMatrix(new Matrix4f().translate(-0.6f, 0.6f, -0.6f).scale(1.2f));
-        });
+        Quaternionf straight = new Quaternionf();
+        this.base = fight.fx().sign(at, STONE, Pose.standing(0, 0, 0, 0.7f, 0.4f, 0.7f, straight));
+        this.bowl = fight.fx().sign(at, STONE, Pose.standing(0, 0.35f, 0, 1.3f, 0.25f, 1.3f, straight));
+        Transformation logs = Pose.standing(0, 0.6f, 0, 1.2f, 1.2f, 1.2f, straight);
+        this.fire = (BlockDisplay) fight.fx().sign(at, Look.of(campfire(true)), logs).display();
+        if (fire != null) fire.setBrightness(new Display.Brightness(15, 15));
+        this.flames = fight.fx().sign(at, FLAMES, flames(0.2f));
+        flames.to(8, flames(1));
+        this.ring = Orbit.circle(fight.fx(), at, settings.brazierRadius, WARM);
         this.tag = fight.spawnTracked(at.clone().add(0, 2.3, 0), TextDisplay.class, d -> {
             d.setBillboard(Display.Billboard.CENTER);
             d.setBrightness(new Display.Brightness(15, 15));
@@ -89,8 +96,9 @@ final class Brazier {
         int max = Math.max(Math.max(1, settings.burnSeconds), settings.maxBurnSeconds) * 20;
         int before = burnLeft.getAndUpdate(left -> left <= 0 || left > max - 20 ? left : Math.min(max, left + Math.max(0, settings.fuelSeconds) * 20));
         if (before <= 0 || before > max - 20) return false;
-        at.getWorld().playSound(at, Sound.ITEM_FIRECHARGE_USE, 1.2f, 0.8f);
-        at.getWorld().spawnParticle(Particle.FLAME, at.clone().add(0, 1, 0), 25, 0.3, 0.3, 0.3, 0.05);
+        fight.sound("brazier-fuel", at);
+        fight.fx().sparks(at.clone().add(0, 1, 0), 10, 2.2, WARM, EMBER);
+        fight.fx().ring(at, 0.6, settings.brazierRadius, 8, 0.4f, WARM);
         updateTag();
         return true;
     }
@@ -102,13 +110,23 @@ final class Brazier {
             goOut();
             return true;
         }
+        int left = burnLeft.get();
         if (ticks % 5 == 0) {
-            // The ring flickers when the fire is about to die.
-            if (burnLeft.get() > 80 || ticks % 10 == 0) IceFx.circle(at, settings.brazierRadius, WARM);
-            at.getWorld().spawnParticle(Particle.FLAME, at.clone().add(0, 1, 0), 2, 0.2, 0.1, 0.2, 0.01);
+            // It gets smaller while it burns down, and flickers when it's about to die.
+            boolean weak = left <= 80 && ticks % 10 == 0;
+            Display burning = flames.display();
+            if (burning != null) Piece.animate(burning, 5, flames(weak ? 0.25f : Math.min(1, 0.45f + left / 600f)));
+            Display.Brightness light = new Display.Brightness(weak ? 2 : 15, weak ? 2 : 15);
+            for (Display dash : ring.pieces()) dash.setBrightness(light);
+            ring.update(at, ticks * 0.012, settings.brazierRadius, 0.1, 5);
+        }
+        if (ticks % 12 == 0) {
+            ThreadLocalRandom random = ThreadLocalRandom.current();
+            Location from = at.clone().add(random.nextDouble(-0.3, 0.3), 1, random.nextDouble(-0.3, 0.3));
+            fight.fx().fly(from, from.clone().add(random.nextDouble(-0.5, 0.5), random.nextDouble(1.2, 2.2), random.nextDouble(-0.5, 0.5)), 14, 0.12f, EMBER);
         }
         if (ticks % 10 == 0) updateTag();
-        if (ticks % 30 == 0) at.getWorld().playSound(at, Sound.BLOCK_CAMPFIRE_CRACKLE, 1.5f, 1f);
+        if (ticks % 30 == 0) fight.sound("brazier", at);
         return false;
     }
 
@@ -117,9 +135,17 @@ final class Brazier {
             fire.setBlock(campfire(false));
             fire.setBrightness(null);
         }
-        at.getWorld().playSound(at, Sound.BLOCK_FIRE_EXTINGUISH, 2f, 0.7f);
-        at.getWorld().spawnParticle(Particle.LARGE_SMOKE, at.clone().add(0, 1, 0), 25, 0.3, 0.4, 0.3, 0.03);
+        flames.remove();
+        ring.remove();
+        fight.sound("brazier-out", at);
+        fight.fx().puff(at.clone().add(0, 0.8, 0), 9, 1, 0.6f, SMOKE, DARK_SMOKE);
+        fight.ground().cover(at, 2.5, 60, 14, IceFx.SNOW, IceFx.PACKED);
         updateTag();
+    }
+
+    /** @param size 1 = burns as high as it can */
+    private static @NotNull Transformation flames(float size) {
+        return Pose.standing(0, 0.75f, 0, 0.95f, 1.3f * size, 0.95f, new Quaternionf());
     }
 
     private void updateTag() {
@@ -131,8 +157,9 @@ final class Brazier {
 
     void remove() {
         burnLeft.set(0);
-        fight.removeLater(hitbox, 0);
-        for (Display part : new Display[]{base, fire, tag}) {
+        ring.remove();
+        for (Piece part : new Piece[]{base, bowl, flames}) part.remove();
+        for (Entity part : new Entity[]{hitbox, fire, tag}) {
             if (part != null) fight.removeLater(part, 0);
         }
     }

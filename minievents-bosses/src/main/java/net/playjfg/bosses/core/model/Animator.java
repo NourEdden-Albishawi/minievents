@@ -34,6 +34,7 @@ public final class Animator {
     private boolean riding;
     private float clock;
     private float stepPhase;
+    private int steps;
     private float walking;
     private float lookYaw, lookPitch;
     private float blend = 1;
@@ -87,6 +88,16 @@ public final class Animator {
         return riding;
     }
 
+    /** What the last step returned. */
+    @NotNull Rig.Pose pose() {
+        return world;
+    }
+
+    /** How often one of its feet came down so far. */
+    int steps() {
+        return steps;
+    }
+
     /** In the saddle the "ride" clip replaces standing and walking, if the model has one. */
     public void setRiding(boolean riding) {
         if (this.riding == riding || ride == null) return;
@@ -121,7 +132,10 @@ public final class Animator {
      */
     public @NotNull Rig.Pose step(float ticks, float moved, float yaw, float pitch) {
         clock += ticks;
+        float before = stepPhase;
         stepPhase = (stepPhase + moved / rig.stride()) % 1;
+        // Twice in every loop of the walk clip, a leg is all the way in front.
+        if (!riding && moved > 0 && (before < 0.5f) != (stepPhase < 0.5f)) steps++;
         float wanted = Math.clamp(moved / Math.max(0.01f, ticks) / 0.06f, 0, 1);
         walking += (wanted - walking) * Math.min(1, ticks * 0.2f);
         lookYaw += (yaw - lookYaw) * Math.min(1, ticks * 0.25f);

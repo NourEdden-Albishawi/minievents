@@ -28,6 +28,11 @@ import java.util.function.BooleanSupplier;
  */
 public final class KothZoneDisplay {
 
+    /** A ring travels from the border to the middle in so many steps. */
+    private static final int CYCLE = 20;
+    /** So many steps are sent as one long movement. The players' games do the rest, and it looks just the same. */
+    private static final int GLIDE = 5;
+
     private final Plugin plugin;
     private final KothConfig config;
     private final BoundingBox box;
@@ -41,6 +46,9 @@ public final class KothZoneDisplay {
     private final List<TextDisplay> wallDisplays = new ArrayList<>();
     private @Nullable ScheduledTask animationTask;
     private int phaseStep = 0;
+    /** The rings start somewhere in the middle of a long movement. */
+    private boolean moving;
+    private List<BlockData> unclaimedBlocks = List.of(), heldBlocks = List.of();
 
     public KothZoneDisplay(
             @NotNull Plugin plugin,
@@ -61,7 +69,8 @@ public final class KothZoneDisplay {
         World world = center.getWorld();
         if (world == null) return;
 
-        List<BlockData> palette = resolvePalette(false);
+        unclaimedBlocks = resolvePalette(false);
+        heldBlocks = resolvePalette(true);
         float width = Math.max(0.05f, config.display.lineWidth);
         double floorY = box.getMinY() + 0.02;
 
@@ -72,51 +81,58 @@ public final class KothZoneDisplay {
         // 2. Concentric wave rings that animate inward toward the center
         int rings = Math.max(1, config.display.waveRings);
         for (int i = 0; i < rings; i++) {
-            BlockData mat = palette.get(i % palette.size());
+            BlockData mat = unclaimedBlocks.get(i % unclaimedBlocks.size());
             SquareFrame frame = spawnFrame(world, floorY + 0.005 * (i + 1), width, mat);
             waveFrames.add(frame);
         }
+        for (int i = 0; i < rings; i++) moveRing(i, step(i), 0);
 
         int stepTicks = Math.max(2, config.display.stepTicks);
         animationTask = Bukkit.getRegionScheduler().runAtFixedRate(plugin, center, task -> tickWave(stepTicks), 1L, stepTicks);
     }
 
     private void tickWave(int stepTicks) {
-        List<BlockData> palette = resolvePalette(isHeld.getAsBoolean());
         if(animationTask == null) return;
+        boolean held = isHeld.getAsBoolean();
+        List<BlockData> palette = held ? heldBlocks : unclaimedBlocks;
         if (outerWall != null) {
-            outerWall.updateColor(isHeld.getAsBoolean());
+            outerWall.updateColor(held);
         }
 
+        phaseStep = (phaseStep + 1) % CYCLE;
+        boolean first = !moving;
+        moving = true;
+        for (int i = 0; i < waveFrames.size(); i++) {
+            waveFrames.get(i).setMaterial(palette.get(i % palette.size()));
 
-        double halfX = box.getWidthX() / 2.0;
-        double halfZ = box.getWidthZ() / 2.0;
-        double maxInset = Math.min(halfX, halfZ) - 0.5;
+            double step = step(i);
+            int whole = (int) step;
+            if (whole == 0) {
+                // Snap back to outer edge without interpolation when wrapping around
+                moveRing(i, step, 0);
+            } else if (first || (whole - 1) % GLIDE == 0) {
+                int steps = Math.min(GLIDE - (whole - 1) % GLIDE, CYCLE - whole);
+                moveRing(i, step - 1 + steps, steps * stepTicks);
+            }
+        }
+    }
+
+    /** How far a ring is on its way. Each one is evenly offset in the wave cycle. */
+    private double step(int ring) {
+        return (phaseStep + ring * (CYCLE / (double) waveFrames.size())) % CYCLE;
+    }
+
+    private void moveRing(int ring, double step, int interpTicks) {
+        double maxInset = Math.min(box.getWidthX(), box.getWidthZ()) / 2.0 - 0.5;
         if (maxInset <= 0.5) return;
-
-        int rings = waveFrames.size();
-        int totalSteps = 20; // smoothness of travel from border -> center
-        phaseStep = (phaseStep + 1) % totalSteps;
-
-        for (int i = 0; i < rings; i++) {
-            SquareFrame frame = waveFrames.get(i);
-            frame.setMaterial(palette.get(i % palette.size()));
-
-            // Each ring is evenly offset in the wave cycle
-            double progress = ((phaseStep + (i * (totalSteps / (double) rings))) % totalSteps) / (double) totalSteps;
-            double inset = progress * maxInset;
-
-            // Snap back to outer edge without interpolation when wrapping around
-            int interp = (progress < (1.0 / totalSteps)) ? 0 : stepTicks;
-
-            frame.setBounds(
-                    box.getMinX() + inset,
-                    box.getMinZ() + inset,
-                    box.getMaxX() - inset,
-                    box.getMaxZ() - inset,
-                    interp
-            );
-        }
+        double inset = step / CYCLE * maxInset;
+        waveFrames.get(ring).setBounds(
+                box.getMinX() + inset,
+                box.getMinZ() + inset,
+                box.getMaxX() - inset,
+                box.getMaxZ() - inset,
+                interpTicks
+        );
     }
 
     public void stop() {

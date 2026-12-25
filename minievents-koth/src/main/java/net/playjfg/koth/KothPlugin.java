@@ -5,6 +5,7 @@ import net.playjfg.koth.config.KothConfig;
 import net.playjfg.koth.item.BountyBoostService;
 import net.playjfg.koth.item.KothItemApplyListener;
 import net.playjfg.koth.item.KothItemListener;
+import net.playjfg.koth.item.KothItemType;
 import net.playjfg.koth.item.KothItems;
 import net.playjfg.koth.item.KothRecipes;
 import net.playjfg.koth.item.KothSummonerMenu;
@@ -14,9 +15,11 @@ import net.playjfg.minievents.libs.okaeri.configs.ConfigManager;
 import net.playjfg.minievents.libs.okaeri.configs.yaml.snakeyaml.YamlSnakeYamlConfigurer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.util.LinkedHashMap;
@@ -76,6 +79,15 @@ public final class KothPlugin extends JavaPlugin {
 
     public @NotNull KothConfig settings() {
         return settings;
+    }
+
+    /**
+     * One of our items by its jfg:item_id, or null if it isn't ours. JFGTools calls this by name to show the KoTH Anchor in
+     * its upgrade menu, so it has to stay public and keep this name.
+     */
+    public @Nullable ItemStack customItem(@NotNull String id) {
+        KothItemType type = KothItemType.fromId(id);
+        return type == null || items == null ? null : items.create(type);
     }
 
     /** Reads config.yml again. If it's broken, this throws and the old settings stay. */

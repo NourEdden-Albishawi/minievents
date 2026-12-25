@@ -6,7 +6,11 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
+import net.playjfg.bosses.core.fx.Orbit;
+import net.playjfg.bosses.core.fx.Piece;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.bosses.item.BossItemType;
 import net.playjfg.bosses.item.BossItems;
 import net.playjfg.bosses.warden.Frostbite;
@@ -14,14 +18,10 @@ import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -49,7 +49,8 @@ public final class AbsoluteZeroAbility implements BossAbility {
     private final BossAbility guards;
     /** Read from players' threads too. */
     private final List<Brazier> braziers = new CopyOnWriteArrayList<>();
-    private final List<BlockDisplay> shell = new ArrayList<>();
+    private final List<Piece> shell = new ArrayList<>();
+    private @Nullable Orbit stars;
     private Phase phase = Phase.SEAL;
     private int phaseTicks;
 
@@ -73,11 +74,10 @@ public final class AbsoluteZeroAbility implements BossAbility {
         fight.freeze(true);
         fight.setInvulnerable(true);
         Location at = boss.getLocation();
-        at.getWorld().playSound(at, Sound.ENTITY_WARDEN_ROAR, 3f, 0.6f);
-        at.getWorld().playSound(at, Sound.ENTITY_BREEZE_INHALE, 3f, 0.5f);
-
+        fight.roar();
+        fight.ground().cover(at, 11, SEAL_TICKS + 160, 90, IceFx.SNOW, IceFx.SNOW, IceFx.PACKED);
         placeBraziers(fight, at);
-        frostbite.setShelter(spot -> braziers.stream().anyMatch(brazier -> brazier.warms(spot)));
+        frostbite.setShelter(this::isWarm);
         seal(fight, boss);
     }
 
@@ -88,8 +88,11 @@ public final class AbsoluteZeroAbility implements BossAbility {
         phaseTicks++;
         return switch (phase) {
             case SEAL -> {
+                if (phaseTicks < SEAL_TICKS - 8) drawIn(fight, boss);
                 // The fires only start burning down once the cold begins.
                 if (phaseTicks >= SEAL_TICKS) {
+                    fight.sound("absolute-zero-cold", boss.getLocation());
+                    IceFx.nova(fight, boss.getLocation(), 14);
                     if (braziers.isEmpty()) survived(fight, boss); // nowhere to put them, so it wouldn't be fair
                     else enter(Phase.COLD);
                 }
@@ -120,7 +123,7 @@ public final class AbsoluteZeroAbility implements BossAbility {
             for (int attempt = 0; attempt < 10; attempt++) {
                 double angle = turn + Math.PI * 2 / count * i + random.nextDouble(-0.4, 0.4);
                 double distance = random.nextDouble(min, max);
-                Location spot = IceFx.ground(center.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance), 3, 5);
+                Location spot = Ground.at(center.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance), 3, 5);
                 if (spot != null && add(fight, spot)) break;
             }
         }
@@ -133,40 +136,36 @@ public final class AbsoluteZeroAbility implements BossAbility {
         return true;
     }
 
+    /** The cold from all around is drawn into him. */
+    private static void drawIn(@NotNull BossFight fight, @NotNull Mob boss) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Location middle = boss.getLocation().add(0, boss.getHeight() * 0.5, 0);
+        for (int i = 0; i < 2; i++) {
+            double angle = random.nextDouble(Math.PI * 2), distance = random.nextDouble(6, 11);
+            Location from = middle.clone().add(Math.cos(angle) * distance, random.nextDouble(-1.5, 3), Math.sin(angle) * distance);
+            fight.fx().fly(from, middle, 10, (float) random.nextDouble(0.25, 0.6), random.nextBoolean() ? IceFx.SNOW : IceFx.PACKED);
+        }
+    }
+
     /** Ice closes around the boss. */
     private void seal(@NotNull BossFight fight, @NotNull Mob boss) {
-        if (!fight.settings().visuals().enabled) return;
         float width = (float) boss.getWidth() * 1.5f, height = (float) boss.getHeight() * 1.05f;
         Location at = boss.getLocation();
-        at.setYaw(0);
-        at.setPitch(0);
-        grow(fight, at, Material.ICE, new Vector3f(), new Quaternionf(), width, height);
+        grow(fight, at, IceFx.ICE, new Vector3f(), new Quaternionf(), width, height);
         ThreadLocalRandom random = ThreadLocalRandom.current();
         for (int i = 0; i < 8; i++) {
             float angle = (float) (Math.PI * 2 / 8 * i);
             // Shards leaning outward around the base.
             Quaternionf lean = new Quaternionf().rotateY(angle).rotateX((float) random.nextDouble(0.25, 0.6));
             Vector3f foot = new Quaternionf().rotateY(angle).transform(new Vector3f(0, -0.2f, width * 0.55f));
-            grow(fight, at, i % 2 == 0 ? Material.PACKED_ICE : Material.BLUE_ICE, foot, lean,
-                    width * 0.3f, height * (float) random.nextDouble(0.4, 0.75));
+            grow(fight, at, i % 2 == 0 ? IceFx.PACKED : IceFx.BLUE, foot, lean, width * 0.3f, height * (float) random.nextDouble(0.4, 0.75));
         }
     }
 
-    private void grow(@NotNull BossFight fight, @NotNull Location at, @NotNull Material block, @NotNull Vector3f foot,
+    private void grow(@NotNull BossFight fight, @NotNull Location at, @NotNull Look look, @NotNull Vector3f foot,
                       @NotNull Quaternionf lean, float width, float height) {
-        BlockDisplay piece = fight.spawnTracked(at, BlockDisplay.class, d -> {
-            d.setBlock(block.createBlockData());
-            d.setTransformation(pillar(foot, lean, width, 0.01f));
-        });
-        if (piece == null) return;
-        shell.add(piece);
-        piece.getScheduler().runDelayed(fight.plugin(), t -> DisplayFx.animate(piece, SEAL_TICKS - 10, pillar(foot, lean, width, height)), null, 2L);
-    }
-
-    /** A block stretched into a pillar whose bottom center stands on foot. */
-    private static @NotNull Transformation pillar(@NotNull Vector3f foot, @NotNull Quaternionf lean, float width, float height) {
-        Vector3f corner = lean.transform(new Vector3f(-width / 2, 0, -width / 2)).add(foot);
-        return new Transformation(corner, new Quaternionf(lean), new Vector3f(width, height, width), new Quaternionf());
+        shell.add(fight.fx().lasting(at, look, Pose.standing(foot.x, foot.y, foot.z, width, 0.01f, width, lean))
+                .to(SEAL_TICKS - 10, Pose.standing(foot.x, foot.y, foot.z, width, height, width, lean)));
     }
 
     // ---- The cold ----
@@ -188,22 +187,47 @@ public final class AbsoluteZeroAbility implements BossAbility {
         }
 
         int wave = settings.guardWaveSeconds * 20;
-        if (wave > 0 && phaseTicks % wave == 1 && guards.enabled() && guards.canUse(fight)) guards.start(fight);
+        if (wave > 0 && phaseTicks % wave == 1 && guards.enabled() && guards.canUse(fight)) {
+            fight.sound(guards.sound(), boss.getLocation());
+            guards.start(fight);
+        }
+        blizzard(fight, boss.getLocation());
 
+        if (phaseTicks % 5 == 0) {
+            for (Player player : fight.targets(settings.range)) {
+                Location spot = player.getLocation();
+                if (!isWarm(spot)) IceFx.gust(fight, spot, 2, 4.5);
+            }
+        }
         int coldEvery = Math.max(1, (int) Math.round(settings.coldSecondsPerStack * 20));
-        boolean bite = phaseTicks % coldEvery == 0, snow = phaseTicks % 5 == 0, bar = phaseTicks % 10 == 1;
-        if (!bite && !snow && !bar) return false;
-
-        Component status = bar ? status((left + 19) / 20) : null;
+        boolean bite = phaseTicks % coldEvery == 0;
+        Component status = phaseTicks % 10 == 1 ? status((left + 19) / 20) : null;
         if (status != null) frostbite.setStatus(status);
+        if (!bite && status == null) return false;
         for (Player player : fight.fighters(settings.range)) {
-            boolean warm = braziers.stream().anyMatch(brazier -> brazier.warms(player.getLocation()));
-            if (bite && !warm) frostbite.add(player, 1);
-            if (snow) player.spawnParticle(Particle.SNOWFLAKE, player.getLocation().add(0, 2, 0), warm ? 4 : 25, 5, 2, 5, 0.08);
+            if (bite && !isWarm(player.getLocation())) frostbite.add(player, 1);
             if (status != null && !frostbite.isShowing(player)) player.sendActionBar(status);
         }
-        if (phaseTicks % 40 == 0) boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_BREEZE_IDLE_AIR, 2f, 0.5f);
         return false;
+    }
+
+    /** Next to a brazier that's burning. Any thread. */
+    private boolean isWarm(@NotNull Location spot) {
+        for (Brazier brazier : braziers) {
+            if (brazier.warms(spot)) return true;
+        }
+        return false;
+    }
+
+    /** The storm around him: waves of cold, hail, and ice that grows everywhere. */
+    private void blizzard(@NotNull BossFight fight, @NotNull Location at) {
+        if (phaseTicks % 40 == 0) {
+            fight.sound("absolute-zero-wind", at);
+            fight.fx().ring(at, 2, 13, 20, 0.45f, IceFx.LIGHT);
+            fight.ground().spikes(at, 3, 12, 6, 2, 30, IceFx.PACKED, IceFx.BLUE);
+        }
+        if (phaseTicks % 30 == 15) fight.ground().rain(at, 13, 12, 26, 0.14f, 0.7f, 8, IceFx.PACKED, IceFx.ICE, IceFx.SNOW);
+        if (phaseTicks % 100 == 60) fight.ground().cover(at, 11, 90, 50, IceFx.SNOW, IceFx.SNOW, IceFx.PACKED);
     }
 
     private @NotNull Component status(int secondsLeft) {
@@ -215,7 +239,11 @@ public final class AbsoluteZeroAbility implements BossAbility {
     }
 
     private int lit() {
-        return (int) braziers.stream().filter(Brazier::isLit).count();
+        int lit = 0;
+        for (Brazier brazier : braziers) {
+            if (brazier.isLit()) lit++;
+        }
+        return lit;
     }
 
     /** A player right-clicked something. Uses one fuel item if it was a brazier that can take it. */
@@ -249,19 +277,17 @@ public final class AbsoluteZeroAbility implements BossAbility {
         fight.setInvulnerable(false);
         fight.setDamageMultiplier(Math.max(0, settings.stunDamagePercent) / 100.0);
         fight.announce(settings.survived, TagResolver.empty());
+        fight.sound("ultimate-beaten");
         fight.stopAnimation("seal");
         fight.animate("stun", 0);
+        stars = new Orbit(fight.fx(), boss.getLocation(), Look.item(new ItemStack(Material.NETHER_STAR)), 4, 0.6f, 0.6f, 0.6f);
         enter(Phase.STUN);
     }
 
     private boolean tickStun(@NotNull BossFight fight, @NotNull Mob boss) {
-        if (phaseTicks % 4 == 0) {
-            // Dizzy sparks circling its head.
-            Location head = boss.getLocation().add(0, boss.getHeight() + 0.3, 0);
-            for (int i = 0; i < 3; i++) {
-                double angle = phaseTicks * 0.3 + Math.PI * 2 / 3 * i;
-                head.getWorld().spawnParticle(Particle.WAX_OFF, head.clone().add(Math.cos(angle), 0, Math.sin(angle)), 1, 0, 0, 0, 0);
-            }
+        Orbit dizzy = stars;
+        if (dizzy != null && phaseTicks % 2 == 0) {
+            dizzy.update(boss.getLocation(), phaseTicks * 0.17, boss.getWidth() * 0.8, boss.getHeight() + 0.4 + 0.15 * Math.sin(phaseTicks * 0.2), 2);
         }
         if (phaseTicks < Math.max(1, settings.stunSeconds) * 20) return false;
         finish(fight);
@@ -273,7 +299,9 @@ public final class AbsoluteZeroAbility implements BossAbility {
         fight.setInvulnerable(false);
         fight.heal(fight.maxHealth() * Math.max(0, settings.healPercent) / 100.0);
         fight.announce(settings.failed, Placeholder.unparsed("heal", trim(settings.healPercent)));
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 2f, 0.6f);
+        fight.sound("ultimate-unbeaten");
+        fight.fx().ring(boss.getLocation(), 1, 20, 14, 0.9f, IceFx.WHITE);
+        IceFx.nova(fight, boss.getLocation(), 16);
         for (Player player : fight.fighters(settings.range)) frostbite.freezeNow(player);
         finish(fight);
     }
@@ -282,6 +310,7 @@ public final class AbsoluteZeroAbility implements BossAbility {
     private void finish(@NotNull BossFight fight) {
         fight.stopAnimation("seal");
         fight.stopAnimation("stun");
+        removeStars();
         fight.setDamageMultiplier(1);
         fight.freeze(false);
         BossesConfig.Enrage enrage = settings.enrage;
@@ -291,14 +320,21 @@ public final class AbsoluteZeroAbility implements BossAbility {
 
     private void breakIce(@NotNull BossFight fight, @NotNull Mob boss) {
         Location middle = boss.getLocation().add(0, boss.getHeight() / 2, 0);
-        middle.getWorld().playSound(middle, Sound.BLOCK_GLASS_BREAK, 3f, 0.5f);
-        middle.getWorld().spawnParticle(Particle.BLOCK, middle, 100, 1.2, 2, 1.2, Material.PACKED_ICE.createBlockData());
-        DisplayFx.debris(fight, middle, Material.PACKED_ICE.createBlockData(), 16, 4);
-        cleanUp(fight);
+        fight.sound("absolute-zero-break", middle);
+        fight.fx().flash(middle, (float) boss.getHeight() * 1.1f, IceFx.ICE, IceFx.WHITE);
+        IceFx.shatter(fight, middle, 26, 5);
+        cleanUp();
     }
 
-    private void cleanUp(@NotNull BossFight fight) {
-        for (BlockDisplay piece : shell) fight.removeLater(piece, 0);
+    private void removeStars() {
+        Orbit dizzy = stars;
+        stars = null;
+        if (dizzy != null) dizzy.remove();
+    }
+
+    private void cleanUp() {
+        removeStars();
+        for (Piece piece : shell) piece.remove();
         shell.clear();
         for (Brazier brazier : braziers) brazier.remove();
         braziers.clear();
@@ -308,7 +344,7 @@ public final class AbsoluteZeroAbility implements BossAbility {
 
     @Override
     public void cancel(@NotNull BossFight fight) {
-        cleanUp(fight);
+        cleanUp();
         fight.stopAnimation("seal");
         fight.stopAnimation("stun");
         fight.setDamageMultiplier(1);

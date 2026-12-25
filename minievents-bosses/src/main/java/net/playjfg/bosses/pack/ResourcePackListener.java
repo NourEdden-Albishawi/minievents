@@ -40,9 +40,14 @@ public final class ResourcePackListener implements Listener {
         this.config = config;
     }
 
-    /** True once this player's game has the pack ready, unless 3D models are turned off. Any thread. */
+    /** True once this player's game has the pack ready. Any thread. */
+    public boolean hasPack(@NotNull Player player) {
+        return loaded.contains(player.getUniqueId());
+    }
+
+    /** The same, unless 3D models are turned off. */
     public boolean seesModels(@NotNull Player player) {
-        return loaded.contains(player.getUniqueId()) && config.get().resourcePack.bossModels;
+        return hasPack(player) && config.get().resourcePack.bossModels;
     }
 
     @EventHandler

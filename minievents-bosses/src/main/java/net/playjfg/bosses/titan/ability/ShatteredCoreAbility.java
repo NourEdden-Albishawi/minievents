@@ -6,29 +6,29 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.Fx;
+import net.playjfg.bosses.core.fx.Ground;
+import net.playjfg.bosses.core.fx.Look;
 import net.playjfg.bosses.core.fx.Orbit;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Piece;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.bosses.titan.TitanSpawners;
 import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Slime;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.AxisAngle4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -61,6 +61,9 @@ public final class ShatteredCoreAbility implements BossAbility {
     private int phaseTicks;
     private Location center;
     private @Nullable Orbit cracks;
+    /** The light that's left where he stood. */
+    private @Nullable Orbit core;
+    private @Nullable Orbit stars;
     private final List<Fragment> fragments = new ArrayList<>();
     private int totalFragments;
     private @Nullable IronRainAbility rain;
@@ -110,9 +113,11 @@ public final class ShatteredCoreAbility implements BossAbility {
         fight.setInvulnerable(true);
         boss.setGlowing(true);
         fight.animate("break", Math.max(1, settings.breakTicks));
-        boss.getWorld().playSound(center, Sound.ENTITY_WARDEN_ROAR, 3f, 0.5f);
-        boss.getWorld().playSound(center, Sound.ENTITY_IRON_GOLEM_DAMAGE, 2f, 0.5f);
-        cracks = new Orbit(fight, center, Material.IRON_BLOCK.createBlockData(), 8, 0.6f, 0.6f, 0.6f);
+        fight.roar();
+        cracks = new Orbit(fight.fx(), center, TitaniumFx.IRON, 8, 0.6f, 0.6f, 0.6f);
+        // The arena comes apart with him: everything around him floats up until he bursts.
+        fight.ground().rocks(center, 3, 11, 14, 3.5, Math.max(1, settings.breakTicks) - 12);
+        fight.ground().cracks(center, 7, 9, settings.breakTicks + 40, TitaniumFx.CRACK, TitaniumFx.ENERGY);
     }
 
     @Override
@@ -142,12 +147,13 @@ public final class ShatteredCoreAbility implements BossAbility {
         if (orbit != null && phaseTicks % 2 == 0) {
             orbit.update(center, phaseTicks * 0.3, boss.getWidth() * (2.0 - progress * 1.4), height * (0.2 + progress * 0.5), 2);
         }
-        if (phaseTicks % 3 == 0) {
-            center.getWorld().spawnParticle(Particle.BLOCK, center.clone().add(0, height * 0.5, 0), 12,
-                    boss.getWidth() * 0.4, height * 0.4, boss.getWidth() * 0.4, Material.IRON_BLOCK.createBlockData());
+        if (phaseTicks % 4 == 0) {
+            fight.fx().sparks(center.clone().add(0, height * 0.5, 0), 4, 2 + progress * 2, TitaniumFx.ENERGY, TitaniumFx.IRON);
         }
         if (phaseTicks % 10 == 0) {
-            center.getWorld().playSound(center, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.5f + (float) progress);
+            fight.sound("shattered-core-crack", center, 0.7 + 0.5 * progress);
+            fight.fx().ring(center, 1, 5 + 4 * progress, 8, 0.3f, TitaniumFx.ENERGY);
+            fight.ground().shake(center, 6, 0.2 + 0.4 * progress, 14);
         }
         if (phaseTicks < breakTicks) return false;
 
@@ -156,16 +162,13 @@ public final class ShatteredCoreAbility implements BossAbility {
         cracks = null;
         boss.setGlowing(false);
         fight.setHidden(true);
-        center.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 3f, 0.6f);
-        center.getWorld().playSound(center, Sound.BLOCK_GLASS_BREAK, 2f, 0.5f);
-        center.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, center.clone().add(0, height / 2, 0), 1);
+        fight.sound("shattered-core-burst", center);
         TitaniumFx.shatter(fight, center, height);
-
         spawnFragments(fight, height);
-        if (settings.lootSpawners.enabled && TitanSpawners.place(fight.plugin(), settings.lootSpawners, center, fight.fixedPoints("spawner")) > 0) {
-            fight.announce(settings.lootSpawners.message, TagResolver.empty());
-        }
+        if (settings.lootSpawners.enabled) dropSpawners(fight);
+        core = new Orbit(fight.fx(), center, TitaniumFx.LIGHT, 5, 0.3f, 0.5f, 0.3f);
         rain = new IronRainAbility(settings.ironRain);
+        fight.sound(rain.sound(), center);
         rain.start(fight);
         rainTicks = 0;
 
@@ -176,6 +179,17 @@ public final class ShatteredCoreAbility implements BossAbility {
         }
         enter(Phase.FRAGMENTS);
         return false;
+    }
+
+    private void dropSpawners(@NotNull BossFight fight) {
+        List<Location> placed = TitanSpawners.place(fight.plugin(), settings.lootSpawners, center, fight.fixedPoints("spawner"));
+        if (placed.isEmpty()) return;
+        fight.announce(settings.lootSpawners.message, TagResolver.empty());
+        for (Location spot : placed) {
+            fight.sound("spawner", spot);
+            fight.fx().beam(spot, 14, 0.7f, 14, TitaniumFx.GLASS, TitaniumFx.LIGHT);
+            fight.fx().burst(spot.clone().add(0, 0.5, 0), 6, 1.8, TitaniumFx.IRON, TitaniumFx.BARS);
+        }
     }
 
     // ---- Fragments ----
@@ -202,7 +216,8 @@ public final class ShatteredCoreAbility implements BossAbility {
                 for (int attempt = 0; attempt < 8 && spot == null; attempt++) {
                     double angle = (Math.PI * 2 / count) * i + random.nextDouble(-0.4, 0.4);
                     double distance = random.nextDouble(Math.max(2, settings.minDistance), Math.max(settings.minDistance + 0.1, settings.maxDistance));
-                    spot = ground(center.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance));
+                    spot = Ground.at(center.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance), 3, 5);
+                    if (spot != null && !spot.clone().add(0, 1.5, 0).getBlock().isPassable()) spot = null; // no room for it
                 }
             }
             if (spot == null) continue;
@@ -237,7 +252,7 @@ public final class ShatteredCoreAbility implements BossAbility {
                 continue;
             }
             display.getScheduler().runDelayed(fight.plugin(),
-                    t -> DisplayFx.animate(display, FLY_OUT_TICKS, cubeAt(new Vector3f(), size, 1f)), null, 1L);
+                    t -> Piece.animate(display, FLY_OUT_TICKS, cubeAt(new Vector3f(), size, 1f)), null, 1L);
             fragments.add(new Fragment(hitbox, display, size));
         }
         totalFragments = fragments.size();
@@ -245,8 +260,13 @@ public final class ShatteredCoreAbility implements BossAbility {
 
     private boolean tickFragments(@NotNull BossFight fight, @NotNull Mob boss) {
         tickRain(fight);
-        Location core = center.clone().add(0, boss.getHeight() * 0.5, 0);
-
+        Location heart = center.clone().add(0, boss.getHeight() * 0.5, 0);
+        Orbit light = core;
+        if (light != null && phaseTicks % 2 == 0) light.update(heart, phaseTicks * 0.15, 0.7 + 0.25 * Math.sin(phaseTicks * 0.2), 0, 2);
+        if (phaseTicks % 40 == 20) {
+            fight.ground().rocks(center, 3, 13, 7, 3, 24);
+            fight.ground().shake(center, 9, 0.3, 24);
+        }
         Iterator<Fragment> it = fragments.iterator();
         while (it.hasNext()) {
             Fragment fragment = it.next();
@@ -259,12 +279,13 @@ public final class ShatteredCoreAbility implements BossAbility {
         if (phaseTicks > FLY_OUT_TICKS && phaseTicks % 10 == 0) {
             for (Fragment fragment : fragments) {
                 float bob = (phaseTicks / 10) % 2 == 0 ? 0.25f : 0f;
-                DisplayFx.animate(fragment.look, 10, cubeAt(new Vector3f(0, bob, 0), fragment.size, phaseTicks * 0.08f));
+                Piece.animate(fragment.look, 10, cubeAt(new Vector3f(0, bob, 0), fragment.size, phaseTicks * 0.08f));
             }
         }
-        if (phaseTicks > FLY_OUT_TICKS && phaseTicks % 4 == 0) {
+        if (phaseTicks > FLY_OUT_TICKS && phaseTicks % 3 == 0) {
+            // His power flows back to him, piece by piece.
             for (Fragment fragment : fragments) {
-                Fx.line(fragment.look.getLocation().add(0, fragment.size / 2, 0), core, 0.7, Fx.MAGNET);
+                fight.fx().fly(fragment.look.getLocation().add(0, fragment.size / 2, 0), heart, 12, 0.32f, TitaniumFx.ENERGY);
             }
         }
 
@@ -284,10 +305,10 @@ public final class ShatteredCoreAbility implements BossAbility {
 
     private void destroyed(@NotNull BossFight fight, @NotNull Fragment fragment) {
         Location at = fragment.look.getLocation().add(0, fragment.size / 2, 0);
-        at.getWorld().playSound(at, Sound.BLOCK_GLASS_BREAK, 2f, 0.6f);
-        at.getWorld().playSound(at, Sound.BLOCK_BEACON_DEACTIVATE, 1.5f, 1.4f);
-        at.getWorld().spawnParticle(Particle.END_ROD, at, 25, 0.4, 0.4, 0.4, 0.15);
-        DisplayFx.debris(fight, at, fragment.look.getBlock(), 10, 2);
+        fight.sound("shattered-core-fragment", at);
+        fight.fx().flash(at, fragment.size * 1.6f, TitaniumFx.LIGHT, TitaniumFx.ENERGY);
+        fight.fx().sparks(at, 12, 3, TitaniumFx.ENERGY);
+        fight.fx().burst(at, 10, 2.6, Look.of(fragment.look.getBlock()));
         fight.removeLater(fragment.look, 0);
 
         Player killer = fragment.hitbox.getKiller();
@@ -320,20 +341,24 @@ public final class ShatteredCoreAbility implements BossAbility {
         fight.setHidden(false);
         fight.setInvulnerable(false);
         fight.setDamageMultiplier(Math.max(0, settings.stunDamagePercent) / 100.0);
-        boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_IRON_GOLEM_DEATH, 2f, 0.6f);
-        DisplayFx.debris(fight, boss.getLocation().add(0, boss.getHeight() * 0.5, 0), Material.IRON_BLOCK.createBlockData(), 10, 2.5);
+        removeCore();
+        fight.sound("ultimate-beaten");
+        fight.fx().burst(boss.getLocation().add(0, boss.getHeight() * 0.5, 0), 12, 3, TitaniumFx.IRON, TitaniumFx.PLATE);
+        stars = new Orbit(fight.fx(), boss.getLocation(), Look.item(new ItemStack(Material.NETHER_STAR)), 4, 0.6f, 0.6f, 0.6f);
         enter(Phase.STUN);
     }
 
+    private void removeCore() {
+        Orbit light = core, dizzy = stars;
+        core = stars = null;
+        if (light != null) light.remove();
+        if (dizzy != null) dizzy.remove();
+    }
+
     private boolean tickStun(@NotNull BossFight fight, @NotNull Mob boss) {
-        if (phaseTicks % 4 == 0) {
-            // Dizzy sparks circling its head.
-            Location head = boss.getLocation().add(0, boss.getHeight() + 0.2, 0);
-            for (int i = 0; i < 3; i++) {
-                double angle = phaseTicks * 0.3 + (Math.PI * 2 / 3) * i;
-                head.getWorld().spawnParticle(Particle.WAX_OFF,
-                        head.clone().add(Math.cos(angle) * 0.8, 0, Math.sin(angle) * 0.8), 1, 0, 0, 0, 0);
-            }
+        Orbit dizzy = stars;
+        if (dizzy != null && phaseTicks % 2 == 0) {
+            dizzy.update(boss.getLocation(), phaseTicks * 0.17, boss.getWidth() * 0.6, boss.getHeight() + 0.4 + 0.15 * Math.sin(phaseTicks * 0.2), 2);
         }
         if (phaseTicks < Math.max(1, settings.stunSeconds) * 20) return false;
         finish(fight);
@@ -347,11 +372,12 @@ public final class ShatteredCoreAbility implements BossAbility {
             Location base = fragment.look.getLocation();
             Vector3f toCore = new Vector3f(
                     (float) (core.getX() - base.getX()), (float) (core.getY() - base.getY()), (float) (core.getZ() - base.getZ()));
-            DisplayFx.animate(fragment.look, REFORM_TICKS, cubeAt(toCore, fragment.size * 0.5f, 3f));
+            Piece.animate(fragment.look, REFORM_TICKS, cubeAt(toCore, fragment.size * 0.5f, 3f));
             fight.removeLater(fragment.hitbox, 0);
             fight.removeLater(fragment.look, REFORM_TICKS + 1L);
         }
-        center.getWorld().playSound(center, Sound.BLOCK_BEACON_POWER_SELECT, 2f, 0.6f);
+        fight.sound("shattered-core-reform", center);
+        fight.fx().ring(center, 11, 1, REFORM_TICKS, 0.5f, TitaniumFx.ENERGY);
         enter(Phase.REFORM);
     }
 
@@ -363,9 +389,12 @@ public final class ShatteredCoreAbility implements BossAbility {
         fragments.clear();
         fight.setHidden(false);
         fight.setInvulnerable(false);
-        boss.getWorld().playSound(boss.getLocation(), Sound.BLOCK_ANVIL_USE, 2f, 0.5f);
-        boss.getWorld().spawnParticle(Particle.END_ROD, boss.getLocation().add(0, boss.getHeight() * 0.5, 0), 40, 0.8, 1.2, 0.8, 0.1);
+        removeCore();
+        Location middle = boss.getLocation().add(0, boss.getHeight() * 0.5, 0);
+        fight.fx().flash(middle, (float) boss.getHeight() * 1.2f, TitaniumFx.LIGHT, TitaniumFx.GLASS);
+        fight.fx().sparks(middle, 22, 5, TitaniumFx.ENERGY, TitaniumFx.LIGHT);
         fight.announce(settings.reformed, Placeholder.unparsed("heal", trim(percent)));
+        fight.sound("ultimate-unbeaten");
         finish(fight);
         return true;
     }
@@ -374,6 +403,7 @@ public final class ShatteredCoreAbility implements BossAbility {
     private void finish(@NotNull BossFight fight) {
         fight.stopAnimation("break");
         fight.stopAnimation("stun");
+        removeCore();
         fight.setDamageMultiplier(1);
         fight.freeze(false);
         BossesConfig.Enrage enrage = settings.enrage;
@@ -388,6 +418,7 @@ public final class ShatteredCoreAbility implements BossAbility {
         Orbit orbit = cracks;
         cracks = null;
         if (orbit != null) orbit.remove();
+        removeCore();
         stopRain(fight);
         for (Fragment fragment : fragments) {
             fight.removeLater(fragment.hitbox, 0);
@@ -408,30 +439,9 @@ public final class ShatteredCoreAbility implements BossAbility {
 
     // ---- Helpers ----
 
-    /** One block above the top solid block near this spot's height, or null. */
-    private static @Nullable Location ground(@NotNull Location at) {
-        if (!Bukkit.isOwnedByCurrentRegion(at)) return null;
-        int x = at.getBlockX(), z = at.getBlockZ(), base = at.getBlockY();
-        for (int y = base + 3; y >= base - 5; y--) {
-            Block block = at.getWorld().getBlockAt(x, y, z);
-            if (block.isSolid() && block.getRelative(0, 1, 0).isPassable() && block.getRelative(0, 2, 0).isPassable()) {
-                return new Location(at.getWorld(), x + 0.5, y + 1, z + 0.5);
-            }
-        }
-        return null;
-    }
-
     /** A cube of this size, turned by spin around its own vertical axis, whose bottom-center sits at the offset. */
     private static @NotNull Transformation cubeAt(@NotNull Vector3f offset, float size, float spin) {
-        // Rotation happens around the display's origin (the cube's corner), so shift by the
-        // rotated half-size to keep the cube centered on the offset.
-        float half = size / 2;
-        float cos = (float) Math.cos(spin), sin = (float) Math.sin(spin);
-        return new Transformation(
-                new Vector3f(offset.x - half * (cos + sin), offset.y, offset.z - half * (cos - sin)),
-                new AxisAngle4f(spin, 0, 1, 0),
-                new Vector3f(size, size, size),
-                new AxisAngle4f());
+        return Pose.standing(offset.x, offset.y, offset.z, size, size, size, new Quaternionf().rotationY(spin));
     }
 
     private static @NotNull BlockData block(@NotNull String name) {

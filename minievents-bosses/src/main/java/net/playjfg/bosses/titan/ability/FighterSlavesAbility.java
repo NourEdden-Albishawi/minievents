@@ -3,13 +3,11 @@ package net.playjfg.bosses.titan.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.DisplayFx;
+import net.playjfg.bosses.core.fx.Look;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.Mob;
@@ -51,7 +49,7 @@ public final class FighterSlavesAbility implements BossAbility {
 
         Location center = boss.getLocation();
         fight.animate("summon", 0);
-        center.getWorld().playSound(center, Sound.ENTITY_IRON_GOLEM_REPAIR, 2f, 0.5f);
+        Look fire = Look.bright(Material.ORANGE_CONCRETE);
         for (int i = 0; i < count; i++) {
             double angle = (Math.PI * 2 / count) * i;
             Location at = center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius);
@@ -69,8 +67,10 @@ public final class FighterSlavesAbility implements BossAbility {
             });
             if (minion == null) continue;
             fight.addMinion(minion, "fighter_slave", Color.fromRGB(0xFFA63D));
-            at.getWorld().spawnParticle(Particle.LARGE_SMOKE, at.clone().add(0, 1, 0), 15, 0.4, 0.8, 0.4, 0.02);
-            DisplayFx.debris(fight, at, Material.IRON_BLOCK.createBlockData(), 5, 1.5);
+            // They break out of the ground, hot from the forge.
+            fight.ground().cracks(at, 5, 2, 36, TitaniumFx.CRACK, fire);
+            fight.fx().burst(at.clone().add(0, 0.3, 0), 7, 1.8, 2, Look.ground(at), TitaniumFx.IRON);
+            fight.fx().puff(at.clone().add(0, 0.8, 0), 6, 1, 0.6f, Look.of(Material.GRAY_CONCRETE_POWDER), Look.of(Material.LIGHT_GRAY_CONCRETE_POWDER));
         }
     }
 

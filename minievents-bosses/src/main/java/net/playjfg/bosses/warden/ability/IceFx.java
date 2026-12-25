@@ -1,62 +1,54 @@
 package net.playjfg.bosses.warden.ability;
 
 import net.playjfg.bosses.core.BossFight;
-import net.playjfg.bosses.core.fx.DisplayFx;
-import net.playjfg.bosses.core.fx.Fx;
-import org.bukkit.Color;
+import net.playjfg.bosses.core.fx.Look;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.entity.BlockDisplay;
-import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Ice effects shared by the Warden's abilities. Only displays and particles: blocks are never changed. */
-final class IceFx {
+/** Effects only the Frost Warden uses. Blocks are never changed. */
+public final class IceFx {
 
-    static final Particle.DustOptions FROST = new Particle.DustOptions(Color.fromRGB(0x8FD8FF), 1.3f);
+    public static final Look ICE = Look.of(Material.ICE);
+    public static final Look PACKED = Look.of(Material.PACKED_ICE);
+    public static final Look BLUE = Look.of(Material.BLUE_ICE);
+    public static final Look SNOW = Look.of(Material.SNOW_BLOCK);
+    /** The cold light in his eyes. */
+    public static final Look LIGHT = Look.bright(Material.LIGHT_BLUE_CONCRETE);
+    public static final Look GLASS = Look.bright(Material.LIGHT_BLUE_STAINED_GLASS);
+    public static final Look WHITE = Look.bright(Material.WHITE_CONCRETE);
+    /** Shows where something is going to hit. */
+    static final Look MARK = LIGHT;
 
     private IceFx() {}
 
-    /** The ground at or just below a spot, or null if there is none close by. */
-
-    static @Nullable Location ground(@NotNull Location at, int up, int down) {
-        return Fx.ground(at, up, down);
-    }
-    static void circle(@NotNull Location center, double radius) {
-        circle(center, radius, FROST);
-    }
-
-
-    static void circle(@NotNull Location center, double radius, @NotNull Particle.DustOptions dust) {
-        Fx.circle(center, radius, dust);
-    }
-    /** One ice spike that shoots out of the ground, stays for a moment, then sinks back. */
-    static void spike(@NotNull BossFight fight, @NotNull Location base, float height, float width) {
-        if (!fight.settings().visuals().enabled) return;
+    /** Snow that the wind blows past this place, all of it in the same direction. */
+    public static void gust(@NotNull BossFight fight, @NotNull Location at, int count, double wide) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        Quaternionf tilt = new Quaternionf().rotateXYZ((float) random.nextDouble(-0.3, 0.3),
-                (float) random.nextDouble(Math.PI), (float) random.nextDouble(-0.3, 0.3));
-        Material ice = random.nextInt(3) == 0 ? Material.BLUE_ICE : Material.PACKED_ICE;
-
-        BlockDisplay spike = fight.spawnTracked(base, BlockDisplay.class, d -> {
-            d.setBlock(ice.createBlockData());
-            d.setTransformation(pose(tilt, width, 0.01f));
-        });
-        if (spike == null) return;
-        spike.getScheduler().runDelayed(fight.plugin(), t -> DisplayFx.animate(spike, 3, pose(tilt, width, height)), null, 1L);
-        spike.getScheduler().runDelayed(fight.plugin(), t -> DisplayFx.animate(spike, 8, pose(tilt, width, 0.01f)), null, 18L);
-        fight.removeLater(spike, 27L);
+        for (int i = 0; i < count; i++) {
+            double x = random.nextDouble(-wide, wide), y = random.nextDouble(0.3, 4), z = random.nextDouble(-wide, wide);
+            Location from = at.clone().add(x - wide, y + 1.5, z - wide * 0.4), to = at.clone().add(x + wide, y - 0.8, z + wide * 0.4);
+            fight.fx().fly(from, to, random.nextInt(9, 15), (float) random.nextDouble(0.12, 0.34), random.nextInt(4) == 0 ? ICE : SNOW);
+        }
     }
 
-    /** Stands on the entity's position, starting a little below the ground. */
-    private static @NotNull Transformation pose(@NotNull Quaternionf tilt, float width, float height) {
-        Vector3f corner = tilt.transform(new Vector3f(-width / 2, -0.2f, -width / 2));
-        return new Transformation(corner, new Quaternionf(tilt), new Vector3f(width, height, width), new Quaternionf());
+    /** One crystal that shoots out of the ground and sinks back later. */
+    public static void crystal(@NotNull BossFight fight, @NotNull Location ground, double height, double width, int stay) {
+        fight.ground().spike(ground, (float) height, (float) width, 0.3, 0, stay, PACKED, BLUE, PACKED);
+    }
+
+    /** Ice breaks here. */
+    public static void shatter(@NotNull BossFight fight, @NotNull Location middle, int count, double spread) {
+        fight.fx().burst(middle, count, spread, PACKED, ICE, BLUE);
+        fight.fx().sparks(middle, count / 2, spread * 0.9, WHITE, LIGHT);
+    }
+
+    /** A wall of cold runs outwards, and ice grows where it has been. */
+    public static void nova(@NotNull BossFight fight, @NotNull Location at, double radius) {
+        fight.fx().ring(at, 1, radius, 12, 0.6f, LIGHT);
+        fight.ground().cover(at, radius * 0.6, 60, 50, SNOW, PACKED, SNOW);
+        fight.ground().spikes(at, 2, radius * 0.7, 14, 2.4, 30, PACKED, BLUE);
     }
 }

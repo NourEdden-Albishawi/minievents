@@ -4,30 +4,33 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Piece;
+import net.playjfg.bosses.core.fx.Pose;
 import net.playjfg.bosses.item.BossItemType;
 import net.playjfg.bosses.item.BossItems;
+import net.playjfg.bosses.warden.ability.IceFx;
 import net.playjfg.minievents.api.message.MessageService;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Lightable;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
 /**
@@ -38,6 +41,10 @@ public final class Frostbite {
 
     /** Ticks between updates. */
     public static final int INTERVAL = 5;
+    /** The arena is split into cubes this many blocks wide, as a power of two. Each is searched for heat as a whole. */
+    private static final int CUBE_BITS = 2, CUBE = 1 << CUBE_BITS;
+    /** So far above and below a player's feet heat still counts. */
+    private static final int HEAT_HEIGHT = 2;
 
     private static final Root ROOT = new Root("frostbite");
 
@@ -49,16 +56,28 @@ public final class Frostbite {
         boolean frozen;
         long frozenUntil;
         long immuneUntil;
-        @Nullable BlockDisplay ice;
+        boolean frosted;
+        @Nullable Piece ice;
+        // The action bar as it was sent last.
+        @Nullable String barText;
+        int barStacks;
+        Component bar = Component.empty();
     }
 
     private final BossFight fight;
     private final BossesConfig.FrostbiteSettings settings;
     private final double lanternPercent;
     private final Set<Material> heat = EnumSet.noneOf(Material.class);
+    /** What gives off heat in each cube. Players stand close together, so most of them need the same few. */
+    private final Map<Cube, Searched> cubes = new ConcurrentHashMap<>();
+    private record Cube(int x, int y, int z) {}
+    private record Searched(long until, @NotNull List<Block> hot) {}
+
     private final Map<UUID, State> states = new ConcurrentHashMap<>();
     private volatile long now;
     private volatile boolean over;
+    /** Whether there's frost on their screens. */
+    private volatile boolean screenFrost;
     private volatile Predicate<Location> shelter = at -> false;
     private volatile Component status = Component.empty();
 
@@ -66,6 +85,7 @@ public final class Frostbite {
         this.lanternPercent = Math.max(0, lanternPercent);
         this.fight = fight;
         this.settings = settings;
+        this.screenFrost = fight.screenFrostPlayers() > 0;
         for (String name : settings.heatBlocks) {
             Material material = Material.matchMaterial(name);
             if (material != null) heat.add(material);
@@ -87,7 +107,7 @@ public final class Frostbite {
             if (added <= 0) return;
         }
         state.stacks += added;
-        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_POWDER_SNOW_STEP, 1f, 0.7f);
+        fight.sound("frostbite", player.getLocation());
         if (state.stacks >= Math.max(1, settings.freezeAt)) freeze(player, state);
         else show(player, state);
     }
@@ -120,6 +140,9 @@ public final class Frostbite {
     /** Boss thread, every {@link #INTERVAL} ticks. */
     void tick(long ticks) {
         now = ticks;
+        int chilled = states.size(), most = fight.screenFrostPlayers();
+        if (chilled > most) screenFrost = false;
+        else if (most > 0 && chilled <= Math.max(1, most * 2 / 3)) screenFrost = true; // not on and off all the time
         for (Map.Entry<UUID, State> entry : states.entrySet()) {
             Player player = Bukkit.getPlayer(entry.getKey());
             if (player == null) {
@@ -184,7 +207,7 @@ public final class Frostbite {
         } else if (now - state.warmSince >= ticks(settings.heatSecondsPerStack)) {
             state.warmSince = now;
             state.stacks--;
-            player.playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.4f, 1.6f);
+            fight.sound("melt", player.getLocation());
             if (state.stacks <= 0) {
                 player.setFreezeTicks(0);
                 player.sendActionBar(Component.empty());
@@ -193,33 +216,72 @@ public final class Frostbite {
     }
 
     private boolean nearHeat(@NotNull Player player) {
-        if (shelter.test(player.getLocation())) return true;
+        Location at = player.getLocation();
+        if (shelter.test(at)) return true;
         int radius = Math.clamp(settings.heatRadius, 0, 6);
-        Block center = player.getLocation().getBlock();
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = -radius; z <= radius; z++) {
-                for (int y = -2; y <= 2; y++) {
-                    Block block = center.getRelative(x, y, z);
-                    if (!heat.contains(block.getType())) continue;
-                    if (!(block.getBlockData() instanceof Lightable lightable) || lightable.isLit()) return true;
+        int px = at.getBlockX(), py = at.getBlockY(), pz = at.getBlockZ();
+        for (int x = px - radius >> CUBE_BITS; x <= px + radius >> CUBE_BITS; x++) {
+            for (int z = pz - radius >> CUBE_BITS; z <= pz + radius >> CUBE_BITS; z++) {
+                for (int y = py - HEAT_HEIGHT >> CUBE_BITS; y <= py + HEAT_HEIGHT >> CUBE_BITS; y++) {
+                    for (Block block : hotIn(at.getWorld(), x, y, z)) {
+                        if (Math.abs(block.getX() - px) <= radius && Math.abs(block.getZ() - pz) <= radius
+                                && Math.abs(block.getY() - py) <= HEAT_HEIGHT && isHot(block)) return true;
+                    }
                 }
             }
         }
         return false;
     }
 
+    /** Searched again every few seconds, in case someone put down a campfire. */
+    private @NotNull List<Block> hotIn(@NotNull World world, int x, int y, int z) {
+        Cube cube = new Cube(x, y, z);
+        Searched known = cubes.get(cube);
+        if (known != null && now < known.until) return known.hot;
+        List<Block> hot = new ArrayList<>(0);
+        for (int dx = 0; dx < CUBE; dx++) {
+            for (int dz = 0; dz < CUBE; dz++) {
+                for (int dy = 0; dy < CUBE; dy++) {
+                    int bx = (x << CUBE_BITS) + dx, by = (y << CUBE_BITS) + dy, bz = (z << CUBE_BITS) + dz;
+                    if (heat.contains(world.getType(bx, by, bz))) hot.add(world.getBlockAt(bx, by, bz));
+                }
+            }
+        }
+        // Not all of them in the same tick the next time.
+        cubes.put(cube, new Searched(now + ThreadLocalRandom.current().nextInt(30, 60), hot));
+        return hot;
+    }
+
+    /** It may be gone or out since the search. */
+    private boolean isHot(@NotNull Block block) {
+        return heat.contains(block.getType()) && (!(block.getBlockData() instanceof Lightable lightable) || lightable.isLit());
+    }
+
     private void show(@NotNull Player player, @NotNull State state) {
         if (state.stacks <= 0) return;
         int max = Math.max(1, settings.freezeAt);
         // The frost screen overlay. Kept just under fully frozen, because vanilla deals damage at 100%.
-        int full = player.getMaxFreezeTicks() - 1;
-        player.setFreezeTicks(Math.min(full, full * state.stacks / max));
+        // It melts by itself in every tick, and the game sends each of these steps to everyone who sees the player.
+        if (screenFrost) {
+            int full = player.getMaxFreezeTicks() - 1;
+            player.setFreezeTicks(Math.min(full, full * state.stacks / max));
+            state.frosted = true;
+        } else if (state.frosted) {
+            state.frosted = false;
+            player.setFreezeTicks(0);
+        }
 
         String text = state.frozen ? settings.frozenText : state.warming ? settings.warmingText : settings.actionBar;
         if (text != null && !text.isBlank()) {
-            player.sendActionBar(MessageService.parse(text,
-                    Placeholder.unparsed("stacks", String.valueOf(Math.min(state.stacks, max))),
-                    Placeholder.unparsed("max", String.valueOf(max))).append(status));
+            // Sent again and again so it stays on screen, but it rarely changes.
+            if (!text.equals(state.barText) || state.barStacks != state.stacks) {
+                state.barText = text;
+                state.barStacks = state.stacks;
+                state.bar = MessageService.parse(text,
+                        Placeholder.unparsed("stacks", String.valueOf(Math.min(state.stacks, max))),
+                        Placeholder.unparsed("max", String.valueOf(max)));
+            }
+            player.sendActionBar(state.bar.append(status));
         }
         if (settings.slownessAt > 0 && state.stacks >= settings.slownessAt) {
             PotionEffect current = player.getPotionEffect(PotionEffectType.SLOWNESS);
@@ -235,17 +297,12 @@ public final class Frostbite {
         state.warming = false;
         state.frozenUntil = now + ticks(settings.freezeSeconds);
         ROOT.hold(player);
-        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.8f);
-        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GLASS_PLACE, 1f, 0.6f);
-        if (fight.settings().visuals().enabled) {
-            Location at = player.getLocation();
-            at.setYaw(0);
-            at.setPitch(0);
-            state.ice = fight.spawnTracked(at, BlockDisplay.class, display -> {
-                display.setBlock(Material.ICE.createBlockData());
-                display.setTransformationMatrix(new Matrix4f().scale(1.1f, 2.1f, 1.1f).translate(-0.5f, 0, -0.5f));
-            });
-        }
+        // The ice grows up around them from their feet.
+        Location at = player.getLocation();
+        fight.sound("freeze", at);
+        state.ice = fight.fx().lasting(at, IceFx.ICE, Pose.standing(0, 0, 0, 1.3f, 0.05f, 1.3f, new Quaternionf()))
+                .to(4, Pose.standing(0, 0, 0, 1.1f, 2.1f, 1.1f, new Quaternionf()));
+        fight.ground().spikes(at, 0.6, 1.6, 5, 0.9, (int) ticks(settings.freezeSeconds) - 10, IceFx.PACKED, IceFx.BLUE);
         show(player, state);
     }
 
@@ -254,12 +311,12 @@ public final class Frostbite {
         state.frozen = false;
         ROOT.release(player);
         player.setFreezeTicks(0);
-        BlockDisplay ice = state.ice;
+        Piece ice = state.ice;
         state.ice = null;
-        if (ice != null) fight.removeLater(ice, 0);
+        if (ice != null) ice.remove();
         Location at = player.getLocation().add(0, 1, 0);
-        at.getWorld().playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 1.1f);
-        at.getWorld().spawnParticle(Particle.BLOCK, at, 30, 0.4, 0.7, 0.4, Material.ICE.createBlockData());
+        fight.sound("thaw", at);
+        IceFx.shatter(fight, at, 9, 1.8);
     }
 
     private void clear(@NotNull Player player, @NotNull State state) {

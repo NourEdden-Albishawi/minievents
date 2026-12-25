@@ -3,11 +3,10 @@ package net.playjfg.bosses.warden.ability;
 import net.playjfg.bosses.config.BossesConfig;
 import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
+import net.playjfg.bosses.core.fx.Ground;
 import net.playjfg.bosses.warden.StrayGear;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Stray;
@@ -45,11 +44,10 @@ public final class FrozenGuardAbility implements BossAbility {
         int count = Math.min(Math.max(1, settings.count), Math.max(0, Math.max(1, settings.maxAlive) - fight.aliveMinions()));
         if (boss.hasAI()) fight.animate("summon", 0); // not while he's sealed in ice
         Location center = boss.getLocation();
-        center.getWorld().playSound(center, Sound.ENTITY_EVOKER_PREPARE_SUMMON, 2f, 0.7f);
 
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2 / count * i;
-            Location at = IceFx.ground(center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius), 3, 5);
+            Location at = Ground.at(center.clone().add(Math.cos(angle) * settings.spawnRadius, 0, Math.sin(angle) * settings.spawnRadius), 3, 5);
             if (at == null) at = center.clone(); // a wall or a drop there
 
             Stray guard = fight.spawnTracked(at, Stray.class, stray -> {
@@ -64,8 +62,11 @@ public final class FrozenGuardAbility implements BossAbility {
             if (guard == null) continue;
             StrayGear.arm(guard, settings.weapon);
             fight.addMinion(guard, "frozen_guard", GLOW);
-            at.getWorld().spawnParticle(Particle.SNOWFLAKE, at.clone().add(0, 1, 0), 25, 0.4, 0.8, 0.4, 0.05);
-            IceFx.spike(fight, at, 1.6f, 0.6f);
+            // They step out of a crystal.
+            IceFx.crystal(fight, at, 2.6, 1.1, 4);
+            fight.ground().spikes(at, 0.8, 1.8, 4, 1.1, 22, IceFx.PACKED, IceFx.BLUE);
+            fight.ground().cover(at, 1.8, 40, 7, IceFx.SNOW, IceFx.PACKED);
+            IceFx.shatter(fight, at.clone().add(0, 1, 0), 6, 1.8);
         }
     }
 

@@ -5,8 +5,6 @@ import net.playjfg.bosses.core.BossAbility;
 import net.playjfg.bosses.core.BossFight;
 import net.playjfg.bosses.core.BossMoves;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -58,8 +56,6 @@ public final class SpearRushAbility implements BossAbility {
         stabsDone = 0;
         fight.holdTarget(true); // no normal hits in between
         fight.animate(fight.rider(), "lunge", 0);
-        Mob rider = fight.rider();
-        if (rider != null) rider.getWorld().playSound(rider.getLocation(), Sound.ENTITY_PILLAGER_AMBIENT, 2f, 0.6f);
     }
 
     @Override
@@ -78,12 +74,15 @@ public final class SpearRushAbility implements BossAbility {
 
         int windup = Math.max(0, settings.windupTicks);
         if (lungeTicks <= windup) return false;
-        if (lungeTicks == windup + 1) rider.getWorld().playSound(rider.getLocation(), Sound.ITEM_SPEAR_LUNGE_2, 2f, 0.8f);
+        if (lungeTicks == windup + 1) {
+            fight.sound("spear-rush-lunge", rider.getLocation());
+            BeastFx.hooves(fight, rider.getLocation(), 5, 1.4);
+        }
 
         double stopAt = Math.max(1.5, settings.reach * 0.6);
         if (toward.length() > stopAt && lungeTicks <= windup + MAX_LUNGE_TICKS) {
             BossMoves.push(rider, toward, settings.lungeSpeed, stopAt - 0.5);
-            rider.getWorld().spawnParticle(Particle.CLOUD, rider.getLocation().add(0, 0.2, 0), 2, 0.3, 0.1, 0.3, 0.01);
+            fight.fx().puff(rider.getLocation().add(0, 0.3, 0), 1, 0.6, 0.45f, BeastFx.DUST, BeastFx.PALE_DUST);
             return false;
         }
         if (sinceStab < MIN_STAB_GAP) return false;
@@ -103,11 +102,9 @@ public final class SpearRushAbility implements BossAbility {
         facing = facing.lengthSquared() < 0.01 ? new Vector(1, 0, 0) : facing.normalize();
         rider.swingMainHand();
         fight.animate(rider, "stab", 0);
-        at.getWorld().playSound(at, Sound.ITEM_SPEAR_ATTACK, 2f, 0.7f + 0.1f * stabsDone);
-        for (double d = 1; d <= settings.reach; d += 0.5) {
-            Location spot = at.clone().add(facing.clone().multiply(d)).add(0, rider.getHeight() * 0.45, 0);
-            at.getWorld().spawnParticle(Particle.CRIT, spot, 3, 0.1, 0.1, 0.1, 0.05);
-        }
+        fight.sound("spear-rush-stab", at, 0.95 + 0.08 * stabsDone);
+        BeastFx.thrust(fight, at.clone().add(0, rider.getHeight() * 0.45, 0), facing, settings.reach);
+        fight.fx().ring(at, 0.6, 2.4, 5, 0.2f, BeastFx.GREEN);
         for (Player player : fight.fighters(settings.reach + 1)) {
             Vector to = BossMoves.toward(rider, player.getLocation());
             double along = to.dot(facing);

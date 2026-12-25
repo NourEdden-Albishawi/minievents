@@ -16,6 +16,11 @@ public interface BossAbility {
         return id();
     }
 
+    /** The name of the sound when it starts, see sounds.txt. */
+    default @NotNull String sound() {
+        return id();
+    }
+
     boolean enabled();
 
     int cooldownSeconds();

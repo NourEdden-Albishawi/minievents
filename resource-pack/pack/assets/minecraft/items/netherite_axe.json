@@ -1,6 +1,8 @@
 {"model": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"jfg:item_id": "reaver_axe"}},
 "on_true": {"type": "minecraft:model", "model": "jfg:boss/blood_reaver/thrown_axe", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}, {"type": "minecraft:custom_model_data", "index": 1, "default": 14165532}]},
+"on_false": {"type": "minecraft:condition", "property": "minecraft:component", "predicate": "minecraft:custom_data", "value": {"PublicBukkitValues": {"bosses:menu_icon": "blood_reaver"}},
+"on_true": {"type": "minecraft:model", "model": "jfg:item/menu/blood_reaver"},
 "on_false": {
     "type": "minecraft:model",
     "model": "minecraft:item/netherite_axe"
-  }}}
+  }}}}
